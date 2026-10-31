@@ -9,7 +9,7 @@ status and the size estimates the plan asks for.
 | Milestone | State |
 |---|---|
 | M0 Foundation | Done in code. Documentation written. CI not yet run on GitHub. |
-| M1 Crypto and network | Done in code on branch `m1-crypto-network`. Tests green; documentation written. One exit check open: the `accounts` row check needs a running database (see below). |
+| M1 Crypto and network | Done in code on branch `m1-crypto-network`, pushed to origin. Tests green, including the database tests on MariaDB 10.4.32. Documentation written. One exit point is partly met: the hash format is checked on the real rows, the value cannot be checked without a password (see below). |
 | M2 to M13, O1, O2 | Not started |
 
 M1 delivers: the Blowfish engine with the protocol's word order; the checksum and the XOR pass; the login cipher with its
@@ -17,11 +17,13 @@ static and session phases; the game cipher with its rolling counter; the modulus
 password hash; and the transport. The transport is a listener, a client with a read loop and a write loop, frames, a packet
 executor that keeps each client's packets in order, backpressure per client, the drop rule and the close rules. The host reads
 `Network.ini` for the role but does not start a listener yet; that is M2. Tests: 119 in `L2.Commons.Tests`, 63 in
-`L2.Network.Tests`, and 34 in `L2.Integration.Tests`, of which 13 skip without a database. All 216 that run pass.
+`L2.Network.Tests`, and 34 in `L2.Integration.Tests`, of which 13 skip without a database. All 216 pass with the database
+running (MariaDB 10.4.32, XAMPP), and the database tests leave only `l2jmobiush5` and `l2jmobiush5_cs` behind.
 
-Open exit check: the plan asks for SHA-1+Base64 to be verified against a real row of `accounts`. A stored row holds only the
-hash, so a value check needs a known password. The database was not running, so `AccountPasswordTests` only checks the format,
-and it skips when the table is empty.
+Exit check for SHA-1+Base64: the plan asks for it to be verified against a real row of `accounts`. A stored row holds only the
+hash, so a value check needs a known password. `AccountPasswordTests` reads `l2jmobiush5_cs.accounts` with SELECT and checks the
+format of each row. The copy holds 2 rows, and both are 28-character Base64 values. The value of those hashes is not checked,
+because no password for them is known.
 
 ## What M1 found in the reference
 
