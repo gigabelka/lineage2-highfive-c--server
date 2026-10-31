@@ -10,6 +10,12 @@ public interface ILoginLink
     /// <summary>Whether the registration is accepted and the link is up.</summary>
     bool IsConnected { get; }
 
+    /// <summary>
+    /// The id this server has on the login half: the one it assigned in the registration reply, or the requested one until a reply comes. Clients
+    /// are told this id in their key packet.
+    /// </summary>
+    int ServerId { get; }
+
     /// <summary>Raised with the account and the decision, when the login half answers a play request.</summary>
     event Action<string, bool>? PlayerAuthResponded;
 

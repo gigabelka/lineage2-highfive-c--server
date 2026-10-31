@@ -16,10 +16,11 @@ Each step is a hosted service, and the host starts them in registration order (`
 | 4 | Login half: the listener on the client port (login role) | 17 (the login side of the link) | done in M2 |
 | 5 | `GameWorldBootstrap`: the in-game clock and the movement task start; the grid and the reserved instances are reported | 2 ThreadPool (clock), 5 World | done in M3 |
 | 6 | `GameLinkHost`: the link to the login half, with retries | after boot, the link | done in M2 |
-| 7 | The game client listener | 12 network last | M3d |
+| 7 | `GameClientHost`: the client listener on `GameserverHostname:GameserverPort` (game role) | 12 network last (`GameServer.java`) | done in M3d, the handshake part |
 
-The reference starts the game client listener last, after the world is loaded, and so does the port's plan. Step 7 comes in M3d; until then
-the game half has no client port, and the world can be exercised only through the tests.
+The reference starts the game client listener last, after the world is loaded, and so does the port. The listener is registered last
+(`AddGameClients`), so it binds only when the world and the link have started. The protocol behind it is in
+[game-network-protocol.md](game-network-protocol.md).
 
 ## What the world step does
 
@@ -46,3 +47,7 @@ no geodata engine, and movement is permissive by construction (see [movement.md]
 A failure in step 2 or 3 stops the host with exit code 1: a server that cannot read its database must not accept connections. A failure in the
 world step is not caught there; the .NET host does not start the services after a failing one, so the host stops as well. The link is
 different: the game half keeps retrying when the login half is down, and the host starts without waiting for it.
+
+The client listener catches its own failures: a bind error, or `PacketEncryption = True`, logs a critical error, sets exit code 1 and stops the
+host. A failure of the database check does not stop the listener from starting, because the database check only requests the stop; the
+listener may bind for a moment before the host shuts down.

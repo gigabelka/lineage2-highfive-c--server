@@ -11,7 +11,7 @@ status and the size estimates the plan asks for.
 | M0 Foundation | Done in code. Documentation written. CI not yet run on GitHub. |
 | M1 Crypto and network | Done in code on branch `m1-crypto-network`, pushed to origin. Tests green, including the database tests on MariaDB 10.4.32. Documentation written. One exit point is partly met: the hash format is checked on the real rows, the value cannot be checked without a password (see below). |
 | M2 Login server and link | Done in code on branch `m2-login-link`, which starts from `m1-crypto-network`. Tests green with MariaDB 10.4.32, and the two halves checked as two processes (see below). Documentation written. Not checked with a real client: there is none on this machine. |
-| M3 Game bootstrap, world, instances, game time, movement | M3a to M3c done in code on branch `m3-game-world`, which starts from `m2-login-link`. Tests green with MariaDB 10.4.32. Documentation written for those parts. M3d (enter world and the game client packets) is not started; it needs the trimmed datapack, which `data/` does not hold yet. The real-client check is not run. |
+| M3 Game bootstrap, world, instances, game time, movement | M3a to M3c done in code on branch `m3-game-world`, which starts from `m2-login-link`. Tests green with MariaDB 10.4.32. Documentation written for those parts. M3d is partly done: the client listener, the protocol check, the play request to the login half and the dispatch table with its ignored-packet rule are in code (see [game-network-protocol.md](game-network-protocol.md)). The character list, enter world and death are not started; they need the trimmed datapack, which `data/` does not hold yet. The real-client check is not run. |
 | M4 to M13, O1, O2 | Not started |
 
 M1 delivers: the Blowfish engine with the protocol's word order; the checksum and the XOR pass; the login cipher with its
@@ -52,6 +52,21 @@ link, and `--role both` against the C# copy of the database starts, registers th
 M3 adds 79 tests to `L2.GameServer.Tests`, which now holds 81; the whole solution runs 368 with the database. Each part is
 described in [world-model.md](world-model.md), [instances.md](instances.md), [game-time.md](game-time.md), [movement.md](movement.md) and
 [bootstrap.md](bootstrap.md).
+
+M3d's first part delivers the client side of the game half: the listener on port 7777, the key packet answering `ProtocolVersion` for the
+revisions in `AllowedProtocolRevisions`, the play request sent to the login half, the answer that moves the client to Authenticated or closes
+it with `LoginFail`, the release of an account when its client leaves, and the table that ignores unknown packets and logs each once. The
+protocol is in [game-network-protocol.md](game-network-protocol.md). It adds 4 tests to `L2.GameServer.Tests`, which now holds 85, and 14 to
+`L2.Integration.Tests`, which run over loopback sockets. Without the database the solution passes 368 tests (85 in `L2.GameServer.Tests`, 40 in
+`L2.LoginServer.Tests`, 39 in `L2.Integration.Tests`, 73 in `L2.Network.Tests`, 131 in `L2.Commons.Tests`) and skips the 18 that need it. Those 18
+were not run after this part: the MariaDB process on this machine did not accept connections.
+
+## What M3d found in the reference
+
+- The reference answers `ProtocolVersion` with a `KeyPacket`, which carries the opcode `VersionCheck` (`0x2E`). The plan calls the reply
+  `VersionCheck`; the port's class is `KeyPacket` and its opcode constant is named after the reference.
+- A `ProtocolVersion` of `-2` is a ping from a newer client build. The reference disconnects that connection without a reply.
+- The reference's `AuthLogin` with the link down queues nothing, so the client waits for an answer that cannot come. The port disconnects.
 
 ## What M3 found in the reference
 

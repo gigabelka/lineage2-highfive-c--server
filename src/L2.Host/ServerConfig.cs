@@ -1,4 +1,5 @@
 using L2.Commons.Config;
+using L2.GameServer.Clients;
 using L2.GameServer.Link;
 using L2.GameServer.World;
 using L2.LoginServer;
@@ -25,7 +26,8 @@ public sealed record ServerConfig(
     NetworkConfig GameNetwork,
     LoginServerSettings? Login,
     GameLinkConfig? GameLink,
-    WorldConfig? GameWorld)
+    WorldConfig? GameWorld,
+    GameClientConfig? GameClient)
 {
     /// <summary>Reads the configuration files of <paramref name="configDirectory"/> for <paramref name="role"/>.</summary>
     public static ServerConfig Load(string configDirectory, ServerRole role, ILogger logger)
@@ -51,15 +53,14 @@ public sealed record ServerConfig(
 
         GameLinkConfig? gameLink = null;
         WorldConfig? gameWorld = null;
+        GameClientConfig? gameClient = null;
         if (role != ServerRole.Login)
         {
             var general = IniConfigReader.Load(Path.Combine(configDirectory, "General.ini"), logger: logger);
-            gameLink = GameLinkConfig.From(
-                IniConfigReader.Load(Path.Combine(configDirectory, "GameServer.ini"), logger: logger),
-                general,
-                linkPort,
-                configDirectory);
+            var gameServer = IniConfigReader.Load(Path.Combine(configDirectory, "GameServer.ini"), logger: logger);
+            gameLink = GameLinkConfig.From(gameServer, general, linkPort, configDirectory);
             gameWorld = WorldConfig.From(general);
+            gameClient = GameClientConfig.From(gameServer);
         }
 
         return new ServerConfig(
@@ -74,7 +75,8 @@ public sealed record ServerConfig(
             NetworkConfig.From(IniConfigReader.Load(networkPath, "Game", logger)),
             login,
             gameLink,
-            gameWorld);
+            gameWorld,
+            gameClient);
     }
 }
 

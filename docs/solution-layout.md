@@ -8,7 +8,7 @@ src/
   L2.Commons/            configuration, scheduler, database access, object ids, Rnd, Blowfish and the checksums
   L2.Network/            transport (listener, client, frames, packet executor) and the login and game ciphers
   L2.LoginServer/        login half: client connection, login checks, server list, play request, the login side of the link
-  L2.GameServer/         game half: the world (World/, Actors/, Instances/, Movement/, Time/), the link to the login half (Link/) and the bootstrap section (Bootstrap/); nullable is disabled project-wide and enabled file by file (see below)
+  L2.GameServer/         game half: the world (World/, Actors/, Instances/, Movement/, Time/), the link to the login half (Link/), the client side (Clients/) and the bootstrap section (Bootstrap/); nullable is disabled project-wide and enabled file by file (see below)
   L2.GameServer.Rl/      empty until M8; the only project that will reference Grpc.*
   L2.Host/               single entry point: --role login|game|both
   L2.Tools.DbInstaller/  schema installer and maintenance checks

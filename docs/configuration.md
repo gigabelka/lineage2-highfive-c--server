@@ -99,6 +99,10 @@ uses `ArrayPool<byte>`. The keys stay in the file so that it still matches the r
 The two hostname keys keep their original names (`LoginHostname` in login, `LoginHost` in game). They are
 different keys with different meanings, not one key with two spellings.
 
+The game client listener reads `GameserverHostname`, `GameserverPort` and `AllowedProtocolRevisions` (`267;268;271;273`). `PacketEncryption`
+must be `False` in this build: `True` stops the game half at start-up, because the game cipher is not wired in yet. See
+[game-network-protocol.md](game-network-protocol.md).
+
 ## Custom/
 
 Only the `Custom/` files with a consumer in the reference tree are kept:

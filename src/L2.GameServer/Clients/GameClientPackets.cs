@@ -1,0 +1,122 @@
+#nullable enable
+// Ported from L2J Mobius CT 2.6, java/org/l2jmobius/gameserver/network/ClientPackets.java (the entries used here), network/clientpackets/ProtocolVersion.java and network/clientpackets/AuthLogin.java (MIT, Copyright (c) 2013 L2jMobius).
+// See NOTICE in the repository root.
+using L2.Network.Packets;
+using L2.Network.Transport;
+
+namespace L2.GameServer.Clients;
+
+/// <summary>The opcodes the client sends. <see cref="Extended"/> opens the second level of the table.</summary>
+internal static class GameClientOpcodes
+{
+    public const byte Extended = 0xD0;
+    public const byte ProtocolVersion = 0x0E;
+    public const byte AuthLogin = 0x2B;
+}
+
+/// <summary>One row of the dispatch table: the state the packet is allowed in, and the factory of the packet.</summary>
+internal sealed record GameClientPacketEntry(GameClientState State, Func<ReadablePacket<GameClient>> Create);
+
+/// <summary>
+/// The dispatch table. The first level is the opcode byte. <c>0xD0</c> opens a second level keyed by the <c>u16</c> that follows it. A packet that
+/// is not in the table, or that comes in a state that does not allow it, is ignored and logged once. The reference's third level, <c>0x51</c>
+/// with an <c>i32</c> sub-id for the bookmarks, comes with the first packet of the enter-world set that needs it.
+/// </summary>
+internal static class GameClientPackets
+{
+    public static readonly IReadOnlyDictionary<byte, GameClientPacketEntry> Standard = new Dictionary<byte, GameClientPacketEntry>
+    {
+        [GameClientOpcodes.ProtocolVersion] = new(GameClientState.Connected, () => new ProtocolVersionPacket()),
+        [GameClientOpcodes.AuthLogin] = new(GameClientState.Connected, () => new AuthLoginPacket()),
+    };
+
+    /// <summary>Empty until the first extended packet is ported.</summary>
+    public static readonly IReadOnlyDictionary<ushort, GameClientPacketEntry> Extended = new Dictionary<ushort, GameClientPacketEntry>();
+}
+
+/// <summary>
+/// The first packet of a client: the protocol revision it speaks. The reply is the key packet, which says whether the revision is allowed. The
+/// revision <c>-2</c> is a ping from a newer client build, and the reference closes that connection at once.
+/// </summary>
+internal sealed class ProtocolVersionPacket : ReadablePacket<GameClient>
+{
+    private const int PingRevision = -2;
+    private int _revision;
+
+    public override bool Read(ref PacketReader reader)
+    {
+        // A payload too short for the value is read as revision 0, which is refused, as in the reference.
+        _revision = reader.Remaining >= sizeof(int) ? reader.ReadInt32() : 0;
+        return true;
+    }
+
+    public override void Run()
+    {
+        if (_revision == PingRevision)
+        {
+            Owner.Disconnect();
+            return;
+        }
+
+        var serverId = Owner.Services.Link.ServerId;
+        if (!Owner.Services.Config.ProtocolRevisions.Contains(_revision))
+        {
+            Owner.ProtocolOk = false;
+            Owner.Close(new KeyPacket(Owner.Key, accepted: false, serverId));
+            return;
+        }
+
+        Owner.ProtocolVersion = _revision;
+        Owner.ProtocolOk = true;
+        Owner.WritePacket(new KeyPacket(Owner.Key, accepted: true, serverId));
+    }
+}
+
+/// <summary>
+/// The login and the four keys of the play request. The name is lower-cased. The keys come in the reference's order: the second play key, the
+/// first play key, then the two login keys. The check itself is asked of the login half, and the client waits for its answer.
+/// </summary>
+internal sealed class AuthLoginPacket : ReadablePacket<GameClient>
+{
+    private string _login = string.Empty;
+    private int _playKey1;
+    private int _playKey2;
+    private int _loginKey1;
+    private int _loginKey2;
+
+    public override bool Read(ref PacketReader reader)
+    {
+        _login = reader.ReadStringZ().ToLowerInvariant();
+        _playKey2 = reader.ReadInt32();
+        _playKey1 = reader.ReadInt32();
+        _loginKey1 = reader.ReadInt32();
+        _loginKey2 = reader.ReadInt32();
+        return true;
+    }
+
+    public override void Run()
+    {
+        // An empty name, or a client whose protocol was refused, is disconnected, as in the reference.
+        if (_login.Length == 0 || !Owner.ProtocolOk)
+        {
+            Owner.Disconnect();
+            return;
+        }
+
+        // A second login on a connection that already logs in is ignored, as the reference ignores it.
+        if (Owner.Account is not null || Owner.State != GameClientState.Connected)
+        {
+            return;
+        }
+
+        var key = new GameSessionKey(_playKey1, _playKey2, _loginKey1, _loginKey2);
+        if (Owner.Services.Authentication.Begin(_login, Owner, key) == GameAuthBegin.Started)
+        {
+            Owner.Account = _login;
+            return;
+        }
+
+        // The account is already on this server, or the login half cannot be asked. The reference closes the connection in both cases.
+        Owner.Disconnect();
+    }
+}

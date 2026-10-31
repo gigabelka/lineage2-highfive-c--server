@@ -1,0 +1,53 @@
+#nullable enable
+// Ported from L2J Mobius CT 2.6, java/org/l2jmobius/gameserver/network/ServerPackets.java (the entries used here), network/serverpackets/KeyPacket.java and network/serverpackets/LoginFail.java (MIT, Copyright (c) 2013 L2jMobius).
+// See NOTICE in the repository root.
+using L2.Network.Packets;
+using L2.Network.Transport;
+
+namespace L2.GameServer.Clients;
+
+/// <summary>The reasons of <c>LoginFail</c>. The values are the reference's codes; only the one the handshake sends is named.</summary>
+public enum GameLoginFailReason
+{
+    SystemErrorLoginLater = 1,
+}
+
+/// <summary>The opcodes the game server sends.</summary>
+internal static class GameServerOpcodes
+{
+    public const byte LoginFail = 0x0A;
+
+    /// <summary>The opcode of the key packet. The reference's name for it is <c>VersionCheck</c>.</summary>
+    public const byte VersionCheck = 0x2E;
+}
+
+/// <summary>
+/// The reply to <c>ProtocolVersion</c>, sent with the opcode <c>VersionCheck</c>. It carries one byte that is 1 when the revision is allowed, the
+/// eight key bytes, the encryption flag, the server id, one byte and a zero word. The flag is written as 0: the game cipher is not wired in this
+/// build, and the host refuses to start with <c>PacketEncryption</c> set.
+/// </summary>
+internal sealed class KeyPacket(byte[] key, bool accepted, int serverId) : WritablePacket<GameClient>
+{
+    protected override bool Write(GameClient client, PacketWriter writer)
+    {
+        writer.WriteByte(GameServerOpcodes.VersionCheck);
+        writer.WriteByte(accepted ? (byte)1 : (byte)0);
+        writer.WriteBytes(key);
+        writer.WriteInt32(0);
+        writer.WriteInt32(serverId);
+        writer.WriteByte(1);
+        writer.WriteInt32(0);
+        return true;
+    }
+}
+
+/// <summary>The refusal of a login. It is sent before the connection closes, and the reference's <c>LoginFail</c> does not close by itself.</summary>
+internal sealed class LoginFailPacket(GameLoginFailReason reason) : WritablePacket<GameClient>
+{
+    protected override bool Write(GameClient client, PacketWriter writer)
+    {
+        writer.WriteByte(GameServerOpcodes.LoginFail);
+        writer.WriteInt32((int)reason);
+        return true;
+    }
+}

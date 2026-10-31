@@ -31,6 +31,8 @@ public sealed class GameLinkHost(
 
     public bool IsConnected => _session?.IsAuthenticated ?? false;
 
+    public int ServerId => _session?.AssignedServerId ?? _identity.ServerId ?? config.RequestServerId;
+
     public Task StartAsync(CancellationToken cancellationToken)
     {
         _loop = Task.Run(() => RunAsync(_cancellation.Token), CancellationToken.None);

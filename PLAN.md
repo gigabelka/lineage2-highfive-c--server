@@ -159,7 +159,8 @@ and of the unknown-id registration disagrees with its code in two places; the co
 *Docs:* `bootstrap`, `world-model`, `instances`, `game-time`, `movement`, `game-network-protocol`.
 
 *Implementation notes (M3, through M3c):* The section says "five sub-steps" and lists four; the four are built. M3a to M3c are on
-`m3-game-world`, and M3d is open. The grid is built on first use rather than at start-up. Visibility is a query over the 27 regions with an
+`m3-game-world`. M3d has its first part (the client listener, the protocol check, the play request and the dispatch table; see
+`docs/game-network-protocol.md`); its character list, enter world and death wait for the datapack. The grid is built on first use rather than at start-up. Visibility is a query over the 27 regions with an
 instance filter, and the instance id is a parameter of spawning from the start. The instance is the engine's data object; the script facade
 is not ported, and neither are the templates, the timers or the re-entry store. Movement is a straight line with no geodata, so the
 `GeoEngine` of M3c is not a class yet: the geodata branches are not ported, and path-finding waits for the geodata. The datapack is not in
