@@ -229,8 +229,7 @@ public sealed class InstanceManagerTests
     private static InstanceManager NewManager(WorldFixture fixture) =>
         new(fixture.Registry, NullLogger<InstanceManager>.Instance);
 
-    private static Player NewPlayer(WorldFixture fixture) =>
-        new(fixture.Registry, WorldFixture.NextObjectId(), "Traveller", characterId: 1, accountName: "account");
+    private static Player NewPlayer(WorldFixture fixture) => PlayerFixtures.Create(fixture.Registry, WorldFixture.NextObjectId(), "Traveller");
 
     private static Npc NewNpc(WorldFixture fixture) => new(fixture.Registry, WorldFixture.NextObjectId(), "Monster", templateId: 20583);
 }

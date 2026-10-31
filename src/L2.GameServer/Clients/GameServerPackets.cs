@@ -15,6 +15,10 @@ public enum GameLoginFailReason
 /// <summary>The opcodes the game server sends.</summary>
 internal static class GameServerOpcodes
 {
+    public const byte Die = 0x00;
+    public const byte Revive = 0x01;
+    public const byte TeleportToLocation = 0x22;
+    public const byte UserInfo = 0x32;
     public const byte CharacterSelectionInfo = 0x09;
     public const byte LoginFail = 0x0A;
     public const byte CharacterSelected = 0x0B;
@@ -23,6 +27,7 @@ internal static class GameServerOpcodes
     public const byte CharacterCreateFail = 0x10;
     public const byte ServerClose = 0x20;
     public const byte CharacterDeleteSuccess = 0x1D;
+    public const byte ItemList = 0x11;
 
     /// <summary>The opcode of the key packet. The reference's name for it is <c>VersionCheck</c>.</summary>
     public const byte VersionCheck = 0x2E;

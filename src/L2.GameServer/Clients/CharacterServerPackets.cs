@@ -72,7 +72,7 @@ internal sealed class CharSelectionInfoPacket(
         writer.WriteDouble(character.CurrentMp);
         writer.WriteInt32((int)character.Sp);
         writer.WriteInt64(character.Exp);
-        writer.WriteDouble(ProgressToNextLevel(character));
+        writer.WriteDouble(experience.ProgressOf(character.Exp, character.Level));
         writer.WriteInt32(character.Level);
         writer.WriteInt32(character.Karma);
         writer.WriteInt32(character.PkKills);
@@ -115,17 +115,6 @@ internal sealed class CharSelectionInfoPacket(
         writer.WriteDouble(0);
         writer.WriteDouble(0);
         writer.WriteInt32(character.VitalityPoints);
-    }
-
-    /// <summary>
-    /// The share of the way to the next level already done. The reference computes it in single precision and widens the result, so the port does
-    /// the same, and the client shows the same bar.
-    /// </summary>
-    private double ProgressToNextLevel(CharacterRecord character)
-    {
-        var floor = experience.ExpForLevel(character.Level);
-        var ceiling = experience.ExpForLevel(character.Level + 1);
-        return (float)(character.Exp - floor) / (ceiling - floor);
     }
 }
 

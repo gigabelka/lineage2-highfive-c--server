@@ -210,8 +210,7 @@ public sealed class WorldRegistryTests
         WorldRegistry.GetVisibleObjectsInRange<Npc>(player, 1200).Should().ContainSingle().Which.Should().BeSameAs(npc);
     }
 
-    private static Player NewPlayer(WorldFixture fixture, string name) =>
-        new(fixture.Registry, WorldFixture.NextObjectId(), name, characterId: 1, accountName: "account");
+    private static Player NewPlayer(WorldFixture fixture, string name) => PlayerFixtures.Create(fixture.Registry, WorldFixture.NextObjectId(), name);
 
     private static Npc NewNpc(WorldFixture fixture) => new(fixture.Registry, WorldFixture.NextObjectId(), "Monster", templateId: 20583);
 }

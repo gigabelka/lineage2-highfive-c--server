@@ -11,7 +11,7 @@ status and the size estimates the plan asks for.
 | M0 Foundation | Done in code. Documentation written. CI not yet run on GitHub. |
 | M1 Crypto and network | Done in code on branch `m1-crypto-network`, pushed to origin. Tests green, including the database tests on MariaDB 10.4.32. Documentation written. One exit point is partly met: the hash format is checked on the real rows, the value cannot be checked without a password (see below). |
 | M2 Login server and link | Done in code on branch `m2-login-link`, which starts from `m1-crypto-network`. Tests green with MariaDB 10.4.32, and the two halves checked as two processes (see below). Documentation written. Not checked with a real client: there is none on this machine. |
-| M3 Game bootstrap, world, instances, game time, movement | M3a to M3c done in code on branch `m3-game-world`, which starts from `m2-login-link`. Tests green with MariaDB 10.4.32. Documentation written for those parts. M3d is partly done: the client listener, the protocol check, the play request to the login half and the dispatch table with its ignored-packet rule are in code (see [game-network-protocol.md](game-network-protocol.md)). The trimmed datapack is in `data/`, tracked in commit `e099a85` (see [datapack-trim.md](datapack-trim.md)). The character list, its selection, its deletion and the character creation (parts 2 and 3 below) are in code, but their SQL has not run against a database. Enter world and death are not started. The real-client check is not run. |
+| M3 Game bootstrap, world, instances, game time, movement | M3a to M3c done in code on branch `m3-game-world`, which starts from `m2-login-link`. Tests green with MariaDB 10.4.32. Documentation written for those parts. M3d is partly done: the client listener, the protocol check, the play request to the login half and the dispatch table with its ignored-packet rule are in code (see [game-network-protocol.md](game-network-protocol.md)). The trimmed datapack is in `data/`, tracked in commit `e099a85` (see [datapack-trim.md](datapack-trim.md)). The character list, its selection, its deletion and the character creation (parts 2 and 3 below) are in code, and so are the enter-world sequence, the minimal item layer and the death with the village restart (part 4 below). Their SQL has not run against a database. The real-client check is not run. |
 | M4 to M13, O1, O2 | Not started |
 
 M1 delivers: the Blowfish engine with the protocol's word order; the checksum and the XOR pass; the login cipher with its
@@ -80,6 +80,17 @@ but it has not run against one. The new character has no items, skills or shortc
 `L2.GameServer.Tests`, 40 in `L2.LoginServer.Tests`, 75 in `L2.Integration.Tests`, 74 in `L2.Network.Tests`, 131 in `L2.Commons.Tests`) and
 skips the 22 that need it. Those 22 were not run.
 
+M3d's fourth part delivers the enter-world sequence. `EnterWorld` (`0x11`) loads the selected character with its items, places it at the point it
+left the world at, and sends `UserInfo` and `ItemList`. The items are the minimal item layer: the templates of the items in use, the body parts with
+their paperdoll slots, and the starting equipment of each class, which creation writes with the character. A character that leaves the world writes
+its position, HP, MP and CP. The death and the village restart are in too: `Die` is sent when a character dies, `RequestRestartPoint` moves it to the
+sandbox point and revives it with the configured shares, and a character that enters with no HP enters dead. The UserInfo values that depend on the
+stats are zero until M5. The real-client check is not run, and the SQL of the item rows, the saved state and the item list has not run against a
+database. The solution passes 540 tests without the database (208 in `L2.GameServer.Tests`, 40 in `L2.LoginServer.Tests`, 87 in
+`L2.Integration.Tests`, 74 in `L2.Network.Tests`, 131 in `L2.Commons.Tests`) and skips the 22 that need it. Those 22 were not run. Running the
+host also found a defect of the port's own: the client listener's packet executor was disposed twice, because the host registers the listener as a
+singleton and as a hosted service, and the second disposal stopped the shutdown with an unhandled exception. It is fixed.
+
 ## What M3d found in the reference
 
 - The reference's `Player.create` returns null when its insert fails, and `CharacterCreate` reads the result without a check, so the client
@@ -96,6 +107,9 @@ skips the 22 that need it. Those 22 were not run.
 - The reference's character loader catches its exceptions and sends whatever it read, which can be an empty list. The port disconnects.
 - The reference's paperdoll order for the character list names the right hand twice. The port keeps the order as it is.
 - The reference's `CharacterDelete` refuses a clan member and a clan leader. The port has no clans, so it makes no such check.
+- The reference's `RequestRestart` (`0x57`) returns the character to the selection. The village restart after a death is `RequestRestartPoint`
+  (`0x7D`), which the port answers.
+- The reference's `doRevive` raises a vital only when it is below its share, so a revive never lowers a vital. The port does the same.
 
 ## What M3 found in the reference
 

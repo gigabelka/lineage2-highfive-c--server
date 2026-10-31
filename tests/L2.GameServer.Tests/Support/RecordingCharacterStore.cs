@@ -1,17 +1,21 @@
 using L2.GameServer.Characters;
+using L2.GameServer.Items;
 
 namespace L2.GameServer.Tests.Support;
 
-/// <summary>An in-memory character table that records the removals, the deletion times and the inserts it is asked for.</summary>
+/// <summary>An in-memory character table that records the removals, the deletion times, the inserts and the saves it is asked for.</summary>
 internal sealed class RecordingCharacterStore(params CharacterRecord[] characters) : ICharacterStore
 {
     private readonly List<CharacterRecord> _rows = [.. characters];
+    private readonly Dictionary<int, List<StoredItem>> _items = [];
 
     public List<int> Deleted { get; } = [];
 
     public Dictionary<int, long> DeleteTimes { get; } = [];
 
     public List<NewCharacter> Created { get; } = [];
+
+    public List<CharacterState> Saved { get; } = [];
 
     /// <summary>When set, every insert throws, as a database that refuses the row does.</summary>
     public bool FailInserts { get; set; }
@@ -24,6 +28,14 @@ internal sealed class RecordingCharacterStore(params CharacterRecord[] character
         ThrowIfReadsFail();
         return _rows.Where(row => row.AccountName == accountName).ToList();
     }
+
+    public IReadOnlyList<StoredItem> ListItems(int ownerId)
+    {
+        ThrowIfReadsFail();
+        return _items.GetValueOrDefault(ownerId) ?? [];
+    }
+
+    public void SaveState(CharacterState state) => Saved.Add(state);
 
     public bool NameExists(string name)
     {
@@ -48,6 +60,9 @@ internal sealed class RecordingCharacterStore(params CharacterRecord[] character
 
         Created.Add(character);
         _rows.Add(CharacterRecords.FromNew(character));
+        _items[character.ObjectId] = character.Items
+            .Select(item => new StoredItem(item.ObjectId, item.ItemId, item.Count, 0, item.Location, item.Slot))
+            .ToList();
     }
 
     public void SetDeleteTime(int objectId, long deleteTime)
@@ -98,6 +113,8 @@ internal static class CharacterRecords
         CurrentHp = 100,
         MaxMp = 50,
         CurrentMp = 50,
+        MaxCp = 60,
+        CurrentCp = 60,
         Karma = 0,
         PkKills = 0,
         PvpKills = 0,
@@ -134,6 +151,8 @@ internal static class CharacterRecords
         CurrentHp = character.MaxHp,
         MaxMp = character.MaxMp,
         CurrentMp = character.MaxMp,
+        MaxCp = character.MaxCp,
+        CurrentCp = 0,
         Karma = 0,
         PkKills = 0,
         PvpKills = 0,

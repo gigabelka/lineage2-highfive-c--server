@@ -66,5 +66,13 @@ public sealed class GameClientHost(
         logger.LogInformation("Game client listener stopped.");
     }
 
-    public void Dispose() => _executor?.Dispose();
+    /// <remarks>
+    /// The host is registered as a singleton and as a hosted service, so the container may dispose it twice. The executor is released once; a second
+    /// call finds it gone and does nothing, because <see cref="PacketExecutor.Dispose"/> cannot run twice.
+    /// </remarks>
+    public void Dispose()
+    {
+        var executor = Interlocked.Exchange(ref _executor, null);
+        executor?.Dispose();
+    }
 }

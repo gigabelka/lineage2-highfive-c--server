@@ -49,6 +49,10 @@ public sealed record CharacterRecord
 
     public required double CurrentMp { get; init; }
 
+    public required int MaxCp { get; init; }
+
+    public required double CurrentCp { get; init; }
+
     public required int Karma { get; init; }
 
     public required int PkKills { get; init; }

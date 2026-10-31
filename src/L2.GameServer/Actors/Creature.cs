@@ -42,6 +42,62 @@ public abstract class Creature(WorldRegistry registry, int objectId, string name
     /// </summary>
     public double CollisionRadius { get; set; }
 
+    /// <summary>
+    /// The maximum and the current HP, MP and CP. The maxima are derived by the stats of M5; until then the owner sets them from the datapack and the
+    /// record, and a current value is set as the record gives it.
+    /// </summary>
+    public int MaxHp { get; set; }
+
+    public double CurrentHp { get; set; }
+
+    public int MaxMp { get; set; }
+
+    public double CurrentMp { get; set; }
+
+    public int MaxCp { get; set; }
+
+    public double CurrentCp { get; set; }
+
+    /// <summary>Whether the creature is dead. A dead creature stays where it fell until it is revived.</summary>
+    public bool IsDead { get; private set; }
+
+    /// <summary>Raised once when the creature dies. The connection of a player tells its client, and the AI reacts to it from M7 on.</summary>
+    public event Action<Creature>? Died;
+
+    /// <summary>
+    /// Kills the creature: its current HP is zero, it is dead, and <see cref="Died"/> is raised. A creature that is dead already is not killed again. The
+    /// damage that kills it comes with M5.
+    /// </summary>
+    public void Die()
+    {
+        if (IsDead)
+        {
+            return;
+        }
+
+        IsDead = true;
+        CurrentHp = 0;
+        Died?.Invoke(this);
+    }
+
+    /// <summary>
+    /// Brings a dead creature back to life. Each vital is raised to its share of the maximum when it is below that share, as the reference's
+    /// <c>doRevive</c> does, so a share of zero leaves the vital as it is. Returns false, and changes nothing, when the creature is alive.
+    /// </summary>
+    public bool Revive(double hpShare, double mpShare, double cpShare)
+    {
+        if (!IsDead)
+        {
+            return false;
+        }
+
+        IsDead = false;
+        CurrentHp = Math.Max(CurrentHp, MaxHp * hpShare);
+        CurrentMp = Math.Max(CurrentMp, MaxMp * mpShare);
+        CurrentCp = Math.Max(CurrentCp, MaxCp * cpShare);
+        return true;
+    }
+
     public bool IsMoving
     {
         get

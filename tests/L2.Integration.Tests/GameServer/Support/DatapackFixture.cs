@@ -4,7 +4,8 @@ using System.Text;
 namespace L2.Integration.Tests.GameServer.Support;
 
 /// <summary>
-/// A small datapack in a temporary directory: the experience table, the attribute bonuses and the nine starting templates, in the trimmed datapack's layout. The Dark
+/// A small datapack in a temporary directory: the experience table, the attribute bonuses, the nine starting templates, the items of the class 0 starting
+/// equipment and that equipment, in the trimmed datapack's layout. The Dark
 /// Fighter has the reference's attributes; the other classes share one set. The directory is written once per test run.
 /// </summary>
 internal static class DatapackFixture
@@ -34,8 +35,53 @@ internal static class DatapackFixture
             File.WriteAllText(Path.Combine(starting, $"Class{classId}.xml"), Template(classId, str, dex, con, intelligence, wit, men));
         }
 
+        WriteItems(Path.Combine(root, "data", "stats", "items"));
+        File.WriteAllText(Path.Combine(players, "initialEquipment.xml"), InitialEquipmentXml);
         return root;
     }
+
+    /// <summary>
+    /// The items the class 0 equipment names, one file per range as the datapack names them: the Squire's Sword and the Squire's clothes are worn, the
+    /// Dagger and the Tutorial Guide are carried, and the guide is an etc item that can never be worn.
+    /// </summary>
+    private static void WriteItems(string directory)
+    {
+        Directory.CreateDirectory(directory);
+        File.WriteAllText(Path.Combine(directory, "00000-00099.xml"), ItemFile(("10", "Weapon", "Dagger", "rhand")));
+        File.WriteAllText(Path.Combine(directory, "01100-01199.xml"), ItemFile(
+            ("1146", "Armor", "Squire's Shirt", "chest"),
+            ("1147", "Armor", "Squire's Pants", "legs")));
+        File.WriteAllText(Path.Combine(directory, "02300-02399.xml"), ItemFile(("2369", "Weapon", "Squire's Sword", "rhand")));
+        File.WriteAllText(Path.Combine(directory, "05500-05599.xml"), ItemFile(("5588", "EtcItem", "Tutorial Guide", "none")));
+    }
+
+    private static string ItemFile(params (string Id, string Type, string Name, string BodyPart)[] items)
+    {
+        var body = string.Concat(items.Select(item => $"""
+              <item id="{item.Id}" type="{item.Type}" name="{item.Name}">
+                <set name="bodypart" val="{item.BodyPart}" />
+              </item>
+
+            """));
+        return $"""
+            <?xml version="1.0" encoding="UTF-8"?>
+            <list>
+            {body}</list>
+            """;
+    }
+
+    private const string InitialEquipmentXml = """
+        <?xml version="1.0" encoding="UTF-8"?>
+        <list>
+          <equipment classId="0">
+            <item id="2369" count="1" equipped="true" />
+            <item id="10" count="1" />
+            <item id="1146" count="1" equipped="true" />
+            <item id="1147" count="1" equipped="true" />
+            <item id="5588" count="1" />
+          </equipment>
+        </list>
+        """;
 
     private static string StatBonusXml()
     {
@@ -76,6 +122,9 @@ internal static class DatapackFixture
             <baseMEN>{men}</baseMEN>
             <baseDEX>{dex}</baseDEX>
             <baseWIT>{wit}</baseWIT>
+            <baseMoveSpd><walk>85</walk><run>122</run><slowSwim>50</slowSwim><fastSwim>50</fastSwim></baseMoveSpd>
+            <collisionMale><radius>7.5</radius><height>24</height></collisionMale>
+            <collisionFemale><radius>7.0</radius><height>23.5</height></collisionFemale>
           </staticData>
           <lvlUpgainData>
             <level val="1"><hp>100.0</hp><mp>50.0</mp><cp>60.0</cp></level>

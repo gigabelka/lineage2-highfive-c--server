@@ -103,6 +103,10 @@ The game client listener reads `GameserverHostname`, `GameserverPort` and `Allow
 must be `False` in this build: `True` stops the game half at start-up, because the game cipher is not wired in yet. See
 [game-network-protocol.md](game-network-protocol.md).
 
+The revival in the village reads `RespawnRestoreHP`, `RespawnRestoreMP` and `RespawnRestoreCP` (`Player.ini`, in per cent): the share of each
+vital that a character gets back when it is revived, 65, 0 and 0 in the shipped file as in the reference. See
+[game-network-protocol.md](game-network-protocol.md#death-and-the-village).
+
 The character list reads `CharMaxNumber` (`GameServer.ini`, reference default `7`) and `DeleteCharAfterDays` (`Player.ini`, reference default
 `1`; the shipped file says `7`). A deleted character is removed after that many days, and at once when the value is `0`.
 

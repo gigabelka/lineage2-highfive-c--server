@@ -17,7 +17,20 @@ public sealed class PlayerTemplatesTests : IDisposable
 
         var templates = PlayerTemplates.Load(_directory);
 
-        templates.Find(31).Should().Be(new PlayerTemplate(31, Strength: 41, Dexterity: 34, Constitution: 32, Intelligence: 25, Wittiness: 12, Mentality: 26));
+        templates.Find(31).Should().Be(new PlayerTemplate(
+            31,
+            Strength: 41,
+            Dexterity: 34,
+            Constitution: 32,
+            Intelligence: 25,
+            Wittiness: 12,
+            Mentality: 26,
+            Walk: 85,
+            Run: 122,
+            SwimWalk: 50,
+            SwimRun: 50,
+            CollisionMale: new Collision(7.5, 24),
+            CollisionFemale: new Collision(7.0, 23.5)));
     }
 
     [Fact]
@@ -78,6 +91,9 @@ public sealed class PlayerTemplatesTests : IDisposable
             <baseMEN>{men}</baseMEN>
             <baseDEX>{dex}</baseDEX>
             <baseWIT>{wit}</baseWIT>
+            <baseMoveSpd><walk>85</walk><run>122</run><slowSwim>50</slowSwim><fastSwim>50</fastSwim></baseMoveSpd>
+            <collisionMale><radius>7.5</radius><height>24</height></collisionMale>
+            <collisionFemale><radius>7.0</radius><height>23.5</height></collisionFemale>
           </staticData>
         </list>
         """;

@@ -3,9 +3,12 @@
 // See NOTICE in the repository root.
 using System.Net.Sockets;
 using System.Security.Cryptography;
+using L2.GameServer.Actors;
 using L2.GameServer.Characters;
 using L2.GameServer.Data;
 using L2.GameServer.Link;
+using L2.GameServer.Sandbox;
+using L2.GameServer.World;
 using L2.Network.Config;
 using L2.Network.Packets;
 using L2.Network.Transport;
@@ -14,14 +17,15 @@ using Microsoft.Extensions.Logging;
 namespace L2.GameServer.Clients;
 
 /// <summary>
-/// The stages a game client passes through. The reference has six; the port has the three the character selection needs. The enter-world
-/// stage (<c>InGame</c>) comes with the milestone that enters a character into the world.
+/// The stages a game client passes through. The reference has six; the port has four: the three the character selection needs, and <c>InGame</c>,
+/// which the enter-world packet moves a client to. The reference's other stages come with the milestones that use them.
 /// </summary>
 public enum GameClientState
 {
     Connected,
     Authenticated,
     Entering,
+    InGame,
 }
 
 /// <summary>
@@ -80,7 +84,34 @@ public sealed class GameClient : Client<GameClient>
         _ = Task.Run(SendCharacterList);
     }
 
-    protected override void OnDisconnected() => _services.Authentication.OnClientDisconnected(this);
+    /// <summary>
+    /// The character the client is playing, from the enter-world packet until the connection closes. Null before that.
+    /// </summary>
+    internal Player? Player { get; private set; }
+
+    /// <summary>
+    /// The account is released first, so the login half hears of the logout at once; then the character leaves the world and its place and vitals are
+    /// written. A failed write is logged: the account is already released, and the character keeps the values of its last good save.
+    /// </summary>
+    protected override void OnDisconnected()
+    {
+        _services.Authentication.OnClientDisconnected(this);
+        var player = Player;
+        if (player is null)
+        {
+            return;
+        }
+
+        player.DecayMe();
+        try
+        {
+            _services.Loader.Save(player);
+        }
+        catch (Exception exception) when (exception is not OperationCanceledException)
+        {
+            _logger.LogError(exception, "The character {ObjectId} could not be saved when it left the world.", player.ObjectId);
+        }
+    }
 
     protected override ReadablePacket<GameClient>? ParsePacket(ref PacketReader reader)
     {
@@ -176,6 +207,78 @@ public sealed class GameClient : Client<GameClient>
         WritePacket(new CharCreateOkPacket());
     }
 
+    /// <summary>
+    /// The client enters the world with the character it selected. The character is loaded with its items and placed at the point it left the world
+    /// at, then the client is sent its own info and its items. A failed load disconnects the client, as a failed read of the list does, so that the
+    /// client is not left in a state with no character. The other packets of the reference's enter-world sequence come with the milestones that
+    /// add the systems they describe (see game-network-protocol.md).
+    /// </summary>
+    internal void EnterWorld()
+    {
+        var character = SelectedCharacter;
+        if (character is null)
+        {
+            Disconnect();
+            return;
+        }
+
+        Player player;
+        try
+        {
+            player = _services.Loader.Load(character);
+            player.SpawnMe(player.X, player.Y, player.Z);
+        }
+        catch (Exception exception) when (exception is not OperationCanceledException)
+        {
+            _logger.LogError(exception, "The character {ObjectId} could not be loaded; the client is disconnected.", character.ObjectId);
+            Disconnect();
+            return;
+        }
+
+        Player = player;
+        _state = GameClientState.InGame;
+        WritePacket(new UserInfoPacket(player, _services.Data.Experience));
+        WritePacket(new ItemListPacket(player.Inventory.Items, showWindow: false));
+
+        // A character that left the world with no HP enters dead. The client is told after its items, as the reference tells it.
+        player.Died += OnDied;
+        if (player.CurrentHp < 0.5)
+        {
+            player.Die();
+        }
+    }
+
+    /// <summary>
+    /// The client asks to return to a point after its death. A request from a character that is alive is ignored. The sandbox has no clan hall, castle,
+    /// siege headquarters or fortress, and the fixed resurrection needs an item the port does not give yet, so those points are refused. Every other point
+    /// is the village: the character is moved to the sandbox point in the shared world, and then revived with the shares the configuration gives back.
+    /// The reference sends the move before the revive, and so does the port.
+    /// </summary>
+    internal void RestartAtVillage(int pointType)
+    {
+        var player = Player;
+        if (player is null || !player.IsDead)
+        {
+            return;
+        }
+
+        if (pointType is 1 or 2 or 3 or 5 or 6 or 27)
+        {
+            _logger.LogWarning("Character {ObjectId} asked to restart at point {PointType}, which the sandbox does not offer; the request is refused.", player.ObjectId, pointType);
+            return;
+        }
+
+        var point = _services.Sandbox.StartPoint;
+        player.SetInstanceId(WorldRegistry.UniverseInstanceId);
+        player.SetXyz(point.X, point.Y, point.Z);
+        WritePacket(new TeleportToLocationPacket(player.ObjectId, point.X, point.Y, point.Z, point.Heading));
+        player.Revive(_services.Config.RespawnRestoreHp, _services.Config.RespawnRestoreMp, _services.Config.RespawnRestoreCp);
+        WritePacket(new RevivePacket(player.ObjectId));
+    }
+
+    /// <summary>The character died while it is in the world. The dialog of the death is the reference's <c>Die</c> packet, which can teleport.</summary>
+    private void OnDied(Creature creature) => WritePacket(new DiePacket(creature.ObjectId, canTeleport: true));
+
     private void SendCharacterList()
     {
         try
@@ -237,6 +340,8 @@ public sealed record GameClientServices(
     IgnoredPacketLog Ignored,
     CharacterList Characters,
     CharacterCreation Creation,
+    CharacterLoader Loader,
+    SandboxConfig Sandbox,
     GameData Data,
     TimeProvider Time,
     Func<int> GameMinute);

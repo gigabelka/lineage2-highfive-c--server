@@ -2,8 +2,8 @@
 
 The client side of the game half: the connection on port 7777, the protocol check, the play request to the login half, the character list
 with its creation, selection and deletion, and the dispatch table with its rule for packets the server does not handle. The reference is
-`ref:java/org/l2jmobius/gameserver/network/`; each class names its Java file in its header. Enter world and the rest of the client packets
-come later (see [Not in this part](#not-in-this-part)).
+`ref:java/org/l2jmobius/gameserver/network/`; each class names its Java file in its header. The enter-world sequence and the restart after a death are in this part as well. The rest of the
+client packets come later (see [Not in this part](#not-in-this-part)).
 
 ## The connection
 
@@ -111,13 +111,88 @@ instead of showing it an empty list (see [Deviations](#deviations-from-the-refer
 - **`CharacterSelect`** names a character by its slot, which is an index into the list the client was last sent. An empty slot is ignored. A
   banned character gets `ServerClose` and the connection closes. Otherwise the client receives `SSQInfo` with state 0 (the port has no seven
   seals) and `CharSelected` with the name, the title, the look, the position, the vitals, the in-game minute and the base attributes of the
-  class template. The client moves to Entering and waits for the enter-world packet, which is not ported yet.
+  class template. The client moves to Entering and waits for the enter-world packet (see [Enter world](#enter-world)).
 - **`CharacterDelete`** marks the character in a slot. With `DeleteCharAfterDays` 0 the character and its items are removed at once; otherwise
   its deletion time is set that many days ahead. The reply is `CharDeleteSuccess` and then the list again, with the first character active. A
   slot that is not in the list deletes nothing, and the list is sent all the same.
 
 The reference refuses to delete a clan member (answer 1) and a clan leader (answer 2). The port has no clans, so it makes no such check: a
 character with a clan id in a copied database is deleted like any other. The plan leaves the clan system out of scope.
+
+## Enter world
+
+| Direction | Opcode | Reference name | Port | State the packet is read in |
+|---|---|---|---|---|
+| client to server | `0x11` | `EnterWorld` | `EnterWorldPacket` | Entering |
+| server to client | `0x32` | `UserInfo` | `UserInfoPacket` | |
+| server to client | `0x11` | `ItemList` | `ItemListPacket` | |
+
+The opcode `0x11` names two packets, one for each direction, as in the reference: the two are in separate tables.
+
+`EnterWorld` carries 104 bytes that the reference reads as unknown values and as five traceroute addresses. The port reads none of them. On this
+packet the port loads the character: its row with the position and the current HP, MP and CP; its items (`ListItems`), the inventory and the
+paperdoll in the order of their object ids; and the template of its class, for the base attributes, the speeds and the collision. A class with no
+template, or an item the datapack does not hold, disconnects the client, and so does a failed read. The character is placed at the point it left the
+world at, in the shared world (instance 0), and the state moves to `InGame`. The server then sends:
+
+1. `UserInfo`. The port writes the base attributes, the HP, MP and CP, the paperdoll (object ids, item ids and augmentations), the walk, run and
+   swimming speeds of the template, the collision, the look, the title, the class, the inventory limit and the reference's default colours. The
+   values that depend on the stats are zero until M5: the P. Atk., P. Atk. Spd., P. Def., evasion, accuracy, critical hit, M. Atk., M. Atk. Spd.
+   and M. Def. The move and attack multipliers are one, and the loads are zero until the weight is counted (M9a). The inventory limit is 80, or 100
+   for a dwarf: the shipped `MaximumSlotsForNoDwarf` and `MaximumSlotsForDwarf`, which the port does not read yet.
+2. `ItemList`, with every item the character owns.
+3. `Die`, when the character left the world with less than half a point of HP. It comes after the items, as in the reference (see
+   [Death and the village](#death-and-the-village)).
+
+The reference sends many more packets on entry (see [Not in this part](#not-in-this-part)). A real client may wait for one of them; the
+real-client check will show which.
+
+### Items
+
+The item layer is the minimal one that enter world and creation need. M4b and M9a replace it with the full model.
+
+- `ItemTemplates` reads the id, name, class (weapon, armour or etc item) and body part of an item from `stats/items`. It opens the file of the item's
+  range of a hundred ids when the item is first asked for, and keeps it: `00100-00199.xml` holds the ids 100 to 199. An item that its file does not
+  hold is not in the datapack. An integration test looks every item of the trimmed datapack up under its own id.
+- `BodyPart` holds the reference's masks. `BodyParts.PaperdollSlots` gives the slots a part can be worn in: a pair of rings or earrings takes either
+  slot, the right one first; a two-handed weapon takes the right hand; full armour takes the chest.
+- `InitialEquipment` reads `stats/players/initialEquipment.xml`: the items each class starts with, with their count and whether they are worn.
+- Character creation writes the starting items in the transaction of the row, and each item takes an object id from the allocator. A worn item goes
+  to the first free slot of its body part. An item that cannot be worn in a free slot stays in the inventory; a test checks that the datapack
+  gives every worn item of the nine classes a free slot, so this does not happen with the shipped data. A carried item's slot is its place in the
+  inventory. Adena is not given, as the reference does not give it on creation.
+- `ItemList` writes the second type of an item as the reference assigns it: a weapon 0, a shield or armour 1, jewellery 2, Adena 4, and any other
+  item 5. Quest items are not told apart yet, because the quest flag is read with the quest data.
+- The starting items have no elemental attribute and no enchant option, so they are written with the reference's defaults for an item without
+  them: the attack element -2, the power and the defence against each element zero, and three zero enchant options.
+
+On leaving the world the character's position, HP, MP and CP are written (`SaveState`). Its experience, level and items are not written yet; the
+milestones that change them write them. The reference also sets the `online` flag of the row, which the port does not write.
+
+## Death and the village
+
+| Direction | Opcode | Reference name | Port | State the packet is read in |
+|---|---|---|---|---|
+| server to client | `0x00` | `Die` | `DiePacket` | |
+| server to client | `0x01` | `Revive` | `RevivePacket` | |
+| server to client | `0x22` | `TeleportToLocation` | `TeleportToLocationPacket` | |
+| client to server | `0x7D` | `RequestRestartPoint` | `RequestRestartPointPacket` | InGame |
+
+- **Death.** `Creature.Die()` kills the creature and raises `Died`, and the connection of a player sends `Die` with the teleport flag set. The
+  damage that kills comes with M5; until then a test calls `Die`. The reference's `Die` carries six flags after the teleport flag, for the clan
+  hall, the castle, the siege headquarters, the fortress, the sweep and the fixed resurrection. The sandbox has no clan, siege or sweeper, and no
+  item for the fixed resurrection, so the flags are zero.
+- **The point.** `RequestRestartPoint` is answered with the village for every point type except those that need something the sandbox does not
+  have: the clan hall (1), the castle (2), the siege headquarters (3), the fixed resurrection (5), an agathion (6) and the jail (27). Those are
+  refused and logged. A request from a character that is alive is ignored.
+- **The village.** The character is moved to the sandbox point in instance 0, and then revived. The move comes first, as `TeleportToLocation` with
+  the fade flag at zero; the revive is `Revive`. The revive raises each vital to its share of the maximum when the vital is below that share, as the
+  reference's `doRevive` does. The shares are `RespawnRestoreHP` (65 per cent, the default and the shipped value), `RespawnRestoreMP` and
+  `RespawnRestoreCP` (zero), all read from `Player.ini`. Because the shares of MP and CP are zero, a revived character keeps those vitals.
+- **Death on entry.** A character that left the world with less than half a point of HP enters dead, and the `Die` packet follows its items.
+
+The reference's `RequestRestart` (`0x57`) returns the character to the character selection. The port does not answer it yet, so the packet is
+logged as ignored.
 
 ## The dispatch table
 
@@ -159,15 +234,15 @@ review in M13: every opcode the client sends is either implemented or listed as 
 
 ## Not in this part
 
-- **The starting equipment, adena, skills and shortcuts.** The reference's `initNewChar` also writes the class's initial equipment, the adena,
-  the skills the class learns at creation, and the shortcuts. The port writes the character row only, so a new character has no items and no
-  shortcuts yet. The equipment comes with the minimal item layer of M3d (`initialEquipment` and the item templates it names), the skills with
-  M6, and the shortcuts with the table that holds them.
-- **Enter world** (`EnterWorld`, `0x11`), the `InGame` state, and the packets a character needs on entry. The character is not loaded into the
-  world yet; the state after selection is Entering.
+- **The adena, the skills and the shortcuts.** The reference's `initNewChar` also writes the adena, the skills the class learns at creation, and
+  the shortcuts. The port writes the character row and the starting items, so a new character has no skills and no shortcuts yet. The skills
+  come with M6, and the shortcuts with the table that holds them.
+- **The other enter-world packets.** The reference's `EnterWorld` sends the skills, the shortcuts, the hennas, the status of the character,
+  friends, quests and messages too. The milestones that add those systems send them. The reference's `RequestRestart` (`0x57`), which returns
+  the character to the selection, is not answered yet (see [Death and the village](#death-and-the-village)).
 - **Restore** (`CharacterRestore`, `0x7B`), and the clan checks of the deletion, which need clans (see above).
 - **The login half's kick.** `KickRequested` is not subscribed. The reference's kick stores and deletes the player of the account, which needs
-  the `Player` object, so the kick comes with the player part of M3d. The login half's request is dropped until then.
+  the disconnect of a character in the world, which is not written yet. The login half's request is dropped until then.
 - **The other `character_*` tables.** Skills, shortcuts, hennas and the rest are removed with a character by the milestones that fill them.
   The store removes the character row and the items it owns.
 - **Outbound `0xFE` packets.** The reference's extended server packets are not written yet.

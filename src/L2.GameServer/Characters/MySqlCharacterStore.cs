@@ -4,6 +4,7 @@
 using Dapper;
 using L2.Commons.Database;
 using L2.GameServer.Data;
+using L2.GameServer.Items;
 
 namespace L2.GameServer.Characters;
 
@@ -19,7 +20,7 @@ public sealed class MySqlCharacterStore(IDbConnectionFactory connections) : ICha
         SELECT charId AS ObjectId, char_name AS Name, account_name AS AccountName, race AS RaceId, classid AS ClassId,
                base_class AS BaseClassId, sex AS Sex, face AS Face, hairStyle AS HairStyle, hairColor AS HairColor, level AS Level,
                exp AS Exp, sp AS Sp, vitality_points AS VitalityPoints, maxHp AS MaxHp, curHp AS CurrentHp, maxMp AS MaxMp,
-               curMp AS CurrentMp, karma AS Karma, pkkills AS PkKills, pvpkills AS PvpKills, clanid AS ClanId, x AS X, y AS Y, z AS Z,
+               curMp AS CurrentMp, maxCp AS MaxCp, curCp AS CurrentCp, karma AS Karma, pkkills AS PkKills, pvpkills AS PvpKills, clanid AS ClanId, x AS X, y AS Y, z AS Z,
                accesslevel AS AccessLevel, deletetime AS DeleteTime, lastAccess AS LastAccess, title AS Title
         FROM characters
         WHERE account_name = @AccountName
@@ -54,6 +55,30 @@ public sealed class MySqlCharacterStore(IDbConnectionFactory connections) : ICha
             0, 0, 0, 1, 0, @X, @Y, @Z, @VitalityPoints, @CreateDate, @LastAccess)
         """;
 
+    // The items a character carries and wears, read when it enters the world. The order is the object id, so a load is repeatable.
+    private const string ListItemsSql = """
+        SELECT object_id AS ObjectId, item_id AS ItemId, CAST(count AS SIGNED) AS Count, enchant_level AS EnchantLevel, loc AS Location, loc_data AS Slot
+        FROM items
+        WHERE owner_id = @OwnerId AND loc IN ('INVENTORY', 'PAPERDOLL')
+        ORDER BY object_id
+        """;
+
+    // The items of a new character. The enchant level is zero, the custom types are zero, and mana and time take the values of a new item,
+    // which are the reference's defaults.
+    private const string InsertItemSql = """
+        INSERT INTO items (owner_id, object_id, item_id, count, enchant_level, loc, loc_data, custom_type1, custom_type2, mana_left, time)
+        VALUES (@OwnerId, @ObjectId, @ItemId, @Count, 0, @Location, @Slot, 0, 0, -1, 0)
+        """;
+
+    // The place and the vitals a character leaves the world with. The position is the reference's storeCharBase columns.
+    private const string SaveStateSql = """
+        UPDATE characters SET x = @X, y = @Y, z = @Z, curHp = @CurrentHp, curMp = @CurrentMp, curCp = @CurrentCp
+        WHERE charId = @ObjectId
+        """;
+
+    private const string PaperdollLocation = "PAPERDOLL";
+    private const string InventoryLocation = "INVENTORY";
+
     public IReadOnlyList<CharacterRecord> ListByAccount(string accountName)
     {
         using var connection = connections.Open();
@@ -75,9 +100,40 @@ public sealed class MySqlCharacterStore(IDbConnectionFactory connections) : ICha
         return connection.ExecuteScalar<long>(NameExistsSql, new { Name = name }) > 0;
     }
 
+    public IReadOnlyList<StoredItem> ListItems(int ownerId)
+    {
+        using var connection = connections.Open();
+        return connection.Query<ItemRow>(ListItemsSql, new { OwnerId = ownerId })
+            .Select(row => new StoredItem(
+                row.ObjectId,
+                row.ItemId,
+                row.Count,
+                row.EnchantLevel ?? 0,
+                row.Location == PaperdollLocation ? ItemLocation.Paperdoll : ItemLocation.Inventory,
+                row.Slot ?? 0))
+            .ToList();
+    }
+
+    public void SaveState(CharacterState state)
+    {
+        using var connection = connections.Open();
+        connection.Execute(SaveStateSql, new
+        {
+            ObjectId = state.ObjectId,
+            X = state.X,
+            Y = state.Y,
+            Z = state.Z,
+            CurrentHp = (int)Math.Round(state.CurrentHp),
+            CurrentMp = (int)Math.Round(state.CurrentMp),
+            CurrentCp = (int)Math.Round(state.CurrentCp),
+        });
+    }
+
+    /// <summary>The row and the items of a new character, in one transaction: a failed item leaves no row behind.</summary>
     public void Create(NewCharacter character)
     {
         using var connection = connections.Open();
+        using var transaction = connection.BeginTransaction();
         connection.Execute(InsertSql, new
         {
             character.AccountName,
@@ -100,7 +156,21 @@ public sealed class MySqlCharacterStore(IDbConnectionFactory connections) : ICha
             character.VitalityPoints,
             character.CreateDate,
             character.LastAccess,
-        });
+        }, transaction);
+        foreach (var item in character.Items)
+        {
+            connection.Execute(InsertItemSql, new
+            {
+                OwnerId = character.ObjectId,
+                item.ObjectId,
+                item.ItemId,
+                item.Count,
+                Location = item.Location == ItemLocation.Paperdoll ? PaperdollLocation : InventoryLocation,
+                item.Slot,
+            }, transaction);
+        }
+
+        transaction.Commit();
     }
 
     public void SetDeleteTime(int objectId, long deleteTime)
@@ -157,6 +227,8 @@ public sealed class MySqlCharacterStore(IDbConnectionFactory connections) : ICha
             CurrentHp = row.CurrentHp ?? 0,
             MaxMp = row.MaxMp ?? 0,
             CurrentMp = row.CurrentMp ?? 0,
+            MaxCp = row.MaxCp ?? 0,
+            CurrentCp = row.CurrentCp ?? 0,
             Karma = row.Karma ?? 0,
             PkKills = row.PkKills ?? 0,
             PvpKills = row.PvpKills ?? 0,
@@ -212,6 +284,10 @@ public sealed class MySqlCharacterStore(IDbConnectionFactory connections) : ICha
 
         public int? CurrentMp { get; set; }
 
+        public int? MaxCp { get; set; }
+
+        public int? CurrentCp { get; set; }
+
         public int? Karma { get; set; }
 
         public int? PkKills { get; set; }
@@ -245,5 +321,21 @@ public sealed class MySqlCharacterStore(IDbConnectionFactory connections) : ICha
         public int? ItemId { get; set; }
 
         public int? EnchantLevel { get; set; }
+    }
+
+    /// <summary>One item row of the character's items. The count is read as a signed number, because the column is unsigned.</summary>
+    private sealed class ItemRow
+    {
+        public int ObjectId { get; set; }
+
+        public int ItemId { get; set; }
+
+        public long Count { get; set; }
+
+        public int? EnchantLevel { get; set; }
+
+        public string? Location { get; set; }
+
+        public int? Slot { get; set; }
     }
 }

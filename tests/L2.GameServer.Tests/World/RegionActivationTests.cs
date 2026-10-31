@@ -130,8 +130,7 @@ public sealed class RegionActivationTests
         fixture.Scheduler.PendingCount.Should().Be(0);
     }
 
-    private static Player NewPlayer(WorldFixture fixture) =>
-        new(fixture.Registry, WorldFixture.NextObjectId(), "Hero", characterId: 1, accountName: "account");
+    private static Player NewPlayer(WorldFixture fixture) => PlayerFixtures.Create(fixture.Registry, WorldFixture.NextObjectId(), "Hero");
 
     /// <summary>An NPC that records every change of its region's activity, to see the AI switch without AI.</summary>
     private sealed class ProbeNpc(WorldRegistry registry, int objectId) : Npc(registry, objectId, "Probe", templateId: 1)

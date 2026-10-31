@@ -3,6 +3,7 @@ using L2.Commons.Config;
 using L2.Commons.Ids;
 using L2.GameServer.Characters;
 using L2.GameServer.Data;
+using L2.GameServer.Items;
 using L2.GameServer.Sandbox;
 using L2.GameServer.Tests.Support;
 using L2.GameServer.World;
@@ -184,6 +185,24 @@ public sealed class CharacterCreationTests
 
         Creation(store, config).Create("alice", Request("Hero")).Should().BeNull();
         store.Created.Should().ContainSingle();
+    }
+
+    [Fact]
+    public void A_fighter_starts_with_its_class_equipment_worn_where_its_body_part_takes_it_and_the_rest_carried()
+    {
+        var store = new RecordingCharacterStore();
+
+        Creation(store, ids: Ids()).Create("alice", Request("Hero")).Should().BeNull();
+
+        var items = store.Created.Single().Items;
+        items.Select(item => (item.ItemId, item.Count, item.Location, item.Slot)).Should().Equal(
+            (2369, 1L, ItemLocation.Paperdoll, Paperdoll.RightHand),
+            (10, 1L, ItemLocation.Inventory, 0),
+            (1146, 1L, ItemLocation.Paperdoll, Paperdoll.Chest),
+            (1147, 1L, ItemLocation.Paperdoll, Paperdoll.Legs),
+            (5588, 1L, ItemLocation.Inventory, 1));
+        items.Select(item => item.ObjectId).Should().OnlyHaveUniqueItems("every item takes its own object id");
+        items.Should().OnlyContain(item => item.ObjectId >= 1000 && item.ObjectId <= 1010, "the ids come from the allocator");
     }
 
     private static CharacterCreation Creation(RecordingCharacterStore store, CharacterCreationConfig? config = null, int maxCharacters = 7, IdAllocator? ids = null) =>

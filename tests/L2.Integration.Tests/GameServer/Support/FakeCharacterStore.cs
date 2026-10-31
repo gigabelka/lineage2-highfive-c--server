@@ -1,11 +1,12 @@
 using L2.GameServer.Characters;
 using L2.GameServer.Data;
+using L2.GameServer.Items;
 
 namespace L2.Integration.Tests.GameServer.Support;
 
 /// <summary>
-/// An in-memory character table. It records what the game asks it to remove and the deletion times it sets, so a test can check the effect of a
-/// packet. The rows are read from a worker thread, so every access takes the lock.
+/// An in-memory character table. It records what the game asks it to remove, the deletion times it sets and the states it saves, so a test can check
+/// the effect of a packet. The rows are read from a worker thread, so every access takes the lock.
 /// </summary>
 internal sealed class FakeCharacterStore(params CharacterRecord[] characters) : ICharacterStore
 {
@@ -14,6 +15,54 @@ internal sealed class FakeCharacterStore(params CharacterRecord[] characters) : 
     private readonly List<int> _deleted = [];
     private readonly Dictionary<int, long> _deleteTimes = [];
     private readonly List<NewCharacter> _created = [];
+    private readonly Dictionary<int, List<StoredItem>> _items = [];
+    private readonly List<CharacterState> _saved = [];
+
+    /// <summary>When set, every read of the items throws, as a table that cannot be read does. Set it before the client asks.</summary>
+    public bool FailItemReads { get; set; }
+
+    /// <summary>The items the given characters start with, keyed by owner. A test adds the items of a character that exists before it runs.</summary>
+    public FakeCharacterStore WithItems(int ownerId, params StoredItem[] items)
+    {
+        lock (_lock)
+        {
+            _items[ownerId] = [.. items];
+        }
+
+        return this;
+    }
+
+    public IReadOnlyList<CharacterState> Saved
+    {
+        get
+        {
+            lock (_lock)
+            {
+                return _saved.ToList();
+            }
+        }
+    }
+
+    public IReadOnlyList<StoredItem> ListItems(int ownerId)
+    {
+        lock (_lock)
+        {
+            if (FailItemReads)
+            {
+                throw new InvalidOperationException("The items cannot be read.");
+            }
+
+            return _items.GetValueOrDefault(ownerId) ?? [];
+        }
+    }
+
+    public void SaveState(CharacterState state)
+    {
+        lock (_lock)
+        {
+            _saved.Add(state);
+        }
+    }
 
     public IReadOnlyList<int> Deleted
     {
@@ -70,6 +119,9 @@ internal sealed class FakeCharacterStore(params CharacterRecord[] characters) : 
         {
             _created.Add(character);
             _rows.Add(CharacterRows.FromNew(character));
+            _items[character.ObjectId] = character.Items
+                .Select(item => new StoredItem(item.ObjectId, item.ItemId, item.Count, 0, item.Location, item.Slot))
+                .ToList();
         }
     }
 
@@ -100,6 +152,12 @@ internal sealed class FakeCharacterStore(params CharacterRecord[] characters) : 
 internal sealed class FailingCharacterStore : ICharacterStore
 {
     public IReadOnlyList<CharacterRecord> ListByAccount(string accountName) =>
+        throw new InvalidOperationException("The database is not reachable.");
+
+    public IReadOnlyList<StoredItem> ListItems(int ownerId) =>
+        throw new InvalidOperationException("The database is not reachable.");
+
+    public void SaveState(CharacterState state) =>
         throw new InvalidOperationException("The database is not reachable.");
 
     public bool NameExists(string name) =>
@@ -148,6 +206,8 @@ internal static class CharacterRows
         CurrentHp = 90,
         MaxMp = 50,
         CurrentMp = 40,
+        MaxCp = 60,
+        CurrentCp = 60,
         Karma = 0,
         PkKills = 0,
         PvpKills = 0,
@@ -184,6 +244,8 @@ internal static class CharacterRows
         CurrentHp = character.MaxHp,
         MaxMp = character.MaxMp,
         CurrentMp = character.MaxMp,
+        MaxCp = character.MaxCp,
+        CurrentCp = 0,
         Karma = 0,
         PkKills = 0,
         PvpKills = 0,

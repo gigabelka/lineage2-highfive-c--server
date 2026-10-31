@@ -1,11 +1,13 @@
 #nullable enable
 using L2.GameServer.Data;
+using L2.GameServer.Items;
 
 namespace L2.GameServer.Characters;
 
 /// <summary>
-/// A character row about to be inserted. The store writes the counters the reference's insert leaves at zero (experience, skill points, karma, kills,
-/// clan) and the columns it leaves at the table's defaults. A new character has full HP and MP and no CP.
+/// A character row about to be inserted, with the items it starts with. The store writes the counters the reference's insert leaves at zero
+/// (experience, skill points, karma, kills, clan) and the columns it leaves at the table's defaults. A new character has full HP and MP and no CP. The items
+/// are written in the same transaction as the row, and their object ids are already taken.
 /// </summary>
 public sealed record NewCharacter(
     int ObjectId,
@@ -27,4 +29,5 @@ public sealed record NewCharacter(
     int VitalityPoints,
     string Title,
     DateTime CreateDate,
-    long LastAccess);
+    long LastAccess,
+    IReadOnlyList<NewItem> Items);

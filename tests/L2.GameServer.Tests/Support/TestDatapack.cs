@@ -27,8 +27,56 @@ internal static class TestDatapack
         File.WriteAllText(Path.Combine(templates, "Fighter.xml"), Template(0, con: 33, men: 30));
         File.WriteAllText(Path.Combine(templates, "Warrior.xml"), Template(1, con: 33, men: 30));
         File.WriteAllText(Path.Combine(templates, "DarkFighter.xml"), Template(31, con: 32, men: 26));
+        WriteItems(Path.Combine(root, "data", "stats", "items"));
+        File.WriteAllText(Path.Combine(players, "initialEquipment.xml"), InitialEquipmentXml);
         return GameData.Load(root);
     }
+
+    /// <summary>
+    /// The items the starting equipment names, one file per range as the datapack names them. The Squire's Sword is the weapon of a class 0 character and
+    /// the Dagger is carried, not worn. The Tutorial Guide is an etc item, which can never be worn.
+    /// </summary>
+    private static void WriteItems(string directory)
+    {
+        Directory.CreateDirectory(directory);
+        File.WriteAllText(Path.Combine(directory, "00000-00099.xml"), ItemFile(
+            ("10", "Weapon", "Dagger", "rhand")));
+        File.WriteAllText(Path.Combine(directory, "01100-01199.xml"), ItemFile(
+            ("1146", "Armor", "Squire's Shirt", "chest"),
+            ("1147", "Armor", "Squire's Pants", "legs")));
+        File.WriteAllText(Path.Combine(directory, "02300-02399.xml"), ItemFile(
+            ("2369", "Weapon", "Squire's Sword", "rhand")));
+        File.WriteAllText(Path.Combine(directory, "05500-05599.xml"), ItemFile(
+            ("5588", "EtcItem", "Tutorial Guide", "none")));
+    }
+
+    private static string ItemFile(params (string Id, string Type, string Name, string BodyPart)[] items)
+    {
+        var body = string.Concat(items.Select(item => $"""
+              <item id="{item.Id}" type="{item.Type}" name="{item.Name}">
+                <set name="bodypart" val="{item.BodyPart}" />
+              </item>
+
+            """));
+        return $"""
+            <?xml version="1.0" encoding="UTF-8"?>
+            <list>
+            {body}</list>
+            """;
+    }
+
+    private const string InitialEquipmentXml = """
+        <?xml version="1.0" encoding="UTF-8"?>
+        <list>
+          <equipment classId="0">
+            <item id="2369" count="1" equipped="true" />
+            <item id="10" count="1" />
+            <item id="1146" count="1" equipped="true" />
+            <item id="1147" count="1" equipped="true" />
+            <item id="5588" count="1" />
+          </equipment>
+        </list>
+        """;
 
     private const string ExperienceXml = """
         <?xml version="1.0" encoding="UTF-8"?>
@@ -49,6 +97,9 @@ internal static class TestDatapack
             <baseMEN>{men}</baseMEN>
             <baseDEX>30</baseDEX>
             <baseWIT>11</baseWIT>
+            <baseMoveSpd><walk>85</walk><run>122</run><slowSwim>50</slowSwim><fastSwim>50</fastSwim></baseMoveSpd>
+            <collisionMale><radius>7.5</radius><height>24</height></collisionMale>
+            <collisionFemale><radius>7.0</radius><height>23.5</height></collisionFemale>
           </staticData>
           <lvlUpgainData>
             <level val="1"><hp>100.0</hp><mp>50.0</mp><cp>60.0</cp></level>

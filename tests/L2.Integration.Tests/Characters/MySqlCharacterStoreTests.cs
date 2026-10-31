@@ -2,6 +2,7 @@ using FluentAssertions;
 using L2.Commons.Database;
 using L2.GameServer.Characters;
 using L2.GameServer.Data;
+using L2.GameServer.Items;
 using L2.Integration.Tests.Support;
 using Xunit;
 
@@ -84,9 +85,17 @@ public sealed class MySqlCharacterStoreTests
             VitalityPoints: 20000,
             Title: string.Empty,
             CreateDate: new DateTime(2026, 10, 31),
-            LastAccess: 1000));
+            LastAccess: 1000,
+            Items:
+            [
+                new NewItem(ObjectId: 2001, ItemId: 2369, Count: 1, Location: ItemLocation.Paperdoll, Slot: Paperdoll.RightHand),
+                new NewItem(ObjectId: 2002, ItemId: 10, Count: 1, Location: ItemLocation.Inventory, Slot: 0),
+            ]));
 
         store.NameExists("newbie").Should().BeTrue("the table's collation ignores case, as the reference's query does");
+        store.ListItems(2000).Select(item => (item.ObjectId, item.ItemId, item.Location, item.Slot)).Should().Equal(
+            (2001, 2369, ItemLocation.Paperdoll, Paperdoll.RightHand),
+            (2002, 10, ItemLocation.Inventory, 0));
         var created = store.ListByAccount("alice").Single();
         created.ObjectId.Should().Be(2000);
         created.Name.Should().Be("Newbie");

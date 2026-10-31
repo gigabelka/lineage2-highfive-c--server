@@ -3,6 +3,7 @@
 // See NOTICE in the repository root.
 using L2.Commons.Ids;
 using L2.GameServer.Data;
+using L2.GameServer.Items;
 using L2.GameServer.Sandbox;
 using Microsoft.Extensions.Logging;
 
@@ -177,30 +178,85 @@ public sealed class CharacterCreation
             VitalityPoints: _config.StartingVitalityPoints,
             Title: _config.StartingTitle,
             CreateDate: _time.GetLocalNow().DateTime.Date,
-            LastAccess: _time.GetUtcNow().ToUnixTimeMilliseconds());
+            LastAccess: _time.GetUtcNow().ToUnixTimeMilliseconds(),
+            Items: StarterItems(request.ClassId));
     }
 
-    /// <summary>Takes an object id and writes the row with it. A failure gives the id back and is logged, and the creation is refused.</summary>
+    /// <summary>
+    /// The starting items of a class, as the reference's <c>initNewChar</c> gives them. An item that can be worn and is marked as worn goes to the first
+    /// paperdoll slot its body part takes that is still free. An item that cannot be worn in a free slot stays in the inventory. An item whose template
+    /// is not in the datapack is logged and not given, as the reference does. The object ids are taken when the row is written.
+    /// </summary>
+    private List<NewItem> StarterItems(int classId)
+    {
+        var items = new List<NewItem>();
+        var worn = new HashSet<int>();
+        var inventorySlot = 0;
+        foreach (var starter in _data.InitialEquipment.For(classId))
+        {
+            var template = _data.Items.Find(starter.ItemId);
+            if (template is null)
+            {
+                _logger.LogWarning("The starting item {ItemId} of class {ClassId} is not in the datapack; it is not given.", starter.ItemId, classId);
+                continue;
+            }
+
+            var paperdollSlot = starter.Equipped && template.IsEquipable ? FreePaperdollSlot(template.BodyPart, worn) : null;
+            items.Add(paperdollSlot is { } slot
+                ? new NewItem(0, starter.ItemId, starter.Count, ItemLocation.Paperdoll, slot)
+                : new NewItem(0, starter.ItemId, starter.Count, ItemLocation.Inventory, inventorySlot++));
+        }
+
+        return items;
+    }
+
+    /// <summary>The first slot the body part can take that is not yet in <paramref name="worn"/>. The slot is then taken, so the next item cannot take it.</summary>
+    private static int? FreePaperdollSlot(BodyPart bodyPart, HashSet<int> worn)
+    {
+        foreach (var candidate in bodyPart.PaperdollSlots())
+        {
+            if (worn.Add(candidate))
+            {
+                return candidate;
+            }
+        }
+
+        return null;
+    }
+
+    /// <summary>
+    /// Takes an object id for the character and one for each of its items, and writes the row with them. A failure gives every id back and is logged,
+    /// and the creation is refused.
+    /// </summary>
     private bool Insert(NewCharacter character)
     {
-        int? objectId = null;
+        var taken = new List<int>();
         try
         {
             var allocator = _objectIds() ?? throw new InvalidOperationException("The object id allocator is not ready.");
-            objectId = allocator.GetNextId();
-            _store.Create(character with { ObjectId = objectId.Value });
+            var objectId = Take(allocator, taken);
+            var items = character.Items.Select(item => item with { ObjectId = Take(allocator, taken) }).ToList();
+            _store.Create(character with { ObjectId = objectId, Items = items });
             _logger.LogInformation("Created character {Name} ({ObjectId}) for account {Account}.", character.Name, objectId, character.AccountName);
             return true;
         }
         catch (Exception exception) when (exception is not OperationCanceledException)
         {
-            if (objectId is int id)
+            var allocator = _objectIds();
+            foreach (var id in taken)
             {
-                _objectIds()?.ReleaseId(id);
+                allocator?.ReleaseId(id);
             }
 
             _logger.LogError(exception, "The character {Name} of account {Account} could not be written; the creation is refused.", character.Name, character.AccountName);
             return false;
         }
+    }
+
+    private static int Take(IdAllocator allocator, List<int> taken)
+    {
+        var id = allocator.GetNextId();
+        taken.Add(id);
+        return id;
     }
 }

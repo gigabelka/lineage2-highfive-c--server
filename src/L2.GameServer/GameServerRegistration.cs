@@ -76,6 +76,10 @@ public static class GameServerRegistration
             provider.GetRequiredService<TimeProvider>(),
             objectIds,
             provider.GetRequiredService<ILogger<CharacterCreation>>()));
+        services.AddSingleton(provider => new CharacterLoader(
+            provider.GetRequiredService<ICharacterStore>(),
+            provider.GetRequiredService<GameData>(),
+            provider.GetRequiredService<WorldRegistry>()));
         services.AddSingleton<GameAuthentication>();
         services.AddSingleton<IgnoredPacketLog>();
         services.AddSingleton(provider =>
@@ -88,6 +92,8 @@ public static class GameServerRegistration
                 provider.GetRequiredService<IgnoredPacketLog>(),
                 provider.GetRequiredService<CharacterList>(),
                 provider.GetRequiredService<CharacterCreation>(),
+                provider.GetRequiredService<CharacterLoader>(),
+                sandbox,
                 provider.GetRequiredService<GameData>(),
                 provider.GetRequiredService<TimeProvider>(),
                 () => clock.GameTime);

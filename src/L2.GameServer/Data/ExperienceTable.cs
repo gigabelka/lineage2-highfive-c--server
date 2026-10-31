@@ -37,6 +37,17 @@ public sealed class ExperienceTable
         return level < _expByLevel.Length ? _expByLevel[level] : _expByLevel[^1];
     }
 
+    /// <summary>
+    /// The share of the way to the next level that a character with <paramref name="exp"/> at <paramref name="level"/> has done. The reference
+    /// computes it in single precision and widens the result, so the port does the same, and the client shows the same bar.
+    /// </summary>
+    public double ProgressOf(long exp, int level)
+    {
+        var floor = ExpForLevel(level);
+        var ceiling = ExpForLevel(level + 1);
+        return (float)(exp - floor) / (ceiling - floor);
+    }
+
     /// <summary>Reads the table from <paramref name="path"/>.</summary>
     /// <exception cref="InvalidDataException">A row is missing, repeated or malformed.</exception>
     public static ExperienceTable Load(string path)

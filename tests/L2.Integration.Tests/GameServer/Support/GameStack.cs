@@ -2,10 +2,13 @@ using System.Net;
 using System.Threading;
 using L2.Commons.Config;
 using L2.Commons.Ids;
+using L2.Commons.Scheduling;
 using L2.GameServer.Characters;
 using L2.GameServer.Clients;
 using L2.GameServer.Data;
+using L2.GameServer.Movement;
 using L2.GameServer.Sandbox;
+using L2.GameServer.Time;
 using L2.GameServer.World;
 using L2.Network.Config;
 using L2.Network.Transport;
@@ -14,22 +17,28 @@ using Microsoft.Extensions.Logging.Abstractions;
 namespace L2.Integration.Tests.GameServer.Support;
 
 /// <summary>
-/// The client side of the game half assembled without the host: the client listener, the table of accounts and the ignored-packet log, over
-/// <see cref="FakeLoginLink"/>. The listener binds to a free loopback port, so tests can run side by side.
+/// The client side of the game half assembled without the host: the client listener, the table of accounts, the ignored-packet log and the world
+/// the characters enter, over <see cref="FakeLoginLink"/>. The listener binds to a free loopback port, so tests can run side by side.
 /// </summary>
 internal sealed class GameStack : IAsyncDisposable
 {
     private readonly PacketExecutor _executor;
     private readonly ConnectionListener<GameClient> _listener;
+    private readonly ThreadedScheduler _scheduler;
 
-    private GameStack(PacketExecutor executor, ConnectionListener<GameClient> listener, FakeLoginLink link)
+    private GameStack(PacketExecutor executor, ConnectionListener<GameClient> listener, FakeLoginLink link, ThreadedScheduler scheduler, WorldRegistry world)
     {
         _executor = executor;
         _listener = listener;
+        _scheduler = scheduler;
         Link = link;
+        World = world;
     }
 
     public FakeLoginLink Link { get; }
+
+    /// <summary>The world the characters enter. A test finds a player that entered by its object id.</summary>
+    public WorldRegistry World { get; }
 
     public IPEndPoint ClientEndPoint => _listener.LocalEndPoint;
 
@@ -57,7 +66,13 @@ internal sealed class GameStack : IAsyncDisposable
 
         var store = characters ?? new FakeCharacterStore();
         var data = GameData.Load(DatapackFixture.Root);
+        var scheduler = new ThreadedScheduler(new ThreadPoolSizes(2, 2, 2), TimeProvider.System, NullLogger<ThreadedScheduler>.Instance);
+        var clock = new GameTimeTaskManager(scheduler, TimeProvider.System, NullLogger<GameTimeTaskManager>.Instance);
+        var movement = new MovementTaskManager(scheduler, NullLogger<MovementTaskManager>.Instance);
+        var grid = new WorldRegionGrid(scheduler, new WorldConfig(GridsAlwaysOn: false, NeighborTurnOnTime: TimeSpan.FromSeconds(1), NeighborTurnOffTime: TimeSpan.FromSeconds(90)));
+        var world = new WorldRegistry(grid, clock, movement);
         var ids = new IdAllocator(new IdManagerConfig(false, 100_000, 200_000, 1_000, 0.8, 1.5), []);
+        var sandbox = new SandboxConfig(new Location(82512, 148649, -3495));
         var creation = new CharacterCreation(
             store,
             config.MaxCharactersPerAccount,
@@ -68,7 +83,7 @@ internal sealed class GameStack : IAsyncDisposable
                 StartingVitalityPoints: 20_000,
                 StartingTitle: string.Empty),
             data,
-            new SandboxConfig(new Location(82512, 148649, -3495)),
+            sandbox,
             TimeProvider.System,
             () => ids,
             NullLogger<CharacterCreation>.Instance);
@@ -81,6 +96,8 @@ internal sealed class GameStack : IAsyncDisposable
             new IgnoredPacketLog(NullLogger<IgnoredPacketLog>.Instance),
             new CharacterList(store, TimeProvider.System, deleteAfterDays),
             creation,
+            new CharacterLoader(store, data, world),
+            sandbox,
             data,
             TimeProvider.System,
             () => 600);
@@ -92,12 +109,13 @@ internal sealed class GameStack : IAsyncDisposable
             NullLogger.Instance);
         listener.Start();
 
-        return new GameStack(executor, listener, link);
+        return new GameStack(executor, listener, link, scheduler, world);
     }
 
     public async ValueTask DisposeAsync()
     {
         await _listener.StopAsync();
         _executor.Dispose();
+        _scheduler.Dispose();
     }
 }
