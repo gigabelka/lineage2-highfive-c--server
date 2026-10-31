@@ -1,5 +1,6 @@
 #nullable enable
 using L2.GameServer.Bootstrap;
+using L2.GameServer.Instances;
 using L2.GameServer.Link;
 using L2.GameServer.World;
 using Microsoft.Extensions.DependencyInjection;
@@ -19,6 +20,7 @@ public static class GameServerRegistration
         services.AddSingleton(config);
         services.AddSingleton<WorldRegionGrid>();
         services.AddSingleton<WorldRegistry>();
+        services.AddSingleton<IInstanceManager, InstanceManager>();
         services.AddHostedService<GameWorldBootstrap>();
         return services;
     }

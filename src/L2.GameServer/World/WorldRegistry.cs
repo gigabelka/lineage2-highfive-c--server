@@ -173,6 +173,26 @@ public sealed class WorldRegistry
         return true;
     }
 
+    /// <summary>
+    /// Moves an object to a point in an instance, in one step: the instance changes, then the position. A point outside the map
+    /// is refused before anything changes. Returns false, and changes nothing, when the instance does not exist.
+    /// </summary>
+    internal bool Teleport(WorldObject obj, int x, int y, int z, int instanceId)
+    {
+        if (obj.IsSpawned && Grid.Find(x, y, z) is null)
+        {
+            throw new ArgumentOutOfRangeException(nameof(x), x, "The destination is outside the map.");
+        }
+
+        if (!SetInstanceId(obj, instanceId))
+        {
+            return false;
+        }
+
+        Relocate(obj, x, y, z);
+        return true;
+    }
+
     internal void AddInstance(InstanceWorld instance) => _instances.TryAdd(instance.Id, instance);
 
     internal bool RemoveInstance(int instanceId) => _instances.TryRemove(instanceId, out _);
