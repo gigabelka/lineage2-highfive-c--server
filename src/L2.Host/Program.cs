@@ -48,6 +48,7 @@ static async Task<int> RunAsync(string[] args, StartupOptions options, ServerCon
     builder.Services.AddSingleton(config);
     builder.Services.AddSingleton(config.Database);
     builder.Services.AddSingleton(config.Ids);
+    builder.Services.AddSingleton(config.Network);
     builder.Services.AddSingleton<IScheduler>(services => new ThreadedScheduler(
         sizes,
         services.GetRequiredService<TimeProvider>(),

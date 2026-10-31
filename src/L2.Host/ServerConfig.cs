@@ -1,4 +1,5 @@
 using L2.Commons.Config;
+using L2.Network.Config;
 using Microsoft.Extensions.Logging;
 
 namespace L2.Host;
@@ -14,7 +15,8 @@ public sealed record ServerConfig(
     string DatapackRoot,
     DatabaseSettings Database,
     ThreadConfig Threads,
-    IdManagerConfig Ids)
+    IdManagerConfig Ids,
+    NetworkConfig Network)
 {
     /// <summary>Reads the configuration files of <paramref name="configDirectory"/> for <paramref name="role"/>.</summary>
     public static ServerConfig Load(string configDirectory, ServerRole role, ILogger logger)
@@ -24,6 +26,7 @@ public sealed record ServerConfig(
         var database = IniConfigReader.Load(Path.Combine(configDirectory, "Database.ini"), section, logger);
         var threads = IniConfigReader.Load(Path.Combine(configDirectory, "Threads.ini"), section, logger);
         var idManager = IniConfigReader.Load(Path.Combine(configDirectory, "IdManager.ini"), logger: logger);
+        var network = IniConfigReader.Load(Path.Combine(configDirectory, "Network.ini"), section, logger);
 
         return new ServerConfig(
             role,
@@ -32,7 +35,8 @@ public sealed record ServerConfig(
             shared.GetString("DatapackRoot", "."),
             DatabaseSettings.From(database),
             ThreadConfig.From(threads),
-            IdManagerConfig.From(idManager));
+            IdManagerConfig.From(idManager),
+            NetworkConfig.From(network));
     }
 }
 
