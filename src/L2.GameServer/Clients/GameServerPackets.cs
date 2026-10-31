@@ -28,6 +28,7 @@ internal static class GameServerOpcodes
     public const byte CharacterCreateFail = 0x10;
     public const byte ServerClose = 0x20;
     public const byte CharacterDeleteSuccess = 0x1D;
+    public const byte RestartResponse = 0x71;
     public const byte ItemList = 0x11;
 
     /// <summary>The opcode of the key packet. The reference's name for it is <c>VersionCheck</c>.</summary>

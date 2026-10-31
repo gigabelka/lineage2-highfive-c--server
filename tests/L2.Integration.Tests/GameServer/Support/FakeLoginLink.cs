@@ -4,7 +4,8 @@ namespace L2.Integration.Tests.GameServer.Support;
 
 /// <summary>
 /// The login half as the game half sees it, in memory. It records what the game sends. The test decides the answer to a play check by calling
-/// <see cref="Respond"/>. Setting <see cref="IsUp"/> to false refuses the sends, as the real link does while the login half is down.
+/// <see cref="Respond"/>, and the kicks by calling <see cref="Kick"/>. Setting <see cref="IsUp"/> to false refuses the sends, as the real link does while
+/// the login half is down.
 /// </summary>
 internal sealed class FakeLoginLink(int serverId) : ILoginLink
 {
@@ -21,11 +22,7 @@ internal sealed class FakeLoginLink(int serverId) : ILoginLink
 
     public event Action<string, bool>? PlayerAuthResponded;
 
-    public event Action<string>? KickRequested
-    {
-        add { }
-        remove { }
-    }
+    public event Action<string>? KickRequested;
 
     public IReadOnlyList<(string Account, int PlayOk1, int PlayOk2, int LoginOk1, int LoginOk2)> AuthRequests
     {
@@ -62,6 +59,9 @@ internal sealed class FakeLoginLink(int serverId) : ILoginLink
 
     /// <summary>Raises the login half's answer to a play check, on the calling thread.</summary>
     public void Respond(string account, bool accepted) => PlayerAuthResponded?.Invoke(account, accepted);
+
+    /// <summary>Raises the login half's kick of an account, on the calling thread.</summary>
+    public void Kick(string account) => KickRequested?.Invoke(account);
 
     public bool SendPlayerInGame(IReadOnlyList<string> accounts)
     {

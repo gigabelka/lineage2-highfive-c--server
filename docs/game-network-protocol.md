@@ -2,7 +2,7 @@
 
 The client side of the game half: the connection on port 7777, the protocol check, the play request to the login half, the character list
 with its creation, selection and deletion, and the dispatch table with its rule for packets the server does not handle. The reference is
-`ref:java/org/l2jmobius/gameserver/network/`; each class names its Java file in its header. The enter-world sequence and the restart after a death are in this part as well. The rest of the
+`ref:java/org/l2jmobius/gameserver/network/`; each class names its Java file in its header. The enter-world sequence, the restart after a death, the return to the selection and the kick from the login half are in this part as well. The rest of the
 client packets come later (see [Not in this part](#not-in-this-part)).
 
 ## The connection
@@ -191,8 +191,34 @@ milestones that change them write them. The reference also sets the `online` fla
   `RespawnRestoreCP` (zero), all read from `Player.ini`. Because the shares of MP and CP are zero, a revived character keeps those vitals.
 - **Death on entry.** A character that left the world with less than half a point of HP enters dead, and the `Die` packet follows its items.
 
-The reference's `RequestRestart` (`0x57`) returns the character to the character selection. The port does not answer it yet, so the packet is
-logged as ignored.
+## Return to the selection
+
+| Direction | Opcode | Reference name | Port | State the packet is read in |
+|---|---|---|---|---|
+| client to server | `0x57` | `RequestRestart` | `RequestRestartPacket` | InGame |
+| server to client | `0x71` | `RestartResponse` | `RestartResponsePacket` | |
+
+`RequestRestart` returns the character in the world to the character selection, as the reference does. The character leaves the world, and its
+place, HP, MP and CP are written as they are when the connection closes. The server then sends `RestartResponse` with the word 1 and the
+character list, with no character active. The client is authenticated again and can select a character, which enters the world as it did the
+first time. The account stays in game with the login half, because the client has not left, so no logout is sent.
+
+A request from a client that is not in the world is ignored, as the reference ignores it.
+
+The reference refuses a restart while the character is enchanting, changing its class, trading, in combat or taking part in a festival. The port
+has none of those states yet, so it accepts every restart (see [Deviations](#deviations-from-the-reference)).
+
+## The kick from the login half
+
+The login half kicks an account when a second login for it reaches the login half while the account is on a game server. The game half
+receives `KickPlayer` on the link (`0x04`) and:
+
+- releases the account, whether its client is waiting for the play check or is in the game;
+- disconnects that client, which writes its character as the connection closes; and
+- sends `PlayerLogout` for the account to the login half, as the reference's `sendLogout` does.
+
+A kick for an account that this server does not hold still sends the logout. A late answer to the play check of a kicked account is ignored,
+and after the kick the account can play again.
 
 ## Movement
 
@@ -251,6 +277,10 @@ review in M13: every opcode the client sends is either implemented or listed as 
   `contains`, and was not run against the reference.
 - **No fake-player names.** The reference refuses a name that belongs to one of its fake players. The port has no fake players, so it makes
   no such check.
+- **No refusal of a restart.** The reference refuses a restart while the character is enchanting, changing class, trading, in combat or taking part
+  in a festival, and answers 0. The port has none of those states, so it accepts every restart from a character in the world.
+- **The kick sends no message.** The reference ends the connection of a kicked character with the system message that another person has logged in
+  with the same account. The port has no system-message packet yet, so the connection closes without it.
 
 ## Not in this part
 
@@ -258,13 +288,10 @@ review in M13: every opcode the client sends is either implemented or listed as 
   the shortcuts. The port writes the character row and the starting items, so a new character has no skills and no shortcuts yet. The skills
   come with M6, and the shortcuts with the table that holds them.
 - **The other enter-world packets.** The reference's `EnterWorld` sends the skills, the shortcuts, the hennas, the status of the character,
-  friends, quests and messages too. The milestones that add those systems send them. The reference's `RequestRestart` (`0x57`), which returns
-  the character to the selection, is not answered yet (see [Death and the village](#death-and-the-village)).
+  friends, quests and messages too. The milestones that add those systems send them.
 - **The walk as others see it.** `MoveToLocation` (`0x2F`) and `StopMove` (`0x47`) to the characters that see the walker come with the packets that
   show other characters. No other character is shown yet.
 - **Restore** (`CharacterRestore`, `0x7B`), and the clan checks of the deletion, which need clans (see above).
-- **The login half's kick.** `KickRequested` is not subscribed. The reference's kick stores and deletes the player of the account, which needs
-  the disconnect of a character in the world, which is not written yet. The login half's request is dropped until then.
 - **The other `character_*` tables.** Skills, shortcuts, hennas and the rest are removed with a character by the milestones that fill them.
   The store removes the character row and the items it owns.
 - **Outbound `0xFE` packets.** The reference's extended server packets are not written yet.

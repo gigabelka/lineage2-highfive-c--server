@@ -1,5 +1,5 @@
 #nullable enable
-// Ported from L2J Mobius CT 2.6, java/org/l2jmobius/gameserver/network/clientpackets/NewCharacter.java, CharacterCreate.java, CharacterSelect.java and CharacterDelete.java (MIT, Copyright (c) 2013 L2jMobius).
+// Ported from L2J Mobius CT 2.6, java/org/l2jmobius/gameserver/network/clientpackets/NewCharacter.java, CharacterCreate.java, CharacterSelect.java, CharacterDelete.java and RequestRestart.java (MIT, Copyright (c) 2013 L2jMobius).
 // See NOTICE in the repository root.
 using L2.GameServer.Characters;
 using L2.Network.Packets;
@@ -89,4 +89,15 @@ internal sealed class CharacterDeletePacket : ReadablePacket<GameClient>
     }
 
     public override void Run() => Owner.DeleteCharacter(_slot);
+}
+
+/// <summary>
+/// The client returns from the game to the character selection. The packet has no body. The reference refuses the request while the character is
+/// enchanting, changing class, trading or in combat; the port has none of those states yet, so it accepts the request from every character in the world.
+/// </summary>
+internal sealed class RequestRestartPacket : ReadablePacket<GameClient>
+{
+    public override bool Read(ref PacketReader reader) => true;
+
+    public override void Run() => Owner.RestartToSelection();
 }

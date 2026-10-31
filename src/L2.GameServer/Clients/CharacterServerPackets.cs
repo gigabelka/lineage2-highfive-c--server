@@ -1,5 +1,5 @@
 #nullable enable
-// Ported from L2J Mobius CT 2.6, java/org/l2jmobius/gameserver/network/serverpackets/CharSelectionInfo.java, NewCharacterSuccess.java, CharSelected.java, CharCreateOk.java, CharCreateFail.java, CharDeleteSuccess.java, SSQInfo.java and ServerClose.java (MIT, Copyright (c) 2013 L2jMobius).
+// Ported from L2J Mobius CT 2.6, java/org/l2jmobius/gameserver/network/serverpackets/CharSelectionInfo.java, NewCharacterSuccess.java, CharSelected.java, CharCreateOk.java, CharCreateFail.java, CharDeleteSuccess.java, SSQInfo.java, ServerClose.java and RestartResponse.java (MIT, Copyright (c) 2013 L2jMobius).
 // See NOTICE in the repository root.
 using L2.GameServer.Characters;
 using L2.GameServer.Data;
@@ -246,6 +246,20 @@ internal sealed class ServerClosePacket : WritablePacket<GameClient>
     protected override bool Write(GameClient client, PacketWriter writer)
     {
         writer.WriteByte(GameServerOpcodes.ServerClose);
+        return true;
+    }
+}
+
+/// <summary>
+/// The answer to <c>RequestRestart</c>: an <c>int</c> that is 1 when the character returns to the selection and 0 when it stays in the world. The port
+/// refuses no restart yet, so it always answers 1.
+/// </summary>
+internal sealed class RestartResponsePacket(bool accepted) : WritablePacket<GameClient>
+{
+    protected override bool Write(GameClient client, PacketWriter writer)
+    {
+        writer.WriteByte(GameServerOpcodes.RestartResponse);
+        writer.WriteInt32(accepted ? 1 : 0);
         return true;
     }
 }

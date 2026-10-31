@@ -1,5 +1,5 @@
 #nullable enable
-// Ported from L2J Mobius CT 2.6, java/org/l2jmobius/gameserver/LoginServerThread.java (addGameServerLogin, addWaitingClientAndSendRequest, the PlayerAuthResponse branch and sendLogout) (MIT, Copyright (c) 2013 L2jMobius).
+// Ported from L2J Mobius CT 2.6, java/org/l2jmobius/gameserver/LoginServerThread.java (addGameServerLogin, addWaitingClientAndSendRequest, the PlayerAuthResponse branch, sendLogout and doKickPlayer) (MIT, Copyright (c) 2013 L2jMobius).
 // See NOTICE in the repository root.
 using L2.GameServer.Link;
 
@@ -40,6 +40,7 @@ public sealed class GameAuthentication
     {
         _link = link;
         link.PlayerAuthResponded += OnAuthResponse;
+        link.KickRequested += OnKickRequested;
     }
 
     private sealed record Entry(GameClient Client, GameSessionKey Key, bool Accepted);
@@ -93,6 +94,27 @@ public sealed class GameAuthentication
                 entry.Client.Close(new LoginFailPacket(GameLoginFailReason.SystemErrorLoginLater));
             }
         }
+    }
+
+    /// <summary>
+    /// Runs on the link's thread when the login half asks for an account to be kicked. The account is released and its client, if this server holds
+    /// one, is disconnected; the disconnect saves the character. The logout goes to the login half even when no such account is held, as the reference's
+    /// <c>sendLogout</c> does. The client is disconnected outside the lock, because the disconnect runs the release, which takes the lock.
+    /// </summary>
+    private void OnKickRequested(string account)
+    {
+        GameClient? client = null;
+        lock (_lock)
+        {
+            if (_accounts.Remove(account, out var entry))
+            {
+                client = entry.Client;
+            }
+
+            _link.SendPlayerLogout(account);
+        }
+
+        client?.Disconnect();
     }
 
     /// <summary>

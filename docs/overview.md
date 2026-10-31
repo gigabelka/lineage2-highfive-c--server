@@ -11,7 +11,7 @@ status and the size estimates the plan asks for.
 | M0 Foundation | Done in code. Documentation written. CI not yet run on GitHub. |
 | M1 Crypto and network | Done in code on branch `m1-crypto-network`, pushed to origin. Tests green, including the database tests on MariaDB 10.4.32. Documentation written. One exit point is partly met: the hash format is checked on the real rows, the value cannot be checked without a password (see below). |
 | M2 Login server and link | Done in code on branch `m2-login-link`, which starts from `m1-crypto-network`. Tests green with MariaDB 10.4.32, and the two halves checked as two processes (see below). Documentation written. Not checked with a real client: there is none on this machine. |
-| M3 Game bootstrap, world, instances, game time, movement | M3a to M3c done in code on branch `m3-game-world`, which starts from `m2-login-link`. Tests green with MariaDB 10.4.32. Documentation written for those parts. M3d is partly done: the client listener, the protocol check, the play request to the login half and the dispatch table with its ignored-packet rule are in code (see [game-network-protocol.md](game-network-protocol.md)). The trimmed datapack is in `data/`, tracked in commit `e099a85` (see [datapack-trim.md](datapack-trim.md)). The character list, its selection, its deletion and the character creation (parts 2 and 3 below) are in code, and so are the enter-world sequence, the minimal item layer and the death with the village restart, and the walk (part 4 below). Their SQL has not run against a database. The real-client check is not run. |
+| M3 Game bootstrap, world, instances, game time, movement | M3a to M3c done in code on branch `m3-game-world`, which starts from `m2-login-link`. Tests green with MariaDB 10.4.32. Documentation written for those parts. M3d is partly done: the client listener, the protocol check, the play request to the login half and the dispatch table with its ignored-packet rule are in code (see [game-network-protocol.md](game-network-protocol.md)). The trimmed datapack is in `data/`, tracked in commit `e099a85` (see [datapack-trim.md](datapack-trim.md)). The character list, its selection, its deletion and the character creation (parts 2 and 3 below) are in code, and so are the enter-world sequence, the minimal item layer and the death with the village restart, and the walk (part 4 below), and so are the return to the selection and the kick from the login half (part 5 below). Their SQL has not run against a database. The real-client check is not run. |
 | M4 to M13, O1, O2 | Not started |
 
 M1 delivers: the Blowfish engine with the protocol's word order; the checksum and the XOR pass; the login cipher with its
@@ -91,6 +91,13 @@ database. The solution passes 549 tests without the database (208 in `L2.GameSer
 `L2.Integration.Tests`, 74 in `L2.Network.Tests`, 131 in `L2.Commons.Tests`) and skips the 22 that need it. Those 22 were not run. Running the
 host also found a defect of the port's own: the client listener's packet executor was disposed twice, because the host registers the listener as a
 singleton and as a hosted service, and the second disposal stopped the shutdown with an unhandled exception. It is fixed.
+
+M3d's fifth part delivers the return to the selection and the kick from the login half. `RequestRestart` (`0x57`) writes the character as it
+leaves the world, removes it from the world, and sends `RestartResponse` and the character list again, as the reference does; the account
+stays in game. A kick from the login half releases the account, disconnects its client, which saves the character, and sends the logout. The
+reference's refusals of a restart (enchanting, class change, trade, combat, festival) wait for those states. The solution passes 556 tests
+without the database (208 in `L2.GameServer.Tests`, 40 in `L2.LoginServer.Tests`, 103 in `L2.Integration.Tests`, 74 in `L2.Network.Tests`, 131 in
+`L2.Commons.Tests`) and skips the 22 that need it. Those 22 were not run.
 
 ## What M3d found in the reference
 

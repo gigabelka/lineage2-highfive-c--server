@@ -1,5 +1,5 @@
 #nullable enable
-// Ported from L2J Mobius CT 2.6, java/org/l2jmobius/gameserver/network/ClientPackets.java (the entries used here), network/clientpackets/ProtocolVersion.java and network/clientpackets/AuthLogin.java (MIT, Copyright (c) 2013 L2jMobius).
+// Ported from L2J Mobius CT 2.6, java/org/l2jmobius/gameserver/network/ClientPackets.java (the entries used here), network/clientpackets/ProtocolVersion.java, network/clientpackets/AuthLogin.java and network/clientpackets/RequestRestart.java (MIT, Copyright (c) 2013 L2jMobius).
 // See NOTICE in the repository root.
 using L2.Network.Packets;
 using L2.Network.Transport;
@@ -15,6 +15,7 @@ internal static class GameClientOpcodes
     public const byte CharacterDelete = 0x0D;
     public const byte EnterWorld = 0x11;
     public const byte CharacterSelect = 0x12;
+    public const byte RequestRestart = 0x57;
     public const byte RequestRestartPoint = 0x7D;
     public const byte MoveToLocation = 0x0F;
     public const byte ValidatePosition = 0x59;
@@ -41,6 +42,7 @@ internal static class GameClientPackets
         [GameClientOpcodes.CharacterSelect] = new(GameClientState.Authenticated, () => new CharacterSelectPacket()),
         [GameClientOpcodes.CharacterDelete] = new(GameClientState.Authenticated, () => new CharacterDeletePacket()),
         [GameClientOpcodes.EnterWorld] = new(GameClientState.Entering, () => new EnterWorldPacket()),
+        [GameClientOpcodes.RequestRestart] = new(GameClientState.InGame, () => new RequestRestartPacket()),
         [GameClientOpcodes.RequestRestartPoint] = new(GameClientState.InGame, () => new RequestRestartPointPacket()),
         [GameClientOpcodes.MoveToLocation] = new(GameClientState.InGame, () => new MoveToLocationPacket()),
         [GameClientOpcodes.ValidatePosition] = new(GameClientState.InGame, () => new ValidatePositionPacket()),

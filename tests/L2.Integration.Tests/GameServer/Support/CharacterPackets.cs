@@ -18,6 +18,7 @@ internal static class CharacterPackets
     public const byte CharacterDeleteSuccess = 0x1D;
     public const byte ServerClose = 0x20;
     public const byte SsqInfo = 0x73;
+    public const byte RestartResponse = 0x71;
 
     /// <summary>The paperdoll slots in the order the list writes them: 26 entries, the right hand at positions 8 and 15.</summary>
     public const int PaperdollEntries = 26;
@@ -35,6 +36,9 @@ internal static class CharacterPackets
     });
 
     public static byte[] CharacterDelete(int slot) => Build(0x0D, writer => writer.Write(slot));
+
+    /// <summary>The request to return from the game to the selection. It has no body.</summary>
+    public static byte[] RequestRestart() => Build(0x57, _ => { });
 
     /// <summary>
     /// The creation packet: the name in UTF-16LE with its terminator, then the race (0), the sex, the class, six attributes and the three appearance
@@ -270,6 +274,16 @@ internal static class CharacterPackets
         reader.ExpectOpcode(SsqInfo, "SSQInfo");
         reader.Int16().Should().Be(256, "no seal has a winner in the sandbox");
         reader.ExpectEnd();
+    }
+
+    /// <summary>The reply to a restart: the opcode and the word, which is 1 when the character returns to the selection.</summary>
+    public static bool ReadRestartResponse(byte[] payload)
+    {
+        var reader = new PayloadReader(payload);
+        reader.ExpectOpcode(RestartResponse, "RestartResponse");
+        var accepted = reader.Int32() != 0;
+        reader.ExpectEnd();
+        return accepted;
     }
 
     private static int ReadStat(PayloadReader reader)

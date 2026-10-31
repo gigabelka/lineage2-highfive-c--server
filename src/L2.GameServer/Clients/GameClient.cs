@@ -278,6 +278,38 @@ public sealed class GameClient : Client<GameClient>
     }
 
     /// <summary>
+    /// The client returns from the game to the character selection. The character leaves the world and is saved, as the reference's
+    /// <c>storeAndDelete</c> does. The account stays in game with the login half, because the client is still connected, and the client is sent its
+    /// character list again. A request from a client with no character in the world is ignored, as the reference ignores it. A failed save is logged,
+    /// as the disconnect logs it: the character returns to the selection with the values of its last good save.
+    /// </summary>
+    internal void RestartToSelection()
+    {
+        var player = Player;
+        if (player is null)
+        {
+            return;
+        }
+
+        player.Died -= OnDied;
+        player.DecayMe();
+        try
+        {
+            _services.Loader.Save(player);
+        }
+        catch (Exception exception) when (exception is not OperationCanceledException)
+        {
+            _logger.LogError(exception, "The character {ObjectId} could not be saved when it returned to the selection.", player.ObjectId);
+        }
+
+        Player = null;
+        SelectedCharacter = null;
+        _state = GameClientState.Authenticated;
+        WritePacket(new RestartResponsePacket(accepted: true));
+        SendCharacterList();
+    }
+
+    /// <summary>
     /// The client walks to a point. A walk to the point the client started from stops the character where it stands, as the reference does. The walk is
     /// the straight line of the movement layer, so a target off the map is ignored, and so is a walk of a dead character. The reference's refusals that
     /// are answered with <c>ActionFailed</c> (too heavy, speaking to an NPC, a door in the way) are not answered: the port has none of those states.
