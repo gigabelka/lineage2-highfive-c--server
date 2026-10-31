@@ -157,6 +157,25 @@ public sealed class GameClient : Client<GameClient>
         WritePacket(CharacterListPacket(characters, activeSlot: 0));
     }
 
+    /// <summary>
+    /// The client creates a character. A refusal is answered with its reason. An accepted creation is answered with <c>CharCreateOk</c>, and the
+    /// selection is read again, so the new character has its slot. The reference keeps the new list in the client without sending it, and so does
+    /// the port.
+    /// </summary>
+    internal void CreateCharacter(CharacterCreationRequest request)
+    {
+        var account = Account ?? string.Empty;
+        var refusal = _services.Creation.Create(account, request);
+        if (refusal is not null)
+        {
+            WritePacket(new CharCreateFailPacket(refusal.Value));
+            return;
+        }
+
+        _selection = _services.Characters.Load(account);
+        WritePacket(new CharCreateOkPacket());
+    }
+
     private void SendCharacterList()
     {
         try
@@ -208,8 +227,8 @@ public sealed class GameClient : Client<GameClient>
 }
 
 /// <summary>
-/// What every game client reaches: the configuration, the link, the table of accounts, the characters, the datapack tables, the clock of the
-/// time the client sees, and the log of ignored packets. <see cref="GameMinute"/> is the in-game minute of the day.
+/// What every game client reaches: the configuration, the link, the table of accounts, the characters and their creation, the datapack tables,
+/// the clock of the time the client sees, and the log of ignored packets. <see cref="GameMinute"/> is the in-game minute of the day.
 /// </summary>
 public sealed record GameClientServices(
     GameClientConfig Config,
@@ -217,6 +236,7 @@ public sealed record GameClientServices(
     GameAuthentication Authentication,
     IgnoredPacketLog Ignored,
     CharacterList Characters,
+    CharacterCreation Creation,
     GameData Data,
     TimeProvider Time,
     Func<int> GameMinute);

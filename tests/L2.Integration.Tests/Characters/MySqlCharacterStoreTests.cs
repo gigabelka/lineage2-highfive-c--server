@@ -56,6 +56,60 @@ public sealed class MySqlCharacterStoreTests
     }
 
     [SkippableFact]
+    public async Task A_created_character_is_read_back_at_its_sandbox_point_and_its_name_is_taken_whatever_the_case()
+    {
+        Skip.IfNot(TestServer.IsConfigured, TestServer.SkipReason);
+        await using var schema = await TemporarySchema.CreateInstalledAsync();
+        await using var factory = new MySqlDbConnectionFactory(schema.Settings);
+        var store = new MySqlCharacterStore(factory);
+
+        store.NameExists("Newbie").Should().BeFalse();
+        store.Create(new NewCharacter(
+            ObjectId: 2000,
+            AccountName: "alice",
+            Name: "Newbie",
+            Race: Race.Elf,
+            ClassId: 10,
+            Sex: 1,
+            Face: 2,
+            HairStyle: 3,
+            HairColor: 1,
+            Level: 1,
+            MaxHp: 151,
+            MaxMp: 73,
+            MaxCp: 90,
+            X: 82512,
+            Y: 148649,
+            Z: -3495,
+            VitalityPoints: 20000,
+            Title: string.Empty,
+            CreateDate: new DateTime(2026, 10, 31),
+            LastAccess: 1000));
+
+        store.NameExists("newbie").Should().BeTrue("the table's collation ignores case, as the reference's query does");
+        var created = store.ListByAccount("alice").Single();
+        created.ObjectId.Should().Be(2000);
+        created.Name.Should().Be("Newbie");
+        created.Race.Should().Be(Race.Elf);
+        created.ClassId.Should().Be(10);
+        created.BaseClassId.Should().Be(10, "a new character's base class is its class");
+        created.Sex.Should().Be(1);
+        created.Face.Should().Be(2);
+        created.HairStyle.Should().Be(3);
+        created.Level.Should().Be(1);
+        created.MaxHp.Should().Be(151);
+        created.CurrentHp.Should().Be(151, "a new character has full HP");
+        created.MaxMp.Should().Be(73);
+        created.CurrentMp.Should().Be(73, "and full MP");
+        (created.X, created.Y, created.Z).Should().Be((82512, 148649, -3495));
+        created.VitalityPoints.Should().Be(20000);
+        created.Exp.Should().Be(0);
+        created.LastAccess.Should().Be(1000);
+        created.DeleteTime.Should().Be(0);
+        created.AccessLevel.Should().Be(0);
+    }
+
+    [SkippableFact]
     public async Task Another_accounts_characters_are_not_listed()
     {
         Skip.IfNot(TestServer.IsConfigured, TestServer.SkipReason);

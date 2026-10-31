@@ -2,7 +2,7 @@ using L2.GameServer.Characters;
 
 namespace L2.GameServer.Tests.Support;
 
-/// <summary>An in-memory character table that records the removals and the deletion times it is asked for.</summary>
+/// <summary>An in-memory character table that records the removals, the deletion times and the inserts it is asked for.</summary>
 internal sealed class RecordingCharacterStore(params CharacterRecord[] characters) : ICharacterStore
 {
     private readonly List<CharacterRecord> _rows = [.. characters];
@@ -11,8 +11,44 @@ internal sealed class RecordingCharacterStore(params CharacterRecord[] character
 
     public Dictionary<int, long> DeleteTimes { get; } = [];
 
-    public IReadOnlyList<CharacterRecord> ListByAccount(string accountName) =>
-        _rows.Where(row => row.AccountName == accountName).ToList();
+    public List<NewCharacter> Created { get; } = [];
+
+    /// <summary>When set, every insert throws, as a database that refuses the row does.</summary>
+    public bool FailInserts { get; set; }
+
+    /// <summary>When set, every read throws, as a database that went away does.</summary>
+    public bool FailReads { get; set; }
+
+    public IReadOnlyList<CharacterRecord> ListByAccount(string accountName)
+    {
+        ThrowIfReadsFail();
+        return _rows.Where(row => row.AccountName == accountName).ToList();
+    }
+
+    public bool NameExists(string name)
+    {
+        ThrowIfReadsFail();
+        return _rows.Any(row => string.Equals(row.Name, name, StringComparison.OrdinalIgnoreCase));
+    }
+
+    private void ThrowIfReadsFail()
+    {
+        if (FailReads)
+        {
+            throw new InvalidOperationException("The database is not reachable.");
+        }
+    }
+
+    public void Create(NewCharacter character)
+    {
+        if (FailInserts)
+        {
+            throw new InvalidOperationException("The insert was refused.");
+        }
+
+        Created.Add(character);
+        _rows.Add(CharacterRecords.FromNew(character));
+    }
 
     public void SetDeleteTime(int objectId, long deleteTime)
     {
@@ -73,6 +109,42 @@ internal static class CharacterRecords
         DeleteTime = deleteTime,
         LastAccess = lastAccess,
         Title = string.Empty,
+        WeaponEnchant = 0,
+        Paperdoll = new Dictionary<int, int>(),
+    };
+
+    /// <summary>The row a store holds after an insert of <paramref name="character"/>, as the selection would read it back.</summary>
+    public static CharacterRecord FromNew(NewCharacter character) => new()
+    {
+        ObjectId = character.ObjectId,
+        Name = character.Name,
+        AccountName = character.AccountName,
+        Race = character.Race,
+        ClassId = character.ClassId,
+        BaseClassId = character.ClassId,
+        Sex = character.Sex,
+        Face = character.Face,
+        HairStyle = character.HairStyle,
+        HairColor = character.HairColor,
+        Level = character.Level,
+        Exp = 0,
+        Sp = 0,
+        VitalityPoints = character.VitalityPoints,
+        MaxHp = character.MaxHp,
+        CurrentHp = character.MaxHp,
+        MaxMp = character.MaxMp,
+        CurrentMp = character.MaxMp,
+        Karma = 0,
+        PkKills = 0,
+        PvpKills = 0,
+        ClanId = 0,
+        X = character.X,
+        Y = character.Y,
+        Z = character.Z,
+        AccessLevel = 0,
+        DeleteTime = 0,
+        LastAccess = character.LastAccess,
+        Title = character.Title,
         WeaponEnchant = 0,
         Paperdoll = new Dictionary<int, int>(),
     };

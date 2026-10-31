@@ -13,6 +13,8 @@ internal static class CharacterPackets
     public const byte CharacterSelectionInfo = 0x09;
     public const byte NewCharacterSuccess = 0x0D;
     public const byte CharacterSelected = 0x0B;
+    public const byte CharacterCreateSuccess = 0x0F;
+    public const byte CharacterCreateFail = 0x10;
     public const byte CharacterDeleteSuccess = 0x1D;
     public const byte ServerClose = 0x20;
     public const byte SsqInfo = 0x73;
@@ -33,6 +35,45 @@ internal static class CharacterPackets
     });
 
     public static byte[] CharacterDelete(int slot) => Build(0x0D, writer => writer.Write(slot));
+
+    /// <summary>
+    /// The creation packet: the name in UTF-16LE with its terminator, then the race (0), the sex, the class, six attributes and the three appearance
+    /// words, in the order the reference reads them.
+    /// </summary>
+    public static byte[] CharacterCreate(string name, int classId, bool female, int hairStyle, int hairColor, int face) => Build(0x0C, writer =>
+    {
+        writer.Write(Encoding.Unicode.GetBytes(name + "\0"));
+        writer.Write(0);
+        writer.Write(female ? 1 : 0);
+        writer.Write(classId);
+        for (var attribute = 0; attribute < 6; attribute++)
+        {
+            writer.Write(40);
+        }
+
+        writer.Write(hairStyle);
+        writer.Write(hairColor);
+        writer.Write(face);
+    });
+
+    /// <summary>The reply to a creation that worked: the opcode and the word 1.</summary>
+    public static void ExpectCharCreateOk(byte[] payload)
+    {
+        var reader = new PayloadReader(payload);
+        reader.ExpectOpcode(CharacterCreateSuccess, "CharCreateOk");
+        reader.Int32().Should().Be(1, "the reference sends the word 1");
+        reader.ExpectEnd();
+    }
+
+    /// <summary>The reason of a refused creation, as the reply carries it.</summary>
+    public static int ReadCharCreateFail(byte[] payload)
+    {
+        var reader = new PayloadReader(payload);
+        reader.ExpectOpcode(CharacterCreateFail, "CharCreateFail");
+        var reason = reader.Int32();
+        reader.ExpectEnd();
+        return reason;
+    }
 
     public sealed record ListedCharacter(
         string Name,

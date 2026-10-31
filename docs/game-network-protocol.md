@@ -1,9 +1,9 @@
 # Game network protocol
 
 The client side of the game half: the connection on port 7777, the protocol check, the play request to the login half, the character list
-with its selection and deletion, and the dispatch table with its rule for packets the server does not handle. The reference is
-`ref:java/org/l2jmobius/gameserver/network/`; each class names its Java file in its header. Character creation, enter world and the rest
-of the client packets come later (see [Not in this part](#not-in-this-part)).
+with its creation, selection and deletion, and the dispatch table with its rule for packets the server does not handle. The reference is
+`ref:java/org/l2jmobius/gameserver/network/`; each class names its Java file in its header. Enter world and the rest of the client packets
+come later (see [Not in this part](#not-in-this-part)).
 
 ## The connection
 
@@ -89,12 +89,25 @@ instead of showing it an empty list (see [Deviations](#deviations-from-the-refer
 | client to server | `0x12` | `CharacterSelect` | `CharacterSelectPacket` | Authenticated |
 | server to client | `0x73` | `SSQInfo` | `SsqInfoPacket` | |
 | server to client | `0x0B` | `CharSelected` | `CharacterSelectedPacket` | |
+| client to server | `0x0C` | `CharacterCreate` | `CharacterCreatePacket` | Authenticated |
 | client to server | `0x0D` | `CharacterDelete` | `CharacterDeletePacket` | Authenticated |
 | server to client | `0x1D` | `CharDeleteSuccess` | `CharDeleteSuccessPacket` | |
+| server to client | `0x0F` | `CharCreateOk` | `CharCreateOkPacket` | |
+| server to client | `0x10` | `CharCreateFail` | `CharCreateFailPacket` | |
 | server to client | `0x20` | `ServerClose` | `ServerClosePacket` | |
 
 - **`NewCharacter`** asks for the creation screen. The reply lists the nine starting classes in the reference's order (0, 10, 18, 25, 31, 38,
   44, 49, 53), each with its race, its class id and its six base attributes. The two Kamael classes of the reference are not offered.
+- **`CharacterCreate`** carries a name and twelve words: the race, which is ignored, the sex, the class, six attributes that are ignored, and
+  the hair style, the hair colour and the face. The checks run in the reference's order, and the first that fails gives the reason the client
+  is shown in `CharCreateFail`: the name length (3), the forbidden words and the name rules (4), the account's limit (1), the name already in
+  use (2), and anything else, such as a class that is not one of the nine starting classes, a race the configuration does not allow, or an
+  appearance out of range (0). The name rules are `CnameTemplate` on the whole name and letters or digits only. The count, the name and the
+  insert run under one lock, so two creations cannot take one name. A created character starts at the sandbox point, with full HP and MP:
+  the level-up gain of its class at level 1, multiplied by the bonus of CON (HP and CP) or MEN (MP), rounded down, as the reference's
+  `FuncMaxHpMul`, `FuncMaxCpMul` and `FuncMaxMpMul` do. Its vitality is `StartingVitalityPoints`, and its title is `StartingTitle`.
+  The reply is `CharCreateOk` with the word 1. The list is read again so that the new character has its slot, and it is not sent, as the
+  reference does not send it.
 - **`CharacterSelect`** names a character by its slot, which is an index into the list the client was last sent. An empty slot is ignored. A
   banned character gets `ServerClose` and the connection closes. Otherwise the client receives `SSQInfo` with state 0 (the port has no seven
   seals) and `CharSelected` with the name, the title, the look, the position, the vitals, the in-game minute and the base attributes of the
@@ -118,8 +131,7 @@ A packet is ignored, and never answered with a disconnect, when:
 - it is in the table but comes in a state that does not allow it.
 
 The ignored packet is logged once for each packet and reason (`IgnoredPacketLog`, at information level). The log is the input of the opcode
-review in M13: every opcode the client sends is either implemented or listed as ignored. The character creation packet `CharacterCreate`
-(`0x0C`) is not in the table yet, so a client that sends it is ignored, and it is logged.
+review in M13: every opcode the client sends is either implemented or listed as ignored.
 
 ## Deviations from the reference
 
@@ -136,11 +148,21 @@ review in M13: every opcode the client sends is either implemented or listed as 
   so the packet has the reference's shape.
 - **The augmentation is always 0.** The augmentation tables are not in the trimmed datapack, so the list writes 0 where the reference writes the
   weapon's augmentation id.
+- **A failed write answers the client.** The reference's `Player.create` returns null when the insert fails, and the handler then reads the null
+  and throws, so the client gets no answer. The port refuses with `CreationFailed` and logs the error. A failed read of the account's characters
+  or of the name is refused the same way.
+- **An empty `ForbiddenNames` refuses nothing.** The reference splits an empty value into one empty word, and every name contains the empty
+  word, so with an empty list it refuses every name. The port drops empty words. This is read from the reference's `String.split` and
+  `contains`, and was not run against the reference.
+- **No fake-player names.** The reference refuses a name that belongs to one of its fake players. The port has no fake players, so it makes
+  no such check.
 
 ## Not in this part
 
-- **Character creation** (`CharacterCreate`, `0x0C`). It derives the maximum HP and MP from the template and the CON bonus, writes the
-  initial equipment and the starting items, and inserts the row. The stat derivation comes with M5, so creation comes after it.
+- **The starting equipment, adena, skills and shortcuts.** The reference's `initNewChar` also writes the class's initial equipment, the adena,
+  the skills the class learns at creation, and the shortcuts. The port writes the character row only, so a new character has no items and no
+  shortcuts yet. The equipment comes with the minimal item layer of M3d (`initialEquipment` and the item templates it names), the skills with
+  M6, and the shortcuts with the table that holds them.
 - **Enter world** (`EnterWorld`, `0x11`), the `InGame` state, and the packets a character needs on entry. The character is not loaded into the
   world yet; the state after selection is Entering.
 - **Restore** (`CharacterRestore`, `0x7B`), and the clan checks of the deletion, which need clans (see above).

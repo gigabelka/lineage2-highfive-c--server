@@ -1,4 +1,5 @@
 #nullable enable
+using L2.Commons.Ids;
 using L2.GameServer.Bootstrap;
 using L2.GameServer.Characters;
 using L2.GameServer.Clients;
@@ -6,6 +7,7 @@ using L2.GameServer.Data;
 using L2.GameServer.Instances;
 using L2.GameServer.Link;
 using L2.GameServer.Movement;
+using L2.GameServer.Sandbox;
 using L2.GameServer.Time;
 using L2.GameServer.World;
 using L2.Network.Config;
@@ -44,11 +46,19 @@ public static class GameServerRegistration
     }
 
     /// <summary>
-    /// Registers the client side: the table of accounts, the characters, the datapack tables, the log of ignored packets and the listener. The
-    /// host registers it after the link, so the link exists when the first client asks for a play check. The datapack is read when the first
-    /// service that needs it is built, which is in the host's start-up; a missing file stops the start with its name in the message.
+    /// Registers the client side: the table of accounts, the characters and their creation, the datapack tables, the log of ignored packets and the
+    /// listener. The host registers it after the link, so the link exists when the first client asks for a play check. The datapack is read when
+    /// the first service that needs it is built, which is in the host's start-up; a missing file stops the start with its name in the message.
     /// </summary>
-    public static IServiceCollection AddGameClients(this IServiceCollection services, GameClientConfig config, NetworkConfig network, string datapackRoot)
+    /// <param name="objectIds">The object id allocator. The host fills it at start-up, before any client can create a character.</param>
+    public static IServiceCollection AddGameClients(
+        this IServiceCollection services,
+        GameClientConfig config,
+        NetworkConfig network,
+        string datapackRoot,
+        CharacterCreationConfig creation,
+        SandboxConfig sandbox,
+        Func<IdAllocator?> objectIds)
     {
         services.AddSingleton(config);
         services.AddSingleton(_ => GameData.Load(datapackRoot));
@@ -57,6 +67,15 @@ public static class GameServerRegistration
             provider.GetRequiredService<ICharacterStore>(),
             provider.GetRequiredService<TimeProvider>(),
             config.DeleteCharAfterDays));
+        services.AddSingleton(provider => new CharacterCreation(
+            provider.GetRequiredService<ICharacterStore>(),
+            config.MaxCharactersPerAccount,
+            creation,
+            provider.GetRequiredService<GameData>(),
+            sandbox,
+            provider.GetRequiredService<TimeProvider>(),
+            objectIds,
+            provider.GetRequiredService<ILogger<CharacterCreation>>()));
         services.AddSingleton<GameAuthentication>();
         services.AddSingleton<IgnoredPacketLog>();
         services.AddSingleton(provider =>
@@ -68,6 +87,7 @@ public static class GameServerRegistration
                 provider.GetRequiredService<GameAuthentication>(),
                 provider.GetRequiredService<IgnoredPacketLog>(),
                 provider.GetRequiredService<CharacterList>(),
+                provider.GetRequiredService<CharacterCreation>(),
                 provider.GetRequiredService<GameData>(),
                 provider.GetRequiredService<TimeProvider>(),
                 () => clock.GameTime);

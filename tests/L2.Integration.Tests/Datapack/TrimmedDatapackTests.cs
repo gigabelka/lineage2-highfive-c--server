@@ -50,6 +50,43 @@ public sealed class TrimmedDatapackTests
         }
     }
 
+    [SkippableFact]
+    public void Every_template_has_a_level_up_row_for_every_level_up_to_the_maximum()
+    {
+        var data = GameData.Load(Datapack());
+
+        data.LevelUps.Count.Should().Be(data.Templates.Count, "each template has one level-up table");
+        foreach (var template in data.Templates.All)
+        {
+            new Action(() => data.LevelUps.Get(template.ClassId, data.Experience.MaxLevel))
+                .Should().NotThrow($"class {template.ClassId} has a row for every level");
+        }
+    }
+
+    [SkippableFact]
+    public void Artisan_has_the_gains_of_the_first_level_as_the_datapack_writes_them()
+    {
+        var data = GameData.Load(Datapack());
+
+        data.LevelUps.Get(56, 1).Should().Be(new LevelUpGain(80.0f, 30.0f, 64.0f));
+    }
+
+    [SkippableFact]
+    public void The_attribute_bonuses_have_a_row_for_every_value_a_template_names()
+    {
+        var data = GameData.Load(Datapack());
+
+        data.StatBonus.Get(BaseStat.Constitution, 45).Should().Be(1.67, "the row of CON 45 in statBonus.xml");
+        data.StatBonus.Get(BaseStat.Mentality, 27).Should().Be(1.31, "the row of MEN 27 in statBonus.xml");
+        foreach (var template in data.Templates.All)
+        {
+            new Action(() => data.StatBonus.Get(BaseStat.Constitution, template.Constitution))
+                .Should().NotThrow($"class {template.ClassId} has a CON the table covers");
+            new Action(() => data.StatBonus.Get(BaseStat.Mentality, template.Mentality))
+                .Should().NotThrow($"class {template.ClassId} has a MEN the table covers");
+        }
+    }
+
     private static string Datapack()
     {
         var root = RepositoryRoot.Value;

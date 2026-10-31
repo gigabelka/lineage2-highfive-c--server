@@ -1,8 +1,9 @@
 # Datapack trim
 
 `data/` holds the trimmed datapack. It is copied from the reference tree (`dist/game/data`, read only) under the rules in
-`PLAN.md`, *Datapack trim*, with the decisions below. The files are in the working tree and are not committed yet: the storage
-choice (plain commit or Git LFS, about 54 MB) is open.
+`PLAN.md`, *Datapack trim*, with the decisions below. The files are tracked in git: they are in commit `e099a85` on `m3-game-world`,
+which is on `origin`. The storage choice (plain commit or Git LFS, about 53 MB) is still open, and it is the reason the files were not meant
+to be committed yet.
 
 ## Copied as they are
 

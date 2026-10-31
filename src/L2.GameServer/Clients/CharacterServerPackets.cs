@@ -1,5 +1,5 @@
 #nullable enable
-// Ported from L2J Mobius CT 2.6, java/org/l2jmobius/gameserver/network/serverpackets/CharSelectionInfo.java, NewCharacterSuccess.java, CharSelected.java, CharDeleteSuccess.java, SSQInfo.java and ServerClose.java (MIT, Copyright (c) 2013 L2jMobius).
+// Ported from L2J Mobius CT 2.6, java/org/l2jmobius/gameserver/network/serverpackets/CharSelectionInfo.java, NewCharacterSuccess.java, CharSelected.java, CharCreateOk.java, CharCreateFail.java, CharDeleteSuccess.java, SSQInfo.java and ServerClose.java (MIT, Copyright (c) 2013 L2jMobius).
 // See NOTICE in the repository root.
 using L2.GameServer.Characters;
 using L2.GameServer.Data;
@@ -215,6 +215,28 @@ internal sealed class SsqInfoPacket : WritablePacket<GameClient>
     {
         writer.WriteByte(GameServerOpcodes.SsqInfo);
         writer.WriteInt16(256);
+        return true;
+    }
+}
+
+/// <summary>The character was created. The reference sends the word 1 after the opcode, and the packet is the same for every creation.</summary>
+internal sealed class CharCreateOkPacket : WritablePacket<GameClient>
+{
+    protected override bool Write(GameClient client, PacketWriter writer)
+    {
+        writer.WriteByte(GameServerOpcodes.CharacterCreateSuccess);
+        writer.WriteInt32(1);
+        return true;
+    }
+}
+
+/// <summary>The character was not created. The packet carries the reason, which the client shows as a message.</summary>
+internal sealed class CharCreateFailPacket(CharacterCreationRefusal reason) : WritablePacket<GameClient>
+{
+    protected override bool Write(GameClient client, PacketWriter writer)
+    {
+        writer.WriteByte(GameServerOpcodes.CharacterCreateFail);
+        writer.WriteInt32((int)reason);
         return true;
     }
 }

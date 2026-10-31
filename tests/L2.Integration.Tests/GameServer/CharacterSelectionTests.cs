@@ -223,6 +223,136 @@ public sealed class CharacterSelectionTests
         GamePackets.ReadKeyReply(await client.ReceiveAsync()).Result.Should().Be(1, "the packet before it was ignored, not answered");
     }
 
+    [Fact]
+    public async Task A_valid_creation_is_answered_with_CharCreateOk_and_the_new_character_can_be_selected()
+    {
+        var store = new FakeCharacterStore();
+        await using var game = GameStack.Start(characters: store);
+        await using var client = await GameClientSimulator.ConnectAsync(game.ClientEndPoint);
+        await LogInAsync(game, client, "alice");
+
+        await client.SendAsync(CharacterPackets.CharacterCreate("Newbie", classId: 0, female: false, hairStyle: 2, hairColor: 1, face: 1));
+        CharacterPackets.ExpectCharCreateOk(await client.ReceiveAsync());
+
+        var created = store.Created.Single();
+        created.Name.Should().Be("Newbie");
+        created.AccountName.Should().Be("alice");
+        created.ObjectId.Should().BeInRange(100_000, 199_999, "an id the allocator hands out");
+        created.Race.Should().Be(Race.Human, "the Fighter's race in the port's class table");
+        created.Level.Should().Be(1);
+        (created.MaxHp, created.MaxMp, created.MaxCp).Should().Be(
+            (151, 73, 90),
+            "the level-one gains of the Fighter (100, 50, 60), scaled by its CON 33 and MEN 30 as 1 + value / 64, rounded down");
+        (created.X, created.Y, created.Z).Should().Be((82512, 148649, -3495), "the sandbox point, whatever the race");
+        created.VitalityPoints.Should().Be(20_000, "the starting vitality, which is the maximum");
+        created.Title.Should().BeEmpty("the starting title is off");
+
+        await client.SendAsync(CharacterPackets.CharacterSelect(0));
+        CharacterPackets.ExpectSsqInfo(await client.ReceiveAsync());
+        var selected = CharacterPackets.ReadCharacterSelected(await client.ReceiveAsync());
+        selected.Name.Should().Be("Newbie");
+        selected.ObjectId.Should().Be(created.ObjectId);
+        selected.Level.Should().Be(1);
+        selected.CurrentHp.Should().Be(151, "a new character has full HP");
+        selected.CurrentMp.Should().Be(73, "and full MP");
+        (selected.X, selected.Y, selected.Z).Should().Be((82512, 148649, -3495));
+    }
+
+    [Fact]
+    public async Task A_female_character_may_have_the_seventh_hair_style_and_is_written_as_female()
+    {
+        var store = new FakeCharacterStore();
+        await using var game = GameStack.Start(characters: store);
+        await using var client = await GameClientSimulator.ConnectAsync(game.ClientEndPoint);
+        await LogInAsync(game, client, "alice");
+
+        await client.SendAsync(CharacterPackets.CharacterCreate("Lady", classId: 0, female: true, hairStyle: 6, hairColor: 3, face: 2));
+
+        CharacterPackets.ExpectCharCreateOk(await client.ReceiveAsync());
+        store.Created.Single().Sex.Should().Be(1);
+        store.Created.Single().HairStyle.Should().Be(6);
+    }
+
+    [Theory]
+    [InlineData("", 0, 3)]
+    [InlineData("ThisNameIsLongerThan16", 0, 3)]
+    [InlineData("annouHero", 0, 4)]
+    [InlineData("Bad Name", 0, 4)]
+    [InlineData("Hero", 1, 0)]
+    [InlineData("Hero", 999, 0)]
+    public async Task A_refused_name_or_class_is_answered_with_the_reference_reason_and_writes_nothing(string name, int classId, int reason)
+    {
+        var store = new FakeCharacterStore();
+        await using var game = GameStack.Start(characters: store);
+        await using var client = await GameClientSimulator.ConnectAsync(game.ClientEndPoint);
+        await LogInAsync(game, client, "alice");
+
+        await client.SendAsync(CharacterPackets.CharacterCreate(name, classId, female: false, hairStyle: 2, hairColor: 1, face: 1));
+
+        CharacterPackets.ReadCharCreateFail(await client.ReceiveAsync()).Should().Be(reason);
+        store.Created.Should().BeEmpty();
+    }
+
+    [Theory]
+    [InlineData(false, 5, 1, 1)]
+    [InlineData(false, 2, 4, 1)]
+    [InlineData(true, 2, 1, 3)]
+    [InlineData(false, 2, 1, -1)]
+    public async Task An_appearance_outside_the_creation_screen_is_refused_as_a_failed_creation(bool female, int hairStyle, int hairColor, int face)
+    {
+        var store = new FakeCharacterStore();
+        await using var game = GameStack.Start(characters: store);
+        await using var client = await GameClientSimulator.ConnectAsync(game.ClientEndPoint);
+        await LogInAsync(game, client, "alice");
+
+        await client.SendAsync(CharacterPackets.CharacterCreate("Hero", classId: 0, female, hairStyle, hairColor, face));
+
+        CharacterPackets.ReadCharCreateFail(await client.ReceiveAsync()).Should().Be(0, "the reference's creation failed reason");
+        store.Created.Should().BeEmpty();
+    }
+
+    [Fact]
+    public async Task A_name_taken_in_any_case_is_refused_with_the_name_already_exists_reason()
+    {
+        var store = new FakeCharacterStore(CharacterRows.Create(1, "Taken"));
+        await using var game = GameStack.Start(characters: store);
+        await using var client = await GameClientSimulator.ConnectAsync(game.ClientEndPoint);
+        await LogInAsync(game, client, "alice");
+
+        await client.SendAsync(CharacterPackets.CharacterCreate("taken", classId: 0, female: false, hairStyle: 2, hairColor: 1, face: 1));
+
+        CharacterPackets.ReadCharCreateFail(await client.ReceiveAsync()).Should().Be(2);
+        store.Created.Should().BeEmpty();
+    }
+
+    [Fact]
+    public async Task A_full_account_is_refused_with_the_too_many_characters_reason()
+    {
+        var full = Enumerable.Range(1, 7).Select(id => CharacterRows.Create(id, $"Char{id}")).ToArray();
+        var store = new FakeCharacterStore(full);
+        await using var game = GameStack.Start(characters: store);
+        await using var client = await GameClientSimulator.ConnectAsync(game.ClientEndPoint);
+        await LogInAsync(game, client, "alice");
+
+        await client.SendAsync(CharacterPackets.CharacterCreate("Eighth", classId: 0, female: false, hairStyle: 2, hairColor: 1, face: 1));
+
+        CharacterPackets.ReadCharCreateFail(await client.ReceiveAsync()).Should().Be(1);
+        store.Created.Should().BeEmpty();
+    }
+
+    [Fact]
+    public async Task A_creation_before_the_play_check_is_ignored()
+    {
+        var store = new FakeCharacterStore();
+        await using var game = GameStack.Start(characters: store);
+        await using var client = await GameClientSimulator.ConnectAsync(game.ClientEndPoint);
+
+        await client.SendAsync(CharacterPackets.CharacterCreate("Early", classId: 0, female: false, hairStyle: 2, hairColor: 1, face: 1));
+
+        await ExpectNothingAsync(client);
+        store.Created.Should().BeEmpty();
+    }
+
     /// <summary>Runs the protocol check and the play request, and returns the character list the server sends after the login half accepts it.</summary>
     private static async Task<CharacterPackets.CharacterList> LogInAsync(GameStack game, GameClientSimulator client, string account)
     {

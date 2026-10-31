@@ -20,6 +20,7 @@
 
   <ItemGroup>
     <InternalsVisibleTo Include="L2.GameServer.Tests" />
+    <InternalsVisibleTo Include="L2.Integration.Tests" />
   </ItemGroup>
 
 </Project>

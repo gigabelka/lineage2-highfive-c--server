@@ -19,6 +19,8 @@ internal static class GameServerOpcodes
     public const byte LoginFail = 0x0A;
     public const byte CharacterSelected = 0x0B;
     public const byte NewCharacterSuccess = 0x0D;
+    public const byte CharacterCreateSuccess = 0x0F;
+    public const byte CharacterCreateFail = 0x10;
     public const byte ServerClose = 0x20;
     public const byte CharacterDeleteSuccess = 0x1D;
 

@@ -1,6 +1,8 @@
 using L2.Commons.Config;
+using L2.GameServer.Characters;
 using L2.GameServer.Clients;
 using L2.GameServer.Link;
+using L2.GameServer.Sandbox;
 using L2.GameServer.World;
 using L2.LoginServer;
 using L2.LoginServer.Config;
@@ -27,7 +29,9 @@ public sealed record ServerConfig(
     LoginServerSettings? Login,
     GameLinkConfig? GameLink,
     WorldConfig? GameWorld,
-    GameClientConfig? GameClient)
+    GameClientConfig? GameClient,
+    CharacterCreationConfig? GameCreation,
+    SandboxConfig? GameSandbox)
 {
     /// <summary>Reads the configuration files of <paramref name="configDirectory"/> for <paramref name="role"/>.</summary>
     public static ServerConfig Load(string configDirectory, ServerRole role, ILogger logger)
@@ -54,14 +58,23 @@ public sealed record ServerConfig(
         GameLinkConfig? gameLink = null;
         WorldConfig? gameWorld = null;
         GameClientConfig? gameClient = null;
+        CharacterCreationConfig? gameCreation = null;
+        SandboxConfig? gameSandbox = null;
         if (role != ServerRole.Login)
         {
             var general = IniConfigReader.Load(Path.Combine(configDirectory, "General.ini"), logger: logger);
             var gameServer = IniConfigReader.Load(Path.Combine(configDirectory, "GameServer.ini"), logger: logger);
             var player = IniConfigReader.Load(Path.Combine(configDirectory, "Player.ini"), logger: logger);
+            var custom = Path.Combine(configDirectory, "Custom");
             gameLink = GameLinkConfig.From(gameServer, general, linkPort, configDirectory);
             gameWorld = WorldConfig.From(general);
             gameClient = GameClientConfig.From(gameServer, player);
+            gameCreation = CharacterCreationConfig.From(
+                gameServer,
+                player,
+                IniConfigReader.Load(Path.Combine(custom, "AllowedPlayerRaces.ini"), logger: logger),
+                IniConfigReader.Load(Path.Combine(custom, "StartingTitle.ini"), logger: logger));
+            gameSandbox = SandboxConfig.From(IniConfigReader.Load(Path.Combine(custom, "Sandbox.ini"), logger: logger));
         }
 
         return new ServerConfig(
@@ -77,7 +90,9 @@ public sealed record ServerConfig(
             login,
             gameLink,
             gameWorld,
-            gameClient);
+            gameClient,
+            gameCreation,
+            gameSandbox);
     }
 }
 

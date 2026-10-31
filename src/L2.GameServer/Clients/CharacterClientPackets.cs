@@ -1,6 +1,7 @@
 #nullable enable
-// Ported from L2J Mobius CT 2.6, java/org/l2jmobius/gameserver/network/clientpackets/NewCharacter.java, CharacterSelect.java and CharacterDelete.java (MIT, Copyright (c) 2013 L2jMobius).
+// Ported from L2J Mobius CT 2.6, java/org/l2jmobius/gameserver/network/clientpackets/NewCharacter.java, CharacterCreate.java, CharacterSelect.java and CharacterDelete.java (MIT, Copyright (c) 2013 L2jMobius).
 // See NOTICE in the repository root.
+using L2.GameServer.Characters;
 using L2.Network.Packets;
 
 namespace L2.GameServer.Clients;
@@ -11,6 +12,42 @@ internal sealed class NewCharacterPacket : ReadablePacket<GameClient>
     public override bool Read(ref PacketReader reader) => true;
 
     public override void Run() => Owner.SendNewCharacterTemplates();
+}
+
+/// <summary>
+/// The client creates a character. The reference reads a name and then twelve words: the race, which the class gives instead, the sex, the class,
+/// six attributes it never uses, and the hair style, the hair colour and the face. The three appearance words are read as the reference's signed
+/// bytes. A packet that ends before its words is dropped.
+/// </summary>
+internal sealed class CharacterCreatePacket : ReadablePacket<GameClient>
+{
+    private const int WordCount = 12;
+    private CharacterCreationRequest? _request;
+
+    public override bool Read(ref PacketReader reader)
+    {
+        var name = reader.ReadStringZ();
+        if (reader.Remaining < WordCount * sizeof(int))
+        {
+            return false;
+        }
+
+        reader.ReadInt32(); // race
+        var isFemale = reader.ReadInt32() != 0;
+        var classId = reader.ReadInt32();
+        for (var attribute = 0; attribute < 6; attribute++)
+        {
+            reader.ReadInt32(); // the six attributes, which the class template gives
+        }
+
+        var hairStyle = (sbyte)reader.ReadInt32();
+        var hairColor = (sbyte)reader.ReadInt32();
+        var face = (sbyte)reader.ReadInt32();
+        _request = new CharacterCreationRequest(name, isFemale, classId, hairStyle, hairColor, face);
+        return true;
+    }
+
+    public override void Run() => Owner.CreateCharacter(_request!);
 }
 
 /// <summary>

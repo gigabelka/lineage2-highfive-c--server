@@ -56,7 +56,9 @@ static async Task<int> RunAsync(string[] args, StartupOptions options, ServerCon
         services.GetRequiredService<ILogger<ThreadedScheduler>>()));
     builder.Services.AddSingleton<IDbConnectionFactory, MySqlDbConnectionFactory>();
     builder.Services.AddSingleton<DatabaseIdCleanup>();
-    builder.Services.AddSingleton<ServerState>();
+    // The bootstrap fills the object-id allocator in; the game half reads it through the same instance.
+    var state = new ServerState();
+    builder.Services.AddSingleton(state);
     builder.Services.AddHostedService<ServerBootstrap>();
 
     // The hosted services start in the order they are registered: the database check first, then the halves. The login half's
@@ -77,9 +79,15 @@ static async Task<int> RunAsync(string[] args, StartupOptions options, ServerCon
     }
 
     // The client listener is registered last: it is bound only when the world and the link have started.
-    if (config.GameClient is not null)
+    if (config.GameClient is not null && config.GameCreation is not null && config.GameSandbox is not null)
     {
-        builder.Services.AddGameClients(config.GameClient, config.GameNetwork, config.DatapackRoot);
+        builder.Services.AddGameClients(
+            config.GameClient,
+            config.GameNetwork,
+            config.DatapackRoot,
+            config.GameCreation,
+            config.GameSandbox,
+            () => state.ObjectIds);
     }
 
     using var host = builder.Build();

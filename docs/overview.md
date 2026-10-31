@@ -11,7 +11,7 @@ status and the size estimates the plan asks for.
 | M0 Foundation | Done in code. Documentation written. CI not yet run on GitHub. |
 | M1 Crypto and network | Done in code on branch `m1-crypto-network`, pushed to origin. Tests green, including the database tests on MariaDB 10.4.32. Documentation written. One exit point is partly met: the hash format is checked on the real rows, the value cannot be checked without a password (see below). |
 | M2 Login server and link | Done in code on branch `m2-login-link`, which starts from `m1-crypto-network`. Tests green with MariaDB 10.4.32, and the two halves checked as two processes (see below). Documentation written. Not checked with a real client: there is none on this machine. |
-| M3 Game bootstrap, world, instances, game time, movement | M3a to M3c done in code on branch `m3-game-world`, which starts from `m2-login-link`. Tests green with MariaDB 10.4.32. Documentation written for those parts. M3d is partly done: the client listener, the protocol check, the play request to the login half and the dispatch table with its ignored-packet rule are in code (see [game-network-protocol.md](game-network-protocol.md)). The trimmed datapack is in `data/` in the working tree, not committed (see [datapack-trim.md](datapack-trim.md)). The character list, its selection and its deletion are in code (part 2 below), but their SQL has not run against a database. Character creation, enter world and death are not started. The real-client check is not run. |
+| M3 Game bootstrap, world, instances, game time, movement | M3a to M3c done in code on branch `m3-game-world`, which starts from `m2-login-link`. Tests green with MariaDB 10.4.32. Documentation written for those parts. M3d is partly done: the client listener, the protocol check, the play request to the login half and the dispatch table with its ignored-packet rule are in code (see [game-network-protocol.md](game-network-protocol.md)). The trimmed datapack is in `data/`, tracked in commit `e099a85` (see [datapack-trim.md](datapack-trim.md)). The character list, its selection, its deletion and the character creation (parts 2 and 3 below) are in code, but their SQL has not run against a database. Enter world and death are not started. The real-client check is not run. |
 | M4 to M13, O1, O2 | Not started |
 
 M1 delivers: the Blowfish engine with the protocol's word order; the checksum and the XOR pass; the login cipher with its
@@ -71,7 +71,23 @@ in `L2.GameServer.Tests`, one in `L2.Network.Tests`, 15 over loopback sockets an
 tests. Without the database the solution passes 418 tests (119 in `L2.GameServer.Tests`, 40 in `L2.LoginServer.Tests`, 54 in
 `L2.Integration.Tests`, 74 in `L2.Network.Tests`, 131 in `L2.Commons.Tests`) and skips the 21 that need it. Those 21 were not run.
 
+M3d's third part delivers character creation. `CharacterCreate` (`0x0C`) runs the name checks, the appearance checks, the account's limit,
+the name, the class and the race, in the reference's order, and writes the row. The row's maximum HP, MP and CP come from the level-one gains
+of the class and the CON or MEN bonus, which needed two minimal loaders: the level-up table of each template and `statBonus.xml`. The start
+point is `Custom/Sandbox.ini`. The insert uses the reference's columns and is checked against `sql/game/characters.sql` without a database,
+but it has not run against one. The new character has no items, skills or shortcuts yet (see
+[game-network-protocol.md](game-network-protocol.md#not-in-this-part)). The solution passes 484 tests without the database (164 in
+`L2.GameServer.Tests`, 40 in `L2.LoginServer.Tests`, 75 in `L2.Integration.Tests`, 74 in `L2.Network.Tests`, 131 in `L2.Commons.Tests`) and
+skips the 22 that need it. Those 22 were not run.
+
 ## What M3d found in the reference
+
+- The reference's `Player.create` returns null when its insert fails, and `CharacterCreate` reads the result without a check, so the client
+  gets no answer. The port answers `CreationFailed`.
+- The reference splits an empty `ForbiddenNames` into one empty word, which every name contains, so an empty list refuses every name. The
+  port drops empty words. This was read from the code and not run.
+- The reference sends the client no list after `CharCreateOk`; the new character is only in its stored selection. The port does the same,
+  and the real-client check will show whether the client needs the list.
 
 - The reference answers `ProtocolVersion` with a `KeyPacket`, which carries the opcode `VersionCheck` (`0x2E`). The plan calls the reply
   `VersionCheck`; the port's class is `KeyPacket` and its opcode constant is named after the reference.

@@ -13,6 +13,7 @@ internal sealed class FakeCharacterStore(params CharacterRecord[] characters) : 
     private readonly List<CharacterRecord> _rows = [.. characters];
     private readonly List<int> _deleted = [];
     private readonly Dictionary<int, long> _deleteTimes = [];
+    private readonly List<NewCharacter> _created = [];
 
     public IReadOnlyList<int> Deleted
     {
@@ -41,6 +42,34 @@ internal sealed class FakeCharacterStore(params CharacterRecord[] characters) : 
         lock (_lock)
         {
             return _rows.Where(row => row.AccountName == accountName).ToList();
+        }
+    }
+
+    public IReadOnlyList<NewCharacter> Created
+    {
+        get
+        {
+            lock (_lock)
+            {
+                return _created.ToList();
+            }
+        }
+    }
+
+    public bool NameExists(string name)
+    {
+        lock (_lock)
+        {
+            return _rows.Any(row => string.Equals(row.Name, name, StringComparison.OrdinalIgnoreCase));
+        }
+    }
+
+    public void Create(NewCharacter character)
+    {
+        lock (_lock)
+        {
+            _created.Add(character);
+            _rows.Add(CharacterRows.FromNew(character));
         }
     }
 
@@ -73,7 +102,13 @@ internal sealed class FailingCharacterStore : ICharacterStore
     public IReadOnlyList<CharacterRecord> ListByAccount(string accountName) =>
         throw new InvalidOperationException("The database is not reachable.");
 
+    public bool NameExists(string name) =>
+        throw new InvalidOperationException("The database is not reachable.");
+
     public void SetDeleteTime(int objectId, long deleteTime) =>
+        throw new InvalidOperationException("The database is not reachable.");
+
+    public void Create(NewCharacter character) =>
         throw new InvalidOperationException("The database is not reachable.");
 
     public void Delete(int objectId) =>
@@ -126,5 +161,41 @@ internal static class CharacterRows
         Title = string.Empty,
         WeaponEnchant = 0,
         Paperdoll = paperdoll ?? new Dictionary<int, int>(),
+    };
+
+    /// <summary>The row a store holds after an insert of <paramref name="character"/>, as the selection reads it back.</summary>
+    public static CharacterRecord FromNew(NewCharacter character) => new()
+    {
+        ObjectId = character.ObjectId,
+        Name = character.Name,
+        AccountName = character.AccountName,
+        Race = character.Race,
+        ClassId = character.ClassId,
+        BaseClassId = character.ClassId,
+        Sex = character.Sex,
+        Face = character.Face,
+        HairStyle = character.HairStyle,
+        HairColor = character.HairColor,
+        Level = character.Level,
+        Exp = 0,
+        Sp = 0,
+        VitalityPoints = character.VitalityPoints,
+        MaxHp = character.MaxHp,
+        CurrentHp = character.MaxHp,
+        MaxMp = character.MaxMp,
+        CurrentMp = character.MaxMp,
+        Karma = 0,
+        PkKills = 0,
+        PvpKills = 0,
+        ClanId = 0,
+        X = character.X,
+        Y = character.Y,
+        Z = character.Z,
+        AccessLevel = 0,
+        DeleteTime = 0,
+        LastAccess = character.LastAccess,
+        Title = character.Title,
+        WeaponEnchant = 0,
+        Paperdoll = new Dictionary<int, int>(),
     };
 }

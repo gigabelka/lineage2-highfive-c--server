@@ -104,8 +104,15 @@ must be `False` in this build: `True` stops the game half at start-up, because t
 [game-network-protocol.md](game-network-protocol.md).
 
 The character list reads `CharMaxNumber` (`GameServer.ini`, reference default `7`) and `DeleteCharAfterDays` (`Player.ini`, reference default
-`1`; the shipped file says `7`). A deleted character is removed after that many days, and at once when the value is `0`. The name rule
-`CnameTemplate` of `GameServer.ini` belongs to character creation, which does not read it yet.
+`1`; the shipped file says `7`). A deleted character is removed after that many days, and at once when the value is `0`.
+
+Character creation reads `CnameTemplate` (`GameServer.ini`, a whole-name pattern, `.*` in the shipped file), `ForbiddenNames`
+(`Player.ini`), `EnableVitality` and `StartingVitalityPoints` (`Player.ini`, capped at 20000), the five `Allow...` races of
+`Custom/AllowedPlayerRaces.ini`, `EnableStartingTitle` and `StartingTitle` (`Custom/StartingTitle.ini`), and `StartX`, `StartY`,
+`StartZ` (`Custom/Sandbox.ini`), which is where every new character is placed. An invalid `CnameTemplate` falls back to `.*`, as in the
+reference, and the server logs a warning. `StartingLevel`, `StartingSP`, `StartingAdena` and `CustomStartingLocation` are not read: a new
+character is level 1 with no skill points and no adena, at the sandbox point, as the shipped values give. See
+[game-network-protocol.md](game-network-protocol.md#creation-screen-selection-and-deletion).
 
 ## Custom/
 

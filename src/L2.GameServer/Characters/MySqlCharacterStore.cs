@@ -40,6 +40,20 @@ public sealed class MySqlCharacterStore(IDbConnectionFactory connections) : ICha
     private const string DeleteItemsSql = "DELETE FROM items WHERE owner_id = @ObjectId";
     private const string DeleteCharacterSql = "DELETE FROM characters WHERE charId = @ObjectId";
 
+    // doesCharNameExist. The table's collation makes the comparison ignore case, as the reference's query does.
+    private const string NameExistsSql = "SELECT COUNT(*) FROM characters WHERE char_name = @Name";
+
+    // createDb, with the columns it writes. The counters it leaves at zero are written as zero, and power_grade takes its NULL default. A new
+    // character's HP and MP are full, so the current values are the maximum ones.
+    internal const string InsertSql = """
+        INSERT INTO characters (account_name, charId, char_name, level, maxHp, curHp, maxCp, curCp, maxMp, curMp, face, hairStyle, hairColor,
+            sex, exp, sp, karma, fame, pvpkills, pkkills, clanid, race, classid, base_class, deletetime, cancraft, title, accesslevel, online,
+            isin7sdungeon, clan_privs, wantspeace, newbie, nobless, x, y, z, vitality_points, createDate, lastAccess)
+        VALUES (@AccountName, @ObjectId, @Name, @Level, @MaxHp, @MaxHp, @MaxCp, 0, @MaxMp, @MaxMp, @Face, @HairStyle, @HairColor,
+            @Sex, 0, 0, 0, 0, 0, 0, 0, @Race, @ClassId, @ClassId, 0, 0, @Title, 0, 0,
+            0, 0, 0, 1, 0, @X, @Y, @Z, @VitalityPoints, @CreateDate, @LastAccess)
+        """;
+
     public IReadOnlyList<CharacterRecord> ListByAccount(string accountName)
     {
         using var connection = connections.Open();
@@ -53,6 +67,40 @@ public sealed class MySqlCharacterStore(IDbConnectionFactory connections) : ICha
             .GroupBy(item => item.OwnerId)
             .ToDictionary(group => group.Key, group => group.ToList());
         return rows.Select(row => ToRecord(row, worn.TryGetValue(row.ObjectId, out var items) ? items : [])).ToList();
+    }
+
+    public bool NameExists(string name)
+    {
+        using var connection = connections.Open();
+        return connection.ExecuteScalar<long>(NameExistsSql, new { Name = name }) > 0;
+    }
+
+    public void Create(NewCharacter character)
+    {
+        using var connection = connections.Open();
+        connection.Execute(InsertSql, new
+        {
+            character.AccountName,
+            character.ObjectId,
+            character.Name,
+            character.Level,
+            character.MaxHp,
+            character.MaxMp,
+            character.MaxCp,
+            character.Face,
+            character.HairStyle,
+            character.HairColor,
+            character.Sex,
+            Race = (int)character.Race,
+            character.ClassId,
+            character.Title,
+            character.X,
+            character.Y,
+            character.Z,
+            character.VitalityPoints,
+            character.CreateDate,
+            character.LastAccess,
+        });
     }
 
     public void SetDeleteTime(int objectId, long deleteTime)
