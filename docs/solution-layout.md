@@ -25,7 +25,7 @@ created with their milestones (M1, M2, M3), not as empty shells now.
 
 ## Target framework and packages
 
-- `net10.0` and C# 14 (`LangVersion latest`). The plan said .NET 8; the machine has the .NET 10 SDK only,
+- `net10.0` and C# 14 (`LangVersion latest`). The plan said .NET 10; the machine has the .NET 10 SDK only,
   and the decision to move was made with the user.
 - `global.json` pins SDK `10.0.402` with `rollForward: latestFeature`.
 - Central package management in `Directory.Packages.props`. Every version is listed there once.
