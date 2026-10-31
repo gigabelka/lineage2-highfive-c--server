@@ -3,6 +3,7 @@
 // See NOTICE in the repository root.
 using System.Xml;
 using System.Xml.Linq;
+using L2.Commons.Xml;
 
 namespace L2.GameServer.Data;
 
@@ -44,7 +45,7 @@ public sealed class PlayerLevelUps
         var byClassId = new Dictionary<int, LevelUpGain[]>();
         foreach (var path in Directory.EnumerateFiles(directory, "*.xml", SearchOption.AllDirectories).Order(StringComparer.Ordinal))
         {
-            var root = XDocument.Load(path).Root ?? throw new InvalidDataException($"{path} has no root element.");
+            var root = DatapackXml.Load(path).Root ?? throw new InvalidDataException($"{path} has no root element.");
             var classId = XmlConvert.ToInt32(root.Element("classId")?.Value ?? throw new InvalidDataException($"{path}: no classId element."));
             if (byClassId.ContainsKey(classId))
             {

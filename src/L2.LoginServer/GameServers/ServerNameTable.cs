@@ -2,6 +2,7 @@
 // See NOTICE in the repository root.
 using System.Globalization;
 using System.Xml.Linq;
+using L2.Commons.Xml;
 
 namespace L2.LoginServer.GameServers;
 
@@ -22,7 +23,7 @@ public sealed class ServerNameTable
     /// <exception cref="FileNotFoundException">The file does not exist.</exception>
     public static ServerNameTable Load(string path)
     {
-        var document = XDocument.Load(path);
+        var document = DatapackXml.Load(path);
         var names = document.Root!.Elements("server").Select(element => new KeyValuePair<int, string>(
             int.Parse((string?)element.Attribute("id") ?? throw new FormatException("A server element has no id."), NumberStyles.None, CultureInfo.InvariantCulture),
             (string?)element.Attribute("name") ?? throw new FormatException("A server element has no name.")));

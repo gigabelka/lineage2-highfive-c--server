@@ -3,6 +3,7 @@
 // See NOTICE in the repository root.
 using System.Xml;
 using System.Xml.Linq;
+using L2.Commons.Xml;
 
 namespace L2.GameServer.Data;
 
@@ -52,7 +53,7 @@ public sealed class ExperienceTable
     /// <exception cref="InvalidDataException">A row is missing, repeated or malformed.</exception>
     public static ExperienceTable Load(string path)
     {
-        var root = XDocument.Load(path).Root ?? throw new InvalidDataException($"{path} has no root element.");
+        var root = DatapackXml.Load(path).Root ?? throw new InvalidDataException($"{path} has no root element.");
         var maxLevel = XmlConvert.ToInt32(root.Attribute("maxLevel")?.Value ?? throw new InvalidDataException($"{path}: no maxLevel attribute."));
 
         var rows = root.Elements("experience")

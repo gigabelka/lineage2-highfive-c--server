@@ -3,6 +3,7 @@
 // See NOTICE in the repository root.
 using System.Xml;
 using System.Xml.Linq;
+using L2.Commons.Xml;
 
 namespace L2.GameServer.Data;
 
@@ -45,7 +46,7 @@ public sealed class BaseStatBonus
     /// <exception cref="InvalidDataException">A block is missing, a value is repeated or out of range, or a value has no row.</exception>
     public static BaseStatBonus Load(string path)
     {
-        var root = XDocument.Load(path).Root ?? throw new InvalidDataException($"{path} has no root element.");
+        var root = DatapackXml.Load(path).Root ?? throw new InvalidDataException($"{path} has no root element.");
         var bonusByStat = new double[Enum.GetValues<BaseStat>().Length][];
         foreach (var stat in Enum.GetValues<BaseStat>())
         {

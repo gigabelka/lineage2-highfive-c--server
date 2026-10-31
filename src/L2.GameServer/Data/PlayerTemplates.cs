@@ -3,6 +3,7 @@
 // See NOTICE in the repository root.
 using System.Xml;
 using System.Xml.Linq;
+using L2.Commons.Xml;
 
 namespace L2.GameServer.Data;
 
@@ -66,7 +67,7 @@ public sealed class PlayerTemplates
 
     private static PlayerTemplate ReadTemplate(string path)
     {
-        var root = XDocument.Load(path).Root ?? throw new InvalidDataException($"{path} has no root element.");
+        var root = DatapackXml.Load(path).Root ?? throw new InvalidDataException($"{path} has no root element.");
         var staticData = root.Element("staticData") ?? throw new InvalidDataException($"{path} has no staticData block.");
         var moveSpeed = staticData.Element("baseMoveSpd") ?? throw new InvalidDataException($"{path} has no baseMoveSpd block.");
         return new PlayerTemplate(

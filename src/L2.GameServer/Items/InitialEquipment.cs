@@ -3,6 +3,7 @@
 // See NOTICE in the repository root.
 using System.Xml;
 using System.Xml.Linq;
+using L2.Commons.Xml;
 
 namespace L2.GameServer.Items;
 
@@ -25,7 +26,7 @@ public sealed class InitialEquipment
     /// <exception cref="InvalidDataException">The file is malformed, or a class has two entries.</exception>
     public static InitialEquipment Load(string path)
     {
-        var root = XDocument.Load(path).Root ?? throw new InvalidDataException($"{path} has no root element.");
+        var root = DatapackXml.Load(path).Root ?? throw new InvalidDataException($"{path} has no root element.");
         var byClassId = new Dictionary<int, IReadOnlyList<InitialItem>>();
         foreach (var equipment in root.Elements("equipment"))
         {

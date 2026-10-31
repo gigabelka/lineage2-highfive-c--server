@@ -13,6 +13,8 @@ to be committed yet.
   `LevelUpCrystalData.xml`
 - `stats/players/experience.xml`, `experienceLoss.xml`, `initialShortcuts.xml`
 - `html/admin`, `html/common`, `xsd/`
+- `servername.xsd`, beside `servername.xml`. The reference keeps it in `dist/login/data`, not in `xsd/`, and the loader needs it next to the file
+  it checks (see [data-layer.md](data-layer.md)).
 - `mapregion/` without `kamael_town.xml` (27 files)
 
 ## Filtered

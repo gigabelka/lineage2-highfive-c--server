@@ -5,7 +5,7 @@
 ```
 L2.sln
 src/
-  L2.Commons/            configuration, scheduler, database access, object ids, Rnd, Blowfish and the checksums
+  L2.Commons/            configuration, scheduler, database access, object ids, Rnd, Blowfish and the checksums, and the datapack XML reader with its schema check (Xml/)
   L2.Network/            transport (listener, client, frames, packet executor) and the login and game ciphers
   L2.LoginServer/        login half: client connection, login checks, server list, play request, the login side of the link
   L2.GameServer/         game half: the world (World/, Actors/, Instances/, Movement/, Time/), the link to the login half (Link/), the client side (Clients/), the characters, their table and their creation (Characters/), the sandbox point (Sandbox/), the datapack tables the game half reads (Data/) and the bootstrap section (Bootstrap/); nullable is disabled project-wide and enabled file by file (see below)

@@ -1,8 +1,8 @@
 #nullable enable
 // Ported from L2J Mobius CT 2.6, java/org/l2jmobius/gameserver/data/xml/ItemData.java (the reading of an item element: its id, name, type and bodypart) (MIT, Copyright (c) 2013 L2jMobius).
 // See NOTICE in the repository root.
-using System.Xml;
 using System.Xml.Linq;
+using L2.Commons.Xml;
 
 namespace L2.GameServer.Items;
 
@@ -63,7 +63,7 @@ public sealed class ItemTemplates
             return NoItems;
         }
 
-        var root = XDocument.Load(path).Root ?? throw new InvalidDataException($"{path} has no root element.");
+        var root = DatapackXml.Load(path).Root ?? throw new InvalidDataException($"{path} has no root element.");
         var items = new Dictionary<int, ItemTemplate>();
         foreach (var element in root.Elements("item"))
         {
@@ -79,7 +79,7 @@ public sealed class ItemTemplates
 
     private static ItemTemplate ReadItem(XElement element, string path)
     {
-        var id = XmlConvert.ToInt32(RequiredAttribute(element, "id", path));
+        var id = element.IntAttribute("id");
         var kind = RequiredAttribute(element, "type", path) switch
         {
             "Weapon" => ItemKind.Weapon,
@@ -91,7 +91,7 @@ public sealed class ItemTemplates
         var bodyPartName = element.Elements("set").FirstOrDefault(set => (string?)set.Attribute("name") == "bodypart")?.Attribute("val")?.Value ?? "none";
         var bodyPart = BodyParts.FromName(bodyPartName)
             ?? throw new InvalidDataException($"{path}: item {id} has the body part '{bodyPartName}', which is not one the port knows.");
-        return new ItemTemplate(id, element.Attribute("name")?.Value ?? string.Empty, kind, bodyPart);
+        return new ItemTemplate(id, element.StringAttribute("name", string.Empty), kind, bodyPart);
     }
 
     private static string RequiredAttribute(XElement element, string name, string path) =>
