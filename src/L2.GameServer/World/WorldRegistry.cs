@@ -4,6 +4,8 @@
 using System.Collections.Concurrent;
 using L2.GameServer.Actors;
 using L2.GameServer.Instances;
+using L2.GameServer.Movement;
+using L2.GameServer.Time;
 
 namespace L2.GameServer.World;
 
@@ -27,14 +29,22 @@ public sealed class WorldRegistry
     private readonly ConcurrentDictionary<int, Player> _players = new();
     private readonly ConcurrentDictionary<int, InstanceWorld> _instances = new();
 
-    public WorldRegistry(WorldRegionGrid grid)
+    public WorldRegistry(WorldRegionGrid grid, GameTimeTaskManager clock, MovementTaskManager movement)
     {
         Grid = grid;
+        Clock = clock;
+        Movement = movement;
         _instances[MultiverseInstanceId] = new InstanceWorld(MultiverseInstanceId, pvp: false, exitLocation: null);
         _instances[UniverseInstanceId] = new InstanceWorld(UniverseInstanceId, pvp: false, exitLocation: null);
     }
 
     public WorldRegionGrid Grid { get; }
+
+    /// <summary>The in-game clock. Movement reads its tick.</summary>
+    public GameTimeTaskManager Clock { get; }
+
+    /// <summary>The movement task. Creatures that move register with it.</summary>
+    public MovementTaskManager Movement { get; }
 
     public IEnumerable<Player> Players => _players.Values;
 

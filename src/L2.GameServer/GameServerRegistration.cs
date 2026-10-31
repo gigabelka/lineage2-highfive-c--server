@@ -2,6 +2,8 @@
 using L2.GameServer.Bootstrap;
 using L2.GameServer.Instances;
 using L2.GameServer.Link;
+using L2.GameServer.Movement;
+using L2.GameServer.Time;
 using L2.GameServer.World;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
@@ -19,6 +21,8 @@ public static class GameServerRegistration
     {
         services.AddSingleton(config);
         services.AddSingleton<WorldRegionGrid>();
+        services.AddSingleton<GameTimeTaskManager>();
+        services.AddSingleton<MovementTaskManager>();
         services.AddSingleton<WorldRegistry>();
         services.AddSingleton<IInstanceManager, InstanceManager>();
         services.AddHostedService<GameWorldBootstrap>();

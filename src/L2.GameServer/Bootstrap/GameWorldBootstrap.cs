@@ -1,4 +1,6 @@
 #nullable enable
+using L2.GameServer.Movement;
+using L2.GameServer.Time;
 using L2.GameServer.World;
 using Microsoft.Extensions.Hosting;
 using Microsoft.Extensions.Logging;
@@ -6,13 +8,21 @@ using Microsoft.Extensions.Logging;
 namespace L2.GameServer.Bootstrap;
 
 /// <summary>
-/// The World section of the game half's start-up, after the database and the object ids and before the link to the login half.
-/// The region grid fills on first use, so this section reports what the world is and checks that it can be built.
+/// The World section of the game half's start-up, after the database and the object ids and before the link to the login half. The
+/// clock starts first, because the loaders and the movement read its tick. The region grid fills on first use, so this section reports
+/// what the world is and starts its periodic tasks.
 /// </summary>
-internal sealed class GameWorldBootstrap(WorldRegistry registry, WorldConfig config, ILogger<GameWorldBootstrap> logger) : IHostedService
+internal sealed class GameWorldBootstrap(
+    WorldRegistry registry,
+    WorldConfig config,
+    GameTimeTaskManager clock,
+    MovementTaskManager movement,
+    ILogger<GameWorldBootstrap> logger) : IHostedService
 {
     public Task StartAsync(CancellationToken cancellationToken)
     {
+        clock.Start();
+        movement.Start();
         logger.LogInformation(
             "World: region grid {X} x {Y} x {Z}, 2048 x 2048 x 2000 units per region; grids always on: {AlwaysOn}; neighbours turn on after {TurnOn} and off after {TurnOff}.",
             WorldGeometry.RegionsX,
@@ -26,8 +36,19 @@ internal sealed class GameWorldBootstrap(WorldRegistry registry, WorldConfig con
             WorldRegistry.MultiverseInstanceId,
             WorldRegistry.UniverseInstanceId,
             registry.Players.Count());
+        logger.LogInformation(
+            "Game time: in-game {Hour:D2}:{Minute:D2}, {Night}; a tick every {Millis} ms.",
+            clock.GameHour,
+            clock.GameMinute,
+            clock.IsNight ? "night" : "day",
+            GameTimeTaskManager.MillisInTick);
         return Task.CompletedTask;
     }
 
-    public Task StopAsync(CancellationToken cancellationToken) => Task.CompletedTask;
+    public Task StopAsync(CancellationToken cancellationToken)
+    {
+        movement.Stop();
+        clock.Stop();
+        return Task.CompletedTask;
+    }
 }
