@@ -1,0 +1,61 @@
+name: CI
+
+on:
+  push:
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  build-and-test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-dotnet@v4
+        with:
+          global-json-file: global.json
+      - name: Build (warnings are errors)
+        run: dotnet build L2.sln -c Release -warnaserror
+      - name: Unit tests and tests that need no database
+        run: dotnet test L2.sln -c Release --no-build
+
+  mysql:
+    runs-on: ubuntu-latest
+    services:
+      mysql:
+        image: mysql:8.4
+        env:
+          MYSQL_ALLOW_EMPTY_PASSWORD: "yes"
+        ports:
+          - 3306:3306
+        options: >-
+          --health-cmd="mysqladmin ping -h 127.0.0.1 -uroot"
+          --health-interval=5s
+          --health-timeout=5s
+          --health-retries=30
+    env:
+      L2_TEST_MYSQL: "Server=127.0.0.1;Port=3306;User ID=root;Password="
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-dotnet@v4
+        with:
+          global-json-file: global.json
+      - name: Build
+        run: dotnet build L2.sln -c Release -warnaserror
+      - name: Install the shipped schema into a throwaway database
+        run: dotnet run --project src/L2.Tools.DbInstaller -c Release --no-build -- install --database l2ci_schema --mode fresh
+      - name: The installed schema has no Kamael characters
+        run: dotnet run --project src/L2.Tools.DbInstaller -c Release --no-build -- check-kamael --database l2ci_schema
+      - name: Database tests
+        run: dotnet test L2.sln -c Release --no-build
+
+  trainer:
+    # Enabled in M10, when the Python trainer runs against the server. Needs the reference
+    # repository's rl/python checkout, which means a token secret; decided with M10.
+    if: ${{ false }}
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"

@@ -1,4 +1,4 @@
-# Plan — C#/.NET 8 Lineage II High Five server (sandbox port of L2J Mobius CT 2.6)
+# Plan — C#/.NET 10 Lineage II High Five server (sandbox port of L2J Mobius CT 2.6)
 
 ## Context
 
@@ -11,7 +11,7 @@ Two things make this port tractable rather than a rewrite from scratch:
 1. **The reference repo already contains a reimplementation spec.** `ref:docs/` holds 44 documents / 18,415 lines written specifically so "an experienced developer — or another model — can reimplement it in a different programming language": byte-level protocol and crypto, full opcode tables (`appendix-b/c`, 7,787 lines), combat formulas with constants (`appendix-d`), the complete database schema (`appendix-e`), the exact 17-section boot order (`09`), and an ordered porting checklist (`ref:docs/35-reimplementation-checklist.md`). The port follows that spec; the Java sources are the tie-breaker when the spec is silent.
 2. **The datapack XML is the real asset** (20,892 items, 8,136 skills, 11,179 NPC templates, 180 hennas, 49 pets, 3,002 zones). Keeping its dialect byte-compatible means content ports unchanged and only the loaders are rewritten.
 
-The goal is a **single .NET 8 program** that starts login + game together, serves a real Lineage II client and the existing Python trainer, and implements combat, equipment, enchanting, hennas, pets, shots and the training bridge inside **a small sandbox at Giran central square (82512, 148649, -3495)** — no open world, no quests, no service NPCs, no Kamael. English documentation is written in `docs/` alongside each milestone.
+The goal is a **single .NET 10 program** that starts login + game together, serves a real Lineage II client and the existing Python trainer, and implements combat, equipment, enchanting, hennas, pets, shots and the training bridge inside **a small sandbox at Giran central square (82512, 148649, -3495)** — no open world, no quests, no service NPCs, no Kamael. English documentation is written in `docs/` alongside each milestone.
 
 **Priority rule.** The decisive deliverable is the Python trainer running unchanged against the C# server. Everything the gRPC contract touches is mandatory and comes early; everything it does not touch (PvP/karma/duel, Olympiad, the long tail of admin commands) is optional and comes after the bridge passes parity. The contract touches more than the bridge project itself: `EquipItem`, `ItemGrant`, the `items`/`weapon_item_id` fields of `SelfState` and the `servitor_*` fields are contract surface, so the *minimal* item and servitor layers (M9a, M10a) are mandatory and precede the smoke test, while enchanting, hennas, warehouse, feeding and mounts (M9b, M10b) are client-demo features that may slip. See *Work breakdown* and *Optional, after parity*.
 
@@ -35,7 +35,7 @@ The goal is a **single .NET 8 program** that starts login + game together, serve
 
 ## Target stack and layout
 
-.NET 8, C# 12, `nullable enable`, central package management (`Directory.Packages.props`). MySqlConnector + Dapper, Grpc.AspNetCore + Grpc.Tools, xUnit + FluentAssertions, Serilog behind `Microsoft.Extensions.Logging`. No ORM, no reflection-scanned plugin loading.
+.NET 10, C# 14, `nullable enable`, central package management (`Directory.Packages.props`). MySqlConnector + Dapper, Grpc.AspNetCore + Grpc.Tools, xUnit + FluentAssertions, Serilog behind `Microsoft.Extensions.Logging`. No ORM, no reflection-scanned plugin loading.
 
 **Analyzer posture.** `TreatWarningsAsErrors` is on from M0 with an explicit, documented suppression list in `Directory.Build.props`. Nullability is enabled by the `<Nullable>` property per project (Commons and Network from M0) and, inside GameServer, by `#nullable enable` directives **per file** as each area is ported — there is no per-namespace switch in C#. Porting null-heavy Java under repo-wide strict nullability produces annotation churn that hides real bugs; the suppression list is reviewed at each milestone and shrinks over time.
 
@@ -64,11 +64,11 @@ docs/                   English documentation
 
 ## Licensing
 
-The reference sources are MIT (`Copyright (c) 2013 L2jMobius`, header in every `ref:java/**/*.java`), so a C# port is permitted. MIT requires the copyright notice to travel with substantial portions, and this is a line-by-line port: at M0 add a root `NOTICE` reproducing the L2jMobius MIT notice, state the derivation in `README.md` and `LICENSE`, and keep an attribution header in ported files whose structure follows a specific Java class. Note separately that MIT covers the L2jMobius code only — the datapack content and the client protocol derive from NCSoft's game data, which is why this repository stays private and ships no client files.
+The reference sources are MIT (`Copyright (c) 2013 L2jMobius`; the notice is in 1014 of the 1994 `ref:java/**/*.java` files), so a C# port is permitted. MIT requires the copyright notice to travel with substantial portions, and this is a line-by-line port: at M0 add a root `NOTICE` reproducing the L2jMobius MIT notice, state the derivation in `README.md` and `LICENSE`, and keep an attribution header in ported files whose structure follows a specific Java class. Note separately that MIT covers the L2jMobius code only — the datapack content and the client protocol derive from NCSoft's game data, which is why this repository stays private and ships no client files.
 
 ## Configuration merge
 
-Java ships `ref:dist/login/config/` (5 `.ini`) and `ref:dist/game/config/` (26 `.ini` + 46 under `Custom/` + 9 XML + 2 txt). All five login files collide by name with game files. Merge into one `config/` tree:
+Java ships `ref:dist/login/config/` (5 `.ini`) and `ref:dist/game/config/` (23 `.ini` + 45 under `Custom/` + 9 XML + 2 txt). All five login files collide by name with game files. Merge into one `config/` tree:
 
 - `Interface.ini` — byte-identical in both; one copy.
 - `Database.ini` — one copy. Pool size is **not** inherited from either file: in a single process the two halves share one `MySqlDataSource`, so "keep the larger pool" is meaningless — `MaxPoolSize` is set explicitly and documented (start at 100 for `both`, per-role overrides allowed).
@@ -111,7 +111,9 @@ Order of operations, documented in `docs/database.md`: dump `l2jmobiush5` → re
 
 **Note a doc/config discrepancy and follow the config.** `ref:docs/35-reimplementation-checklist.md` states that login and game are separate schemas installed separately, but both shipped `Database.ini` files point at one database. The deployed reality wins: one schema, one connection string. The installer still applies the two SQL subdirectories in order.
 
-**Kamael characters.** Removing class ids 123–136 breaks any character holding them, so the installer reports `SELECT COUNT(*) FROM characters WHERE classid BETWEEN 123 AND 136` (and the same for `base_class`) and refuses to start the game server until those rows are deleted or reassigned by an operator-run script shipped in `sql/`. That check and that script touch the C# schema only; the oracle's data is never modified.
+**Schema drift (found in M0).** The reference database predates `ref:dist/db_installer/sql`: 7 of the 10 indexes that the shipped SQL declares are absent from `l2jmobiush5`. The C# copy follows the reference, so `existing` mode reports the missing indexes and never creates them; a fresh install creates all 10. Recorded in `docs/database.md`.
+
+**Kamael characters.** Removing class ids 123–136 breaks any character holding them, so the installer reports `SELECT COUNT(*) FROM characters WHERE classid BETWEEN 123 AND 136` (and the same for `base_class`, and `character_subclasses.class_id`) and refuses to start the game server until those rows are deleted or reassigned by an operator-run script shipped in `sql/`. That check and that script touch the C# schema only; the oracle's data is never modified.
 
 Port only the tables the scope touches: `accounts`, `account_data`, `accounts_ipauth`, `gameservers`, `characters` + the `character_*` satellites in scope (skills, skills_save, shortcuts, hennas, subclasses, variables, item_reuse_save, pet_skills_save, summons, summon_skills_save), `items`, `item_attributes`, `item_elementals`, `item_variables`, `pets`, `punishments`, `global_variables`, `announcements`. `olympiad_*`, `heroes`, `heroes_diary` come in with the optional Olympiad milestone. Leave the siege/clan-hall/seven-signs/fishing/auction tables in the schema, unused.
 

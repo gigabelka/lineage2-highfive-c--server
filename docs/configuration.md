@@ -1,0 +1,120 @@
+# Configuration
+
+The C# server reads one merged configuration tree, `config/`. It replaces the two trees of the
+reference server (`dist/login/config` and `dist/game/config`), which share file names and disagree on
+several keys.
+
+## Layout
+
+| File | Contents | Origin |
+|---|---|---|
+| `Shared.ini` | Link port, datapack root, logging | new, `LoginPort` and `DatapackRoot` from `Server.ini` |
+| `LoginServer.ini` | Login-only settings | `Server.ini` of the login tree |
+| `GameServer.ini` | Game-only settings | `Server.ini` of the game tree |
+| `Database.ini` | Connection and pool | rewritten, see below |
+| `Threads.ini` | Scheduler sizes, per role | merged, `[Login]` and `[Game]` |
+| `Network.ini` | Packet and buffer settings, per role where they differ | merged, `[Login]` and `[Game]` |
+| `Interface.ini` | GUI settings. Not used: the port has no GUI. | copied from the game tree (identical in both), with one comment line added |
+| `General.ini`, `Player.ini`, `Rates.ini`, `NPC.ini`, `FloodProtector.ini`, `IdManager.ini`, `GeoEngine.ini`, `Development.ini`, `Feature.ini` | game settings | copied unchanged |
+| `AccessLevels.xml`, `AdminCommands.xml`, `ClassMaster.xml`, `Scripts.xml`, `default-ipconfig.xml`, `hexid.txt`, `chatfilter.txt` | game data | copied unchanged |
+| `Custom/*.ini` | optional features | the ones with a consumer in the reference, see below |
+
+## Section rules
+
+Keys above the first `[Section]` are global. A key inside the active section overrides the global value.
+The active section is chosen by the role:
+
+- `--role login` reads `[Login]`;
+- `--role game` and `--role both` read `[Game]`. A process that hosts both halves shares one scheduler
+  and one database pool, so it uses the game values for them.
+
+A key missing from the active section falls back to the global value, and then to the default in code.
+
+## Parser differences from `java.util.Properties`
+
+The reference server reads its files with `Properties`. The port's `IniConfigReader` matches it for every
+file in the tree, with these exceptions:
+
+- Keys and values are trimmed on both sides. `Properties` keeps trailing spaces in values.
+- No `\uXXXX` escapes and no backslash escapes. `C:\xampp\...` stays as written.
+- Only `=` separates a key from its value. `Properties` also accepts `:` and whitespace.
+- A trailing backslash continues a line, as in `Properties`. Comment lines are never continued.
+- Sections are a port addition.
+- A boolean value that does not parse yields the default, not `false`.
+- A missing key is logged at Debug. An invalid value is logged at Warning and yields the default.
+- Duplicate keys: the last one wins, as in `Properties`.
+
+Every shipped `.ini` file parses without a warning; a test checks this.
+
+## Database.ini
+
+| Reference key | Port key | Notes |
+|---|---|---|
+| `URL` (JDBC) | `Host`, `Port`, `Database` | Separate keys. Session settings are fixed in code (`utf8mb4`, timeouts, no SSL). |
+| `Login`, `Password` | `Login`, `Password` | Same meaning. |
+| `MaximumDatabaseConnections` | `MaxPoolSize` | Clamped to 4..1000. Minimum idle is `max(MaxPoolSize / 10, 2)`. The login role uses 5. |
+| `TestDatabaseConnections` | `TestDatabaseConnections` | `True` opens the whole pool at start-up. |
+| `Driver` | none | The driver is fixed (MySqlConnector). |
+| `BackupDatabase`, `BackupPath`, `BackupDays`, `MySqlBinLocation` | none | Backups are an operator task, not a server feature. |
+
+The default `Database` is `l2jmobiush5_cs`, the C# copy. See [database.md](database.md).
+
+## Threads.ini
+
+The scheduler sizes: `ScheduledThreadPoolSize` and `InstantThreadPoolSize`. A value of `-1`, or any value
+of zero or below, means automatic: four scheduled workers and two instant workers per processor. A
+high-priority pool of `max(2, scheduled / 4)` is added only when both pools have more than two workers, so
+the login role (2 and 2) has none. The reference server only treats `-1` as automatic.
+
+`ThreadsForLoading` is kept in `[Game]` because the reference file has it there. The port does not read it.
+
+## Network.ini
+
+Three keys differ between the halves: `DropPackets` (login `False`, game `True`), `DropPacketThreshold`
+(250 and 2500) and `ThreadPoolSize` (4 and 0). They are in `[Login]` and `[Game]`. The other 29 keys are
+identical in both reference files and stay global. The port reads these keys in milestone M1.
+
+## Server.ini split
+
+| Key | Went to | Reason |
+|---|---|---|
+| `LoginPort` (both files, 9014) | `Shared.ini` | Both halves use it: the login half listens on it, the game half dials it. |
+| `DatapackRoot` (both files, `.`) | `Shared.ini` | Both halves read the same datapack. |
+| `LoginHostname`, `LoginserverHostname`, `LoginserverPort`, login security and restart keys | `LoginServer.ini` | Login only. |
+| `LoginHost`, `GameserverHostname`, `GameserverPort`, `PacketEncryption`, `RequestServerID`, HWID, name templates, restart keys | `GameServer.ini` | Game only. |
+
+The two hostname keys keep their original names (`LoginHostname` in login, `LoginHost` in game). They are
+different keys with different meanings, not one key with two spellings.
+
+## Custom/
+
+Only the `Custom/` files with a consumer in the reference tree are kept:
+`AllowedPlayerRaces.ini`, `AutoPotions.ini`, `CancelReturn.ini`, `ClassBalance.ini`, `FreeMounts.ini`,
+`NpcStatMultipliers.ini`, `RlBridge.ini` (verbatim, the Python trainer reads the same keys),
+`ServerTime.ini`, `StartingLocation.ini`, `StartingTitle.ini`, `WarehouseSorting.ini`.
+
+`WarehouseSorting.ini` is consumed in the reference by `FortManager`, a fortress class that is out of
+scope. It is kept for the warehouse milestone (M9b) and may be dropped then.
+
+`Sandbox.ini` is new. It holds the start and respawn point (82512, 148649, -3495), the sandbox radius (a
+placeholder until M7; it is never enforced on the bridge paths), the on-demand mob roster used by admin
+commands, and `PvpEnabled`, which is reserved for milestone O1.
+
+The other `Custom/` files are dropped with their features: siege, clan hall, Olympiad (kept in O2), PvP
+rewards (O1), fake players, offline trade, premium, and so on.
+
+## Kamael
+
+Kamael is not ported. `AllowKamael` is removed from `AllowedPlayerRaces.ini`. The race value stays in the
+data so that item and skill files still parse, but no character can be created with it.
+
+## Added keys
+
+| Key | File | Default | Meaning |
+|---|---|---|---|
+| `LogLevel` | `Shared.ini` | `Information` | `Trace`, `Debug`, `Information`, `Warning`, `Error` or `Critical`. |
+| `LogDirectory` | `Shared.ini` | `log` | Daily log files, kept for 14 days. |
+| `SpawnRoster` and the others | `Custom/Sandbox.ini` | see the file | See above. |
+
+A seed for the server's random generator is not in the tree yet. The reference has none, and the parity
+comparisons of milestone M11 need one. The key will be added with that milestone.

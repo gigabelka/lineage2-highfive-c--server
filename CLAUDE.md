@@ -4,12 +4,31 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 ## Project state
 
-This is an early scaffold. The repo contains only `.gitignore`, `.gitattributes` and `LICENSE` (MIT). There is no source code, solution or project file, build setup, or test suite yet, so there are no build, lint or test commands to document. Update this file once the first project is added.
+A C# (.NET 10) port of the L2J Mobius CT 2.6 High Five server, built to run the reference Python trainer unchanged. `PLAN.md` is the plan; `docs/overview.md` is the status. Milestone M0 (foundation) is implemented on branch `m0-foundation`. M1 onward is not started.
 
-The folder name suggests a Lineage 2 High Five server written in C#, but nothing in the repo confirms the language or framework.
+The reference tree is `c:\MyProjecs\l2J-Mobius-CT-2.6-HighFive\`. Paths written `ref:...` in `PLAN.md` point there.
+
+## Commands
+
+```
+dotnet build L2.sln -warnaserror
+dotnet test L2.sln                                   # 12 database tests skip without L2_TEST_MYSQL
+L2_TEST_MYSQL="Server=127.0.0.1;Port=3306;User ID=root;Password=" dotnet test L2.sln
+dotnet run --project src/L2.Host -- --role both --run-seconds 10
+dotnet run --project src/L2.Tools.DbInstaller -- install --database l2jmobiush5_cs --mode existing
+dotnet run --project src/L2.Tools.DbInstaller -- check-kamael --database l2jmobiush5_cs
+```
+
+Local MySQL is XAMPP MariaDB 10.4 (`C:\xampp\mysql\bin\mysqld.exe`, root without password, port 3306).
 
 ## Things to know
 
-- `.gitignore` is the GitHub **C** template (object files, kernel-module artifacts). It has no .NET entries such as `bin/`, `obj/`, `.vs/` or `*.user`. If this becomes a C# project, replace it with the GitHub `VisualStudio` template before the first build, or build output will show up as untracked.
-- `.gitattributes` sets `* text=auto`, so files are stored with LF line endings in the repo.
+- **Never write to the reference database `l2jmobiush5`.** The C# server uses its copy `l2jmobiush5_cs`; the installer refuses the reference name. Read the reference only with dumps or read-only queries. See `docs/database.md`.
+- The reference database lacks 7 indexes that `sql/game` declares. `existing` mode reports them and does not create them.
+- Configuration is one merged tree, `config/`. `Threads.ini` and `Network.ini` have `[Login]` and `[Game]` sections for the values that differ between the halves; `docs/configuration.md` maps every key.
+- The port is derived from L2J Mobius (MIT). When a file follows a specific Java class, keep its "Ported from" header and the entry in `NOTICE` current.
+- Warnings are errors. Suppressions are listed with reasons in `Directory.Build.props` and `docs/solution-layout.md`.
+- Scripts that change data, such as `sql/maintenance/kamael-remove-characters.sql`, are run only on the C# copy and only with the user's confirmation.
+- `.gitattributes` sets `* text=auto`: the repo stores LF, the working tree may hold CRLF. Git's CRLF warnings on this machine are expected.
 - The GitHub remote is `lineage2-highfive-c--server` and the local folder is `lineage2-highfive-c#-server`. Quote the path in shell commands because of the `#`.
+- Commits are local until the user asks for a push.
