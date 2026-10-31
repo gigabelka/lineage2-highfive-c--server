@@ -1,0 +1,201 @@
+#nullable enable
+// Ported from L2J Mobius CT 2.6, java/org/l2jmobius/gameserver/network/serverpackets/CharSelectionInfo.java (loadCharacterSelectInfo and restoreChar) and network/GameClient.java (deleteCharByObjId and markToDeleteChar) (MIT, Copyright (c) 2013 L2jMobius).
+// See NOTICE in the repository root.
+using Dapper;
+using L2.Commons.Database;
+using L2.GameServer.Data;
+
+namespace L2.GameServer.Characters;
+
+/// <summary>
+/// The <c>characters</c> and <c>items</c> tables, with the statements the reference runs for the selection and the deletion. The other
+/// <c>character_*</c> rows of a character are removed with it by the milestones that fill those tables.
+/// </summary>
+public sealed class MySqlCharacterStore(IDbConnectionFactory connections) : ICharacterStore
+{
+    // loadCharacterSelectInfo, with the columns restoreChar reads. The reference's getInt returns 0 for NULL, so nullable columns are read as nullable
+    // and defaulted in ToRecord.
+    private const string ListSql = """
+        SELECT charId AS ObjectId, char_name AS Name, account_name AS AccountName, race AS RaceId, classid AS ClassId,
+               base_class AS BaseClassId, sex AS Sex, face AS Face, hairStyle AS HairStyle, hairColor AS HairColor, level AS Level,
+               exp AS Exp, sp AS Sp, vitality_points AS VitalityPoints, maxHp AS MaxHp, curHp AS CurrentHp, maxMp AS MaxMp,
+               curMp AS CurrentMp, karma AS Karma, pkkills AS PkKills, pvpkills AS PvpKills, clanid AS ClanId, x AS X, y AS Y, z AS Z,
+               accesslevel AS AccessLevel, deletetime AS DeleteTime, lastAccess AS LastAccess, title AS Title
+        FROM characters
+        WHERE account_name = @AccountName
+        ORDER BY createDate
+        """;
+
+    // The worn items of several characters at once: the paperdoll rows of the item table, with the slot in loc_data.
+    private const string PaperdollSql = """
+        SELECT owner_id AS OwnerId, loc_data AS Slot, item_id AS ItemId, enchant_level AS EnchantLevel
+        FROM items
+        WHERE loc = 'PAPERDOLL' AND owner_id IN @OwnerIds
+        """;
+
+    // markToDeleteChar, with the delay of DeleteCharAfterDays.
+    private const string SetDeleteTimeSql = "UPDATE characters SET deletetime = @DeleteTime WHERE charId = @ObjectId";
+
+    // deleteCharByObjId: the items the character owns, then the character.
+    private const string DeleteItemsSql = "DELETE FROM items WHERE owner_id = @ObjectId";
+    private const string DeleteCharacterSql = "DELETE FROM characters WHERE charId = @ObjectId";
+
+    public IReadOnlyList<CharacterRecord> ListByAccount(string accountName)
+    {
+        using var connection = connections.Open();
+        var rows = connection.Query<CharacterRow>(ListSql, new { AccountName = accountName }).ToList();
+        if (rows.Count == 0)
+        {
+            return [];
+        }
+
+        var worn = connection.Query<PaperdollRow>(PaperdollSql, new { OwnerIds = rows.Select(row => row.ObjectId).ToList() })
+            .GroupBy(item => item.OwnerId)
+            .ToDictionary(group => group.Key, group => group.ToList());
+        return rows.Select(row => ToRecord(row, worn.TryGetValue(row.ObjectId, out var items) ? items : [])).ToList();
+    }
+
+    public void SetDeleteTime(int objectId, long deleteTime)
+    {
+        using var connection = connections.Open();
+        connection.Execute(SetDeleteTimeSql, new { ObjectId = objectId, DeleteTime = deleteTime });
+    }
+
+    public void Delete(int objectId)
+    {
+        using var connection = connections.Open();
+        using var transaction = connection.BeginTransaction();
+        connection.Execute(DeleteItemsSql, new { ObjectId = objectId }, transaction);
+        connection.Execute(DeleteCharacterSql, new { ObjectId = objectId }, transaction);
+        transaction.Commit();
+    }
+
+    private static CharacterRecord ToRecord(CharacterRow row, IReadOnlyList<PaperdollRow> worn)
+    {
+        var raceId = row.RaceId ?? 0;
+        if (!Enum.IsDefined((Race)raceId))
+        {
+            throw new InvalidDataException($"Character {row.ObjectId} has race {raceId}, which is not a race of this port.");
+        }
+
+        var paperdoll = new Dictionary<int, int>();
+        var weaponEnchant = 0;
+        foreach (var item in worn.Where(item => item.Slot is not null && item.ItemId is not null))
+        {
+            paperdoll[item.Slot!.Value] = item.ItemId!.Value;
+            if (item.Slot == Paperdoll.RightHand)
+            {
+                weaponEnchant = item.EnchantLevel ?? 0;
+            }
+        }
+
+        return new CharacterRecord
+        {
+            ObjectId = row.ObjectId,
+            Name = row.Name ?? string.Empty,
+            AccountName = row.AccountName ?? string.Empty,
+            Race = (Race)raceId,
+            ClassId = row.ClassId ?? 0,
+            BaseClassId = row.BaseClassId ?? 0,
+            Sex = row.Sex ?? 0,
+            Face = row.Face ?? 0,
+            HairStyle = row.HairStyle ?? 0,
+            HairColor = row.HairColor ?? 0,
+            Level = row.Level ?? 0,
+            Exp = row.Exp ?? 0,
+            Sp = row.Sp,
+            VitalityPoints = row.VitalityPoints,
+            MaxHp = row.MaxHp ?? 0,
+            CurrentHp = row.CurrentHp ?? 0,
+            MaxMp = row.MaxMp ?? 0,
+            CurrentMp = row.CurrentMp ?? 0,
+            Karma = row.Karma ?? 0,
+            PkKills = row.PkKills ?? 0,
+            PvpKills = row.PvpKills ?? 0,
+            ClanId = row.ClanId ?? 0,
+            X = row.X ?? 0,
+            Y = row.Y ?? 0,
+            Z = row.Z ?? 0,
+            AccessLevel = row.AccessLevel ?? 0,
+            DeleteTime = row.DeleteTime,
+            LastAccess = row.LastAccess,
+            Title = row.Title ?? string.Empty,
+            WeaponEnchant = weaponEnchant,
+            Paperdoll = paperdoll,
+        };
+    }
+
+    /// <summary>One row of the selection query. Dapper fills the properties by the aliases in <see cref="ListSql"/>.</summary>
+    private sealed class CharacterRow
+    {
+        public int ObjectId { get; set; }
+
+        public string? Name { get; set; }
+
+        public string? AccountName { get; set; }
+
+        public int? RaceId { get; set; }
+
+        public int? ClassId { get; set; }
+
+        public int? BaseClassId { get; set; }
+
+        public int? Sex { get; set; }
+
+        public int? Face { get; set; }
+
+        public int? HairStyle { get; set; }
+
+        public int? HairColor { get; set; }
+
+        public int? Level { get; set; }
+
+        public long? Exp { get; set; }
+
+        public long Sp { get; set; }
+
+        public int VitalityPoints { get; set; }
+
+        public int? MaxHp { get; set; }
+
+        public int? CurrentHp { get; set; }
+
+        public int? MaxMp { get; set; }
+
+        public int? CurrentMp { get; set; }
+
+        public int? Karma { get; set; }
+
+        public int? PkKills { get; set; }
+
+        public int? PvpKills { get; set; }
+
+        public int? ClanId { get; set; }
+
+        public int? X { get; set; }
+
+        public int? Y { get; set; }
+
+        public int? Z { get; set; }
+
+        public int? AccessLevel { get; set; }
+
+        public long DeleteTime { get; set; }
+
+        public long LastAccess { get; set; }
+
+        public string? Title { get; set; }
+    }
+
+    /// <summary>One worn item. The slot and the item id are nullable in the table, so both are checked before use.</summary>
+    private sealed class PaperdollRow
+    {
+        public int OwnerId { get; set; }
+
+        public int? Slot { get; set; }
+
+        public int? ItemId { get; set; }
+
+        public int? EnchantLevel { get; set; }
+    }
+}

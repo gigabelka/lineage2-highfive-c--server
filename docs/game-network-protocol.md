@@ -1,9 +1,9 @@
 # Game network protocol
 
-The client side of the game half, first part: the connection on port 7777, the protocol check, the play request to the login half,
-and the dispatch table with its rule for packets the server does not handle. The reference is `ref:java/org/l2jmobius/gameserver/network/`;
-each class names its Java file in its header. The character list, enter world and the rest of the client packets come later
-(see [Not in this part](#not-in-this-part)).
+The client side of the game half: the connection on port 7777, the protocol check, the play request to the login half, the character list
+with its selection and deletion, and the dispatch table with its rule for packets the server does not handle. The reference is
+`ref:java/org/l2jmobius/gameserver/network/`; each class names its Java file in its header. Character creation, enter world and the rest
+of the client packets come later (see [Not in this part](#not-in-this-part)).
 
 ## The connection
 
@@ -54,12 +54,57 @@ the first play key, and the two login keys. The port reads them in that order.
 3. The link sends `PlayerAuthRequest` with the account and the four keys in the order `PlayOk1`, `PlayOk2`, `LoginOk1`, `LoginOk2`. While the
    link is down the request cannot be sent, and the client is disconnected.
 4. The login half answers with `PlayerAuthResponse`:
-   - **accepted:** the account is marked as in game, the link sends `PlayerInGame` for it, and the client moves to Authenticated.
+   - **accepted:** the account is marked as in game, the link sends `PlayerInGame` for it, the client moves to Authenticated, and it is sent
+     its character list (see [The character list](#the-character-list)).
    - **refused:** the client receives `LoginFail` with reason 1, the connection closes, and the link sends `PlayerLogout`.
 5. When a client's connection closes, in any state, the account it held is released and the link sends `PlayerLogout`. The client is found by
    its connection, not by its account name, so a connection that drops before the name is set is still released.
 
 An answer for an account that is not waiting is ignored.
+
+## The character list
+
+After an accepted play request the port reads the account's characters on a worker thread and sends `CharSelectionInfo` (opcode `0x09`).
+The read blocks on the database, so it does not run under the lock of the account table. The list holds, for each character and in creation
+order:
+
+- the name, the object id, the account name and the play session id (the first play key);
+- the clan, the sex, the race, the base class, the position, the current and maximum HP and MP;
+- the SP, the experience as an `i64`, and the share of the way to the next level, computed in single precision as the reference does;
+- the level, the karma, the PK and PvP kills, and the paperdoll: 26 item ids in the reference's read order (`Paperdoll.ReadOrder`);
+- the hair style, the hair colour and the face, the deletion timer, the active class, the weapon's enchant level and the vitality.
+
+The deletion timer is the seconds left until the character is removed, 0 when no deletion is pending, and -1 for a banned character (an access
+level below 0). The active character is the one that logged in last; the first one wins a tie, and no character is active when none logged in.
+
+A character whose deletion time has passed is removed while the list is read, as the reference does. A failed read disconnects the client
+instead of showing it an empty list (see [Deviations](#deviations-from-the-reference)).
+
+## Creation screen, selection and deletion
+
+| Direction | Opcode | Reference name | Port | State the packet is read in |
+|---|---|---|---|---|
+| client to server | `0x13` | `NewCharacter` | `NewCharacterPacket` | Authenticated |
+| server to client | `0x0D` | `NewCharacterSuccess` | `NewCharacterSuccessPacket` | |
+| client to server | `0x12` | `CharacterSelect` | `CharacterSelectPacket` | Authenticated |
+| server to client | `0x73` | `SSQInfo` | `SsqInfoPacket` | |
+| server to client | `0x0B` | `CharSelected` | `CharacterSelectedPacket` | |
+| client to server | `0x0D` | `CharacterDelete` | `CharacterDeletePacket` | Authenticated |
+| server to client | `0x1D` | `CharDeleteSuccess` | `CharDeleteSuccessPacket` | |
+| server to client | `0x20` | `ServerClose` | `ServerClosePacket` | |
+
+- **`NewCharacter`** asks for the creation screen. The reply lists the nine starting classes in the reference's order (0, 10, 18, 25, 31, 38,
+  44, 49, 53), each with its race, its class id and its six base attributes. The two Kamael classes of the reference are not offered.
+- **`CharacterSelect`** names a character by its slot, which is an index into the list the client was last sent. An empty slot is ignored. A
+  banned character gets `ServerClose` and the connection closes. Otherwise the client receives `SSQInfo` with state 0 (the port has no seven
+  seals) and `CharSelected` with the name, the title, the look, the position, the vitals, the in-game minute and the base attributes of the
+  class template. The client moves to Entering and waits for the enter-world packet, which is not ported yet.
+- **`CharacterDelete`** marks the character in a slot. With `DeleteCharAfterDays` 0 the character and its items are removed at once; otherwise
+  its deletion time is set that many days ahead. The reply is `CharDeleteSuccess` and then the list again, with the first character active. A
+  slot that is not in the list deletes nothing, and the list is sent all the same.
+
+The reference refuses to delete a clan member (answer 1) and a clan leader (answer 2). The port has no clans, so it makes no such check: a
+character with a clan id in a copied database is deleted like any other. The plan leaves the clan system out of scope.
 
 ## The dispatch table
 
@@ -73,7 +118,8 @@ A packet is ignored, and never answered with a disconnect, when:
 - it is in the table but comes in a state that does not allow it.
 
 The ignored packet is logged once for each packet and reason (`IgnoredPacketLog`, at information level). The log is the input of the opcode
-review in M13: every opcode the client sends is either implemented or listed as ignored.
+review in M13: every opcode the client sends is either implemented or listed as ignored. The character creation packet `CharacterCreate`
+(`0x0C`) is not in the table yet, so a client that sends it is ignored, and it is logged.
 
 ## Deviations from the reference
 
@@ -84,13 +130,23 @@ review in M13: every opcode the client sends is either implemented or listed as 
   different messages to the login half.
 - **Encryption refused.** The reference supports `PacketEncryption = True`. The port stops at start-up with that value, until the game cipher
   is wired into the client connection.
+- **A failed read of the characters disconnects.** The reference's loader catches the exception, logs it, and shows the client the characters
+  it could read, which may be none. The port disconnects, so a client does not take a database error for an account with no characters.
+- **The paperdoll order keeps a duplicate.** The reference's order lists the right hand at two positions. The port keeps the array as it is,
+  so the packet has the reference's shape.
+- **The augmentation is always 0.** The augmentation tables are not in the trimmed datapack, so the list writes 0 where the reference writes the
+  weapon's augmentation id.
 
 ## Not in this part
 
-- **The character list.** After an accepted play request the reference sends `CharSelectionInfo` (opcode `0x09`). It needs the characters
-  and the datapack's experience table, so it comes with the next part of M3d. Until then an accepted client waits at that point.
+- **Character creation** (`CharacterCreate`, `0x0C`). It derives the maximum HP and MP from the template and the CON bonus, writes the
+  initial equipment and the starting items, and inserts the row. The stat derivation comes with M5, so creation comes after it.
+- **Enter world** (`EnterWorld`, `0x11`), the `InGame` state, and the packets a character needs on entry. The character is not loaded into the
+  world yet; the state after selection is Entering.
+- **Restore** (`CharacterRestore`, `0x7B`), and the clan checks of the deletion, which need clans (see above).
 - **The login half's kick.** `KickRequested` is not subscribed. The reference's kick stores and deletes the player of the account, which needs
-  the `Player` object, so the kick comes with M3d's player part. The login half's request is dropped until then.
-- **The states Entering and In game.** The port has the two states the handshake needs, Connected and Authenticated.
+  the `Player` object, so the kick comes with the player part of M3d. The login half's request is dropped until then.
+- **The other `character_*` tables.** Skills, shortcuts, hennas and the rest are removed with a character by the milestones that fill them.
+  The store removes the character row and the items it owns.
 - **Outbound `0xFE` packets.** The reference's extended server packets are not written yet.
 - **The game cipher.** See [The connection](#the-connection).

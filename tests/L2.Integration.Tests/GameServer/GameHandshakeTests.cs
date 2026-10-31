@@ -114,6 +114,7 @@ public sealed class GameHandshakeTests
         game.Link.Respond("alice", accepted: true);
 
         await Wait.UntilAsync(() => game.Link.InGame.Contains("alice"), "PlayerInGame to reach the login half");
+        (await client.ReceiveAsync())[0].Should().Be(CharacterPackets.CharacterSelectionInfo, "the accepted client is sent its character list");
         await client.SendAsync(GamePackets.ProtocolVersion(273));
         await FluentActions.Awaiting(() => client.TryReceiveAsync(Quiet)).Should().ThrowAsync<TimeoutException>(
             "an authenticated client is no longer answered to its protocol packets");

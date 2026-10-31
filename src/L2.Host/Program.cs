@@ -79,7 +79,7 @@ static async Task<int> RunAsync(string[] args, StartupOptions options, ServerCon
     // The client listener is registered last: it is bound only when the world and the link have started.
     if (config.GameClient is not null)
     {
-        builder.Services.AddGameClients(config.GameClient, config.GameNetwork);
+        builder.Services.AddGameClients(config.GameClient, config.GameNetwork, config.DatapackRoot);
     }
 
     using var host = builder.Build();

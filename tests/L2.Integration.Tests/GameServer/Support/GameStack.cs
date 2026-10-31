@@ -1,6 +1,8 @@
 using System.Net;
 using System.Threading;
+using L2.GameServer.Characters;
 using L2.GameServer.Clients;
+using L2.GameServer.Data;
 using L2.Network.Config;
 using L2.Network.Transport;
 using Microsoft.Extensions.Logging.Abstractions;
@@ -28,10 +30,15 @@ internal sealed class GameStack : IAsyncDisposable
     public IPEndPoint ClientEndPoint => _listener.LocalEndPoint;
 
     /// <summary>Starts the client side with the revisions the shipped file allows and the given id from the link.</summary>
-    public static GameStack Start(int serverId = 2)
+    public static GameStack Start(int serverId = 2, ICharacterStore? characters = null, int deleteAfterDays = 1)
     {
         var link = new FakeLoginLink(serverId);
-        var config = new GameClientConfig(new IPEndPoint(IPAddress.Loopback, 0), [267, 268, 271, 273], PacketEncryption: false);
+        var config = new GameClientConfig(
+            new IPEndPoint(IPAddress.Loopback, 0),
+            [267, 268, 271, 273],
+            PacketEncryption: false,
+            MaxCharactersPerAccount: 7,
+            DeleteCharAfterDays: deleteAfterDays);
         var network = new NetworkConfig(
             ShutdownWaitTime: TimeSpan.FromSeconds(2),
             ThreadPriority: ThreadPriority.Normal,
@@ -46,7 +53,11 @@ internal sealed class GameStack : IAsyncDisposable
             config,
             link,
             new GameAuthentication(link),
-            new IgnoredPacketLog(NullLogger<IgnoredPacketLog>.Instance));
+            new IgnoredPacketLog(NullLogger<IgnoredPacketLog>.Instance),
+            new CharacterList(characters ?? new FakeCharacterStore(), TimeProvider.System, deleteAfterDays),
+            GameData.Load(DatapackFixture.Root),
+            TimeProvider.System,
+            () => 600);
         var listener = new ConnectionListener<GameClient>(
             config.EndPoint,
             socket => new GameClient(socket, network, executor, NullLogger.Instance, services),

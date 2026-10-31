@@ -87,13 +87,14 @@ Copy into `data/`, original format:
 |---|---|---|
 | items (weapons, armour, jewellery, shots, arrows/bolts, pet collars, enchant scrolls, tattoo items 485–496) | `ref:stats/items/**` | 15 MB, 20,892 items |
 | skills | `ref:stats/skills/**` | 15 MB, 8,136 skills |
-| NPC templates — monsters, raid bosses, guards, pets, servitors only; the trainer roster (20583–20587, 22029, 22030) asserted present | `ref:stats/npcs/**` filtered | ~10 MB of 27 MB |
+| NPC templates — monsters, raid bosses, guards, pets, servitors only (Mobius types `Monster`, `RaidBoss`, `GrandBoss`, `Guard`, `Pet`, `BabyPet`, `Servitor`; `Chest`, `FeedableBeast`, `TamedBeast`, `FestivalMonster` dropped; a template named in a kept one's `<minions>` is kept too); the trainer roster (20583–20587, 22029, 22030) asserted present | `ref:stats/npcs/**` filtered | 16.6 MB of 27 MB |
 | players: classList, templates, skillTrees, experience, experienceLoss, initialEquipment, initialShortcuts | `ref:stats/players/**` | 4.5 MB |
 | hennas (the real "tattoo" mechanic), statBonus, hitConditionBonus, enchantHPBonus, armorsets | `ref:stats/*.xml`, `ref:stats/armorsets/` | 1 MB |
 | pets | `ref:stats/pets/`, `PetSkillData.xml` | 3.4 MB |
 | enchanting | `EnchantItem*.xml`, `EnchantSkillGroups.xml` | 100 KB |
 | players support | `CategoryData.xml`, `SkillLearn.xml`, `LevelUpCrystalData.xml` | 240 KB |
-| sandbox zones (no Giran `PeaceZone` entries) | subset of `ref:zones/` | small |
+| sandbox zones: `PeaceZone` (no Giran entries), `ArenaZone`, `NoPvPZone`, `TownZone` (no 11020), `DamageZone`, `EffectZone`, `ConditionZone`, `NoRestartZone`, `BossZone`, `RespawnZone` | subset of `ref:zones/` | 0.66 MB |
+| respawn points (`MapRegion`, needed by the M3d respawn resolver) | `ref:mapregion/` except `kamael_town.xml` | 0.09 MB |
 | admin + common HTML | `ref:html/{admin,common}` | ~1.3 MB |
 | XSD schemas (authoritative field spec for the C# loaders) | `ref:xsd/` | reference |
 
@@ -101,7 +102,7 @@ Copy into `data/`, original format:
 
 Dropped: `spawns/**`, `scripts/quests/**`, `scripts/ai/**`, `village_master/`, `multisell/`, `buylists/`, `teleporters/`, `augmentation/`, `transformations/`, `cubics/`, `fishing/`, `Doors.xml`, `Routes.xml`, `Recipes.xml`, `lang/`, the non-Olympiad `instances/**`, `html/petmanager` and `html/observation` (their owning NPCs are `Folk` and are not ported, so the HTML would be dead), and ~3,000 dialogue HTML files. `geodata/` ships empty in the reference repo (`ref:dist/game/data/geodata/` holds only `Readme.txt`), so line of sight stays permissive — unchanged behaviour, and the sandbox is flat. Accepted consequence: inside Giran's buildings and on its stairs the server's Z can disagree with the client's and mobs path through walls, so the movement exit criterion is stated for open ground only.
 
-**Kamael removal.** Drop class ids 123–136 from the class enum and `classList.xml`, delete their skill trees and templates, remove the 13 Kamael `CategoryType` members and `kamael_town` map region, and drop `AllowKamael`. One nuance to accept deliberately: `races="KAMAEL"` appears as a *restriction* attribute across 88 datapack files (52 of them under `stats/items`). Keep `Race.Kamael` in the race enum as a non-playable value so those files parse unchanged, rather than scrubbing them. The race is unreachable from character creation, class change and skill trees, which is what "not ported" means in practice. A follow-up script can delete the Kamael-only items if you want them gone from the data too.
+**Kamael removal.** Drop class ids 123–136 from the class enum and `classList.xml`, delete their skill trees and templates, remove the 13 Kamael `CategoryType` members and `kamael_town` map region, and drop `AllowKamael`. One nuance to accept deliberately: `races="KAMAEL"` appears as a *restriction* attribute across 88 datapack files (52 of them under `stats/items`). Keep `Race.Kamael` in the race enum as a non-playable value so those files parse unchanged, rather than scrubbing them. The race is unreachable from character creation, class change and skill trees, which is what "not ported" means in practice. A follow-up script can delete the Kamael-only items if you want them gone from the data too. The trim also strips the Kamael class ids from `hennaList.xml`, `SkillLearn.xml` and `CategoryData.xml`, and drops the groups that end up with no class (see `docs/datapack-trim.md`).
 
 ## Database
 
@@ -160,11 +161,11 @@ and of the unknown-id registration disagrees with its code in two places; the co
 
 *Implementation notes (M3, through M3c):* The section says "five sub-steps" and lists four; the four are built. M3a to M3c are on
 `m3-game-world`. M3d has its first part (the client listener, the protocol check, the play request and the dispatch table; see
-`docs/game-network-protocol.md`); its character list, enter world and death wait for the datapack. The grid is built on first use rather than at start-up. Visibility is a query over the 27 regions with an
+`docs/game-network-protocol.md`); the character list, its selection and its deletion are done in its second part. Character creation, enter world and death are next. Creation needs the level-up table of the player templates and the CON bonus table, which the port does not load yet, and the maximum HP and MP the new character gets from them. The trimmed datapack is in `data/` (uncommitted, see `docs/datapack-trim.md`). The grid is built on first use rather than at start-up. Visibility is a query over the 27 regions with an
 instance filter, and the instance id is a parameter of spawning from the start. The instance is the engine's data object; the script facade
 is not ported, and neither are the templates, the timers or the re-entry store. Movement is a straight line with no geodata, so the
-`GeoEngine` of M3c is not a class yet: the geodata branches are not ported, and path-finding waits for the geodata. The datapack is not in
-`data/` (only `servername.xml`), so the item layer and the character templates of M3d cannot load until the trim is copied.
+`GeoEngine` of M3c is not a class yet: the geodata branches are not ported, and path-finding waits for the geodata. The trimmed datapack is in
+`data/`, so the item layer and the character templates of M3d can load from it.
 
 **M4 — Datapack loaders.** Two sub-steps:
 

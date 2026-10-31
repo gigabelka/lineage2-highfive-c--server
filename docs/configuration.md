@@ -103,6 +103,10 @@ The game client listener reads `GameserverHostname`, `GameserverPort` and `Allow
 must be `False` in this build: `True` stops the game half at start-up, because the game cipher is not wired in yet. See
 [game-network-protocol.md](game-network-protocol.md).
 
+The character list reads `CharMaxNumber` (`GameServer.ini`, reference default `7`) and `DeleteCharAfterDays` (`Player.ini`, reference default
+`1`; the shipped file says `7`). A deleted character is removed after that many days, and at once when the value is `0`. The name rule
+`CnameTemplate` of `GameServer.ini` belongs to character creation, which does not read it yet.
+
 ## Custom/
 
 Only the `Custom/` files with a consumer in the reference tree are kept:

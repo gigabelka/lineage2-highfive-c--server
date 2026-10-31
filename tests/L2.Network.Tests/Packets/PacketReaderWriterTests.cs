@@ -22,6 +22,19 @@ public sealed class PacketReaderWriterTests
     }
 
     [Fact]
+    public void Writer_stores_doubles_as_little_endian_ieee_754()
+    {
+        var writer = new PacketWriter();
+
+        writer.WriteDouble(1.0);
+        writer.WriteDouble(-2.5);
+
+        writer.Written.ToArray().Should().Equal(
+            0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0xF0, 0x3F,
+            0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x04, 0xC0);
+    }
+
+    [Fact]
     public void Reader_returns_what_the_writer_stored()
     {
         var writer = new PacketWriter();

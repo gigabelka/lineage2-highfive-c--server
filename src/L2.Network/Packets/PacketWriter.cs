@@ -55,6 +55,9 @@ public sealed class PacketWriter
         _length += 8;
     }
 
+    /// <summary>Writes an IEEE 754 double, little-endian, as the reference's <c>writeDouble</c> does.</summary>
+    public void WriteDouble(double value) => WriteInt64(BitConverter.DoubleToInt64Bits(value));
+
     public void WriteBytes(ReadOnlySpan<byte> bytes)
     {
         EnsureCapacity(_length + bytes.Length);

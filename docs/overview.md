@@ -11,7 +11,7 @@ status and the size estimates the plan asks for.
 | M0 Foundation | Done in code. Documentation written. CI not yet run on GitHub. |
 | M1 Crypto and network | Done in code on branch `m1-crypto-network`, pushed to origin. Tests green, including the database tests on MariaDB 10.4.32. Documentation written. One exit point is partly met: the hash format is checked on the real rows, the value cannot be checked without a password (see below). |
 | M2 Login server and link | Done in code on branch `m2-login-link`, which starts from `m1-crypto-network`. Tests green with MariaDB 10.4.32, and the two halves checked as two processes (see below). Documentation written. Not checked with a real client: there is none on this machine. |
-| M3 Game bootstrap, world, instances, game time, movement | M3a to M3c done in code on branch `m3-game-world`, which starts from `m2-login-link`. Tests green with MariaDB 10.4.32. Documentation written for those parts. M3d is partly done: the client listener, the protocol check, the play request to the login half and the dispatch table with its ignored-packet rule are in code (see [game-network-protocol.md](game-network-protocol.md)). The character list, enter world and death are not started; they need the trimmed datapack, which `data/` does not hold yet. The real-client check is not run. |
+| M3 Game bootstrap, world, instances, game time, movement | M3a to M3c done in code on branch `m3-game-world`, which starts from `m2-login-link`. Tests green with MariaDB 10.4.32. Documentation written for those parts. M3d is partly done: the client listener, the protocol check, the play request to the login half and the dispatch table with its ignored-packet rule are in code (see [game-network-protocol.md](game-network-protocol.md)). The trimmed datapack is in `data/` in the working tree, not committed (see [datapack-trim.md](datapack-trim.md)). The character list, its selection and its deletion are in code (part 2 below), but their SQL has not run against a database. Character creation, enter world and death are not started. The real-client check is not run. |
 | M4 to M13, O1, O2 | Not started |
 
 M1 delivers: the Blowfish engine with the protocol's word order; the checksum and the XOR pass; the login cipher with its
@@ -61,12 +61,25 @@ protocol is in [game-network-protocol.md](game-network-protocol.md). It adds 4 t
 `L2.LoginServer.Tests`, 39 in `L2.Integration.Tests`, 73 in `L2.Network.Tests`, 131 in `L2.Commons.Tests`) and skips the 18 that need it. Those 18
 were not run after this part: the MariaDB process on this machine did not accept connections.
 
+M3d's second part delivers the character list. After the play check is accepted the client is sent its characters (`CharSelectionInfo`).
+It can select one: `CharacterSelect` sends `SSQInfo` and `CharSelected`, and the client waits in Entering for the enter-world packet, which is
+not ported yet. It can delete one (`CharacterDelete`), with the delay of `DeleteCharAfterDays`. `NewCharacter` offers the nine starting
+classes. The tables it needs are read from `data/`: the experience table and the player templates. The race of each class is not in the
+datapack, so the class table is ported from the reference's enum. The characters are read and removed through `ICharacterStore`. Its MySQL
+implementation is written, but it has not run, because the database is down on this machine. The solution's tests grow by 53: 34 unit tests
+in `L2.GameServer.Tests`, one in `L2.Network.Tests`, 15 over loopback sockets and the trimmed datapack in `L2.Integration.Tests`, and 3 database
+tests. Without the database the solution passes 418 tests (119 in `L2.GameServer.Tests`, 40 in `L2.LoginServer.Tests`, 54 in
+`L2.Integration.Tests`, 74 in `L2.Network.Tests`, 131 in `L2.Commons.Tests`) and skips the 21 that need it. Those 21 were not run.
+
 ## What M3d found in the reference
 
 - The reference answers `ProtocolVersion` with a `KeyPacket`, which carries the opcode `VersionCheck` (`0x2E`). The plan calls the reply
   `VersionCheck`; the port's class is `KeyPacket` and its opcode constant is named after the reference.
 - A `ProtocolVersion` of `-2` is a ping from a newer client build. The reference disconnects that connection without a reply.
 - The reference's `AuthLogin` with the link down queues nothing, so the client waits for an answer that cannot come. The port disconnects.
+- The reference's character loader catches its exceptions and sends whatever it read, which can be an empty list. The port disconnects.
+- The reference's paperdoll order for the character list names the right hand twice. The port keeps the order as it is.
+- The reference's `CharacterDelete` refuses a clan member and a clan leader. The port has no clans, so it makes no such check.
 
 ## What M3 found in the reference
 

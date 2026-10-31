@@ -58,9 +58,10 @@ public sealed record ServerConfig(
         {
             var general = IniConfigReader.Load(Path.Combine(configDirectory, "General.ini"), logger: logger);
             var gameServer = IniConfigReader.Load(Path.Combine(configDirectory, "GameServer.ini"), logger: logger);
+            var player = IniConfigReader.Load(Path.Combine(configDirectory, "Player.ini"), logger: logger);
             gameLink = GameLinkConfig.From(gameServer, general, linkPort, configDirectory);
             gameWorld = WorldConfig.From(general);
-            gameClient = GameClientConfig.From(gameServer);
+            gameClient = GameClientConfig.From(gameServer, player);
         }
 
         return new ServerConfig(

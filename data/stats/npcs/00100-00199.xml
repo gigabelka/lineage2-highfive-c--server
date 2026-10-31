@@ -1,0 +1,147 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<list xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="../../xsd/npcs.xsd">
+	<npc id="149" level="85" type="Monster" name="Angry Bunny">
+		<!-- TODO: Must be confirmed -->
+		<sex>MALE</sex>
+		<stats str="40" int="21" dex="30" wit="20" con="43" men="20">
+			<vitals hp="601.26582278481" mp="1846.8" />
+			<attack physical="1188.87259499001" magical="5.78704" attackSpeed="253" range="40" />
+			<defence physical="60000" magical="200000" />
+			<attribute>
+				<defence fire="20" water="20" wind="20" earth="20" holy="20" dark="20" />
+			</attribute>
+			<speed>
+				<walk ground="60" />
+				<run ground="160" />
+			</speed>
+		</stats>
+		<skillList>
+			<skill id="4416" level="4" /> <!-- Animals -->
+			<skill id="6133" level="1" /> <!-- Effect of Doubt -->
+		</skillList>
+		<collision>
+			<radius normal="8" />
+			<height normal="5.5" />
+		</collision>
+	</npc>
+	<npc id="150" level="85" type="Monster" name="Large Angry Bunny">
+		<!-- TODO: Must be confirmed -->
+		<sex>MALE</sex>
+		<stats str="40" int="21" dex="30" wit="20" con="43" men="20">
+			<vitals hp="7563.29113924051" mp="1846.8" />
+			<attack physical="1188.87259499001" magical="5.78704" attackSpeed="253" range="40" />
+			<defence physical="60000" magical="200000" />
+			<attribute>
+				<defence fire="20" water="20" wind="20" earth="20" holy="20" dark="20" />
+			</attribute>
+			<speed>
+				<walk ground="60" />
+				<run ground="160" />
+			</speed>
+		</stats>
+		<skillList>
+			<skill id="4416" level="4" /> <!-- Animals -->
+			<skill id="6135" level="1" /> <!-- Mutant Curse -->
+		</skillList>
+		<collision>
+			<radius normal="16" />
+			<height normal="8.5" />
+		</collision>
+	</npc>
+	<npc id="151" level="85" type="Monster" name="Fearless Angry Bunny">
+		<!-- TODO: Must be confirmed -->
+		<sex>MALE</sex>
+		<stats str="40" int="21" dex="30" wit="20" con="43" men="20">
+			<vitals hp="601.26582278481" mp="1846.8" />
+			<attack physical="1188.87259499001" magical="5.78704" attackSpeed="253" range="40" />
+			<defence physical="60000" magical="200000" />
+			<attribute>
+				<defence fire="20" water="20" wind="20" earth="20" holy="20" dark="20" />
+			</attribute>
+			<speed>
+				<walk ground="60" />
+				<run ground="160" />
+			</speed>
+		</stats>
+		<skillList>
+			<skill id="4416" level="4" /> <!-- Animals -->
+			<skill id="6133" level="1" /> <!-- Effect of Doubt -->
+		</skillList>
+		<collision>
+			<radius normal="8" />
+			<height normal="5.5" />
+		</collision>
+	</npc>
+	<npc id="152" level="85" type="Monster" name="Large Fearless Angry Bunny">
+		<!-- TODO: Must be confirmed -->
+		<sex>MALE</sex>
+		<stats str="40" int="21" dex="30" wit="20" con="43" men="20">
+			<vitals hp="7563.29113924051" mp="1846.8" />
+			<attack physical="1188.87259499001" magical="5.78704" attackSpeed="253" range="40" />
+			<defence physical="60000" magical="200000" />
+			<attribute>
+				<defence fire="20" water="20" wind="20" earth="20" holy="20" dark="20" />
+			</attribute>
+			<speed>
+				<walk ground="60" />
+				<run ground="160" />
+			</speed>
+		</stats>
+		<skillList>
+			<skill id="4416" level="4" /> <!-- Animals -->
+			<skill id="6135" level="1" /> <!-- Mutant Curse -->
+		</skillList>
+		<collision>
+			<radius normal="16" />
+			<height normal="8.5" />
+		</collision>
+	</npc>
+	<npc id="156" level="85" type="Monster" name="Raging Bunny">
+		<!-- TODO: Must be confirmed -->
+		<sex>MALE</sex>
+		<stats str="40" int="21" dex="30" wit="20" con="43" men="20">
+			<vitals hp="601.26582278481" mp="1846.8" />
+			<attack physical="1188.87259499001" magical="5.78704" attackSpeed="253" range="40" />
+			<defence physical="60000" magical="200000" />
+			<attribute>
+				<defence fire="20" water="20" wind="20" earth="20" holy="20" dark="20" />
+			</attribute>
+			<speed>
+				<walk ground="60" />
+				<run ground="160" />
+			</speed>
+		</stats>
+		<skillList>
+			<skill id="4416" level="4" /> <!-- Animals -->
+			<skill id="6133" level="1" /> <!-- Effect of Doubt -->
+		</skillList>
+		<collision>
+			<radius normal="16" />
+			<height normal="8.5" />
+		</collision>
+	</npc>
+	<npc id="157" level="85" type="Monster" name="Large Raging Bunny">
+		<!-- TODO: Must be confirmed -->
+		<sex>MALE</sex>
+		<stats str="40" int="21" dex="30" wit="20" con="43" men="20">
+			<vitals hp="7563.29113924051" mp="1846.8" />
+			<attack physical="1188.87259499001" magical="5.78704" attackSpeed="253" range="40" />
+			<defence physical="60000" magical="200000" />
+			<attribute>
+				<defence fire="20" water="20" wind="20" earth="20" holy="20" dark="20" />
+			</attribute>
+			<speed>
+				<walk ground="60" />
+				<run ground="160" />
+			</speed>
+		</stats>
+		<skillList>
+			<skill id="4416" level="4" /> <!-- Animals -->
+			<skill id="6135" level="1" /> <!-- Mutant Curse -->
+		</skillList>
+		<collision>
+			<radius normal="23" />
+			<height normal="15.7" />
+		</collision>
+	</npc>
+</list>

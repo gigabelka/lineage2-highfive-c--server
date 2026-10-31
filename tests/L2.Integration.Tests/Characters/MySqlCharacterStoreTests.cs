@@ -1,0 +1,88 @@
+using FluentAssertions;
+using L2.Commons.Database;
+using L2.GameServer.Characters;
+using L2.GameServer.Data;
+using L2.Integration.Tests.Support;
+using Xunit;
+
+namespace L2.Integration.Tests.Characters;
+
+/// <summary>
+/// The character SQL of <see cref="MySqlCharacterStore"/> against the shipped tables. They run on a throwaway schema and are skipped without
+/// <c>L2_TEST_MYSQL</c>.
+/// </summary>
+public sealed class MySqlCharacterStoreTests
+{
+    private const string InsertHero = """
+        INSERT INTO characters (charId, char_name, account_name, race, classid, base_class, level, maxHp, curHp, maxMp, curMp, sex, face,
+            hairStyle, hairColor, x, y, z, title, accesslevel, deletetime, lastAccess, createDate, vitality_points, exp, sp)
+        VALUES (1000, 'Hero', 'alice', 2, 31, 31, 3, 120, 110, 60, 50, 1, 1, 2, 3, 82512, 148649, -3495, 'Champion', 0, 0, 500,
+            '2026-01-02', 5, 363, 7)
+        """;
+
+    private const string InsertHeroRightHand = """
+        INSERT INTO items (owner_id, object_id, item_id, count, enchant_level, loc, loc_data, time)
+        VALUES (1000, 5001, 2369, 1, 3, 'PAPERDOLL', 5, 0)
+        """;
+
+    [SkippableFact]
+    public async Task A_character_row_and_its_worn_weapon_are_read_back_for_the_account()
+    {
+        Skip.IfNot(TestServer.IsConfigured, TestServer.SkipReason);
+        await using var schema = await TemporarySchema.CreateInstalledAsync();
+        await schema.ExecuteAsync(InsertHero);
+        await schema.ExecuteAsync(InsertHeroRightHand);
+        await using var factory = new MySqlDbConnectionFactory(schema.Settings);
+        var store = new MySqlCharacterStore(factory);
+
+        var characters = store.ListByAccount("alice");
+
+        characters.Should().ContainSingle();
+        var hero = characters[0];
+        hero.ObjectId.Should().Be(1000);
+        hero.Name.Should().Be("Hero");
+        hero.Race.Should().Be(Race.DarkElf);
+        hero.ClassId.Should().Be(31);
+        hero.Level.Should().Be(3);
+        hero.Exp.Should().Be(363);
+        hero.Sp.Should().Be(7);
+        hero.MaxHp.Should().Be(120);
+        hero.CurrentHp.Should().Be(110);
+        (hero.X, hero.Y, hero.Z).Should().Be((82512, 148649, -3495));
+        hero.Title.Should().Be("Champion");
+        hero.LastAccess.Should().Be(500);
+        hero.Paperdoll.Should().ContainKey(Paperdoll.RightHand).WhoseValue.Should().Be(2369);
+        hero.WeaponEnchant.Should().Be(3, "the enchant level of the worn weapon");
+    }
+
+    [SkippableFact]
+    public async Task Another_accounts_characters_are_not_listed()
+    {
+        Skip.IfNot(TestServer.IsConfigured, TestServer.SkipReason);
+        await using var schema = await TemporarySchema.CreateInstalledAsync();
+        await schema.ExecuteAsync(InsertHero);
+        await using var factory = new MySqlDbConnectionFactory(schema.Settings);
+        var store = new MySqlCharacterStore(factory);
+
+        store.ListByAccount("bob").Should().BeEmpty();
+    }
+
+    [SkippableFact]
+    public async Task A_deletion_time_is_stored_and_a_delete_removes_the_character_and_its_items()
+    {
+        Skip.IfNot(TestServer.IsConfigured, TestServer.SkipReason);
+        await using var schema = await TemporarySchema.CreateInstalledAsync();
+        await schema.ExecuteAsync(InsertHero);
+        await schema.ExecuteAsync(InsertHeroRightHand);
+        await using var factory = new MySqlDbConnectionFactory(schema.Settings);
+        var store = new MySqlCharacterStore(factory);
+
+        store.SetDeleteTime(1000, 1_900_000_000_000);
+        store.ListByAccount("alice").Single().DeleteTime.Should().Be(1_900_000_000_000);
+
+        store.Delete(1000);
+
+        store.ListByAccount("alice").Should().BeEmpty();
+        (await schema.ScalarAsync("SELECT COUNT(*) FROM items WHERE owner_id = 1000")).Should().Be(0);
+    }
+}

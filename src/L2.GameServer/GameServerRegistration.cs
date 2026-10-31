@@ -1,6 +1,8 @@
 #nullable enable
 using L2.GameServer.Bootstrap;
+using L2.GameServer.Characters;
 using L2.GameServer.Clients;
+using L2.GameServer.Data;
 using L2.GameServer.Instances;
 using L2.GameServer.Link;
 using L2.GameServer.Movement;
@@ -42,15 +44,34 @@ public static class GameServerRegistration
     }
 
     /// <summary>
-    /// Registers the client side: the table of accounts, the log of ignored packets and the listener. The host registers it after the link, so
-    /// the link exists when the first client asks for a play check.
+    /// Registers the client side: the table of accounts, the characters, the datapack tables, the log of ignored packets and the listener. The
+    /// host registers it after the link, so the link exists when the first client asks for a play check. The datapack is read when the first
+    /// service that needs it is built, which is in the host's start-up; a missing file stops the start with its name in the message.
     /// </summary>
-    public static IServiceCollection AddGameClients(this IServiceCollection services, GameClientConfig config, NetworkConfig network)
+    public static IServiceCollection AddGameClients(this IServiceCollection services, GameClientConfig config, NetworkConfig network, string datapackRoot)
     {
         services.AddSingleton(config);
+        services.AddSingleton(_ => GameData.Load(datapackRoot));
+        services.AddSingleton<ICharacterStore, MySqlCharacterStore>();
+        services.AddSingleton(provider => new CharacterList(
+            provider.GetRequiredService<ICharacterStore>(),
+            provider.GetRequiredService<TimeProvider>(),
+            config.DeleteCharAfterDays));
         services.AddSingleton<GameAuthentication>();
         services.AddSingleton<IgnoredPacketLog>();
-        services.AddSingleton<GameClientServices>();
+        services.AddSingleton(provider =>
+        {
+            var clock = provider.GetRequiredService<GameTimeTaskManager>();
+            return new GameClientServices(
+                config,
+                provider.GetRequiredService<ILoginLink>(),
+                provider.GetRequiredService<GameAuthentication>(),
+                provider.GetRequiredService<IgnoredPacketLog>(),
+                provider.GetRequiredService<CharacterList>(),
+                provider.GetRequiredService<GameData>(),
+                provider.GetRequiredService<TimeProvider>(),
+                () => clock.GameTime);
+        });
         services.AddSingleton(provider => new GameClientHost(
             config,
             network,

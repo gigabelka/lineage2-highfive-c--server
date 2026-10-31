@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<list enabled="true" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="../xsd/zones.xsd">
+	<!-- H5 Olympiad Stadium Zones -->
+	<!-- No Bookmark Zone -->
+	<zone name="no_bookmark_olympiad_stadiums" type="ConditionZone" shape="Cuboid" minZ="-8485" maxZ="1149">
+		<stat name="NoBookmark" val="true" />
+		<node X="-98296" Y="-262136" />
+		<node X="-65544" Y="-229384" />
+	</zone>
+	<!-- No Landing Zone -->
+	<!-- No Restart Zone -->
+	<zone name="olympiad_no_restart" type="NoRestartZone" shape="Cuboid" minZ="-8485" maxZ="1149">
+		<stat name="restartTime" val="0" />
+		<node X="-98296" Y="-262136" />
+		<node X="-65544" Y="-229384" />
+	</zone>
+</list>

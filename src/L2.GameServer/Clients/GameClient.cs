@@ -3,6 +3,8 @@
 // See NOTICE in the repository root.
 using System.Net.Sockets;
 using System.Security.Cryptography;
+using L2.GameServer.Characters;
+using L2.GameServer.Data;
 using L2.GameServer.Link;
 using L2.Network.Config;
 using L2.Network.Packets;
@@ -11,26 +13,34 @@ using Microsoft.Extensions.Logging;
 
 namespace L2.GameServer.Clients;
 
-/// <summary>The stages a game client passes through. The reference has six; the port has the two the handshake needs.</summary>
+/// <summary>
+/// The stages a game client passes through. The reference has six; the port has the three the character selection needs. The enter-world
+/// stage (<c>InGame</c>) comes with the milestone that enters a character into the world.
+/// </summary>
 public enum GameClientState
 {
     Connected,
     Authenticated,
+    Entering,
 }
 
 /// <summary>
-/// One client connection of the game server. The client sends <c>ProtocolVersion</c> first and <c>AuthLogin</c> second. A packet is dispatched only
-/// in the state that allows it, and a packet that is unknown or out of state is logged once and ignored, never answered with a disconnect.
+/// One client connection of the game server. The client sends <c>ProtocolVersion</c> first, <c>AuthLogin</c> second, and then the character
+/// packets. A packet is dispatched only in the state that allows it, and a packet that is unknown or out of state is logged once and ignored,
+/// never answered with a disconnect.
 /// </summary>
 public sealed class GameClient : Client<GameClient>
 {
     private readonly GameClientServices _services;
+    private readonly ILogger _logger;
     private volatile GameClientState _state = GameClientState.Connected;
+    private volatile IReadOnlyList<CharacterRecord> _selection = [];
 
     public GameClient(Socket socket, NetworkConfig config, PacketExecutor executor, ILogger logger, GameClientServices services)
         : base(socket, config, executor, logger)
     {
         _services = services;
+        _logger = logger;
         Key = RandomNumberGenerator.GetBytes(8);
     }
 
@@ -53,11 +63,21 @@ public sealed class GameClient : Client<GameClient>
     /// <summary>The play request the login half accepted. Null until then.</summary>
     internal GameSessionKey? Session { get; private set; }
 
-    /// <summary>Moves the client to <see cref="GameClientState.Authenticated"/> with the play request the login half accepted.</summary>
+    /// <summary>The character the client entered at the selection. Null until it selects one.</summary>
+    internal CharacterRecord? SelectedCharacter { get; private set; }
+
+    /// <summary>The list of characters the client was last shown. A slot in a character packet is an index into this list.</summary>
+    internal IReadOnlyList<CharacterRecord> Selection => _selection;
+
+    /// <summary>
+    /// Moves the client to <see cref="GameClientState.Authenticated"/> with the play request the login half accepted, and sends its character list.
+    /// The list is read on a worker thread: the caller holds the lock of the account table, and the read blocks on the database.
+    /// </summary>
     internal void Accept(GameSessionKey session)
     {
         Session = session;
         _state = GameClientState.Authenticated;
+        _ = Task.Run(SendCharacterList);
     }
 
     protected override void OnDisconnected() => _services.Authentication.OnClientDisconnected(this);
@@ -72,6 +92,100 @@ public sealed class GameClient : Client<GameClient>
         }
 
         return Route(GameClientPackets.Standard, opcode, $"0x{opcode:X2}");
+    }
+
+    /// <summary>The creation screen's templates: the nine starting classes, in the reference's order.</summary>
+    internal void SendNewCharacterTemplates()
+    {
+        var templates = NewCharacterSuccessPacket.StartingClassIds
+            .Select(classId => _services.Data.Templates.Find(classId))
+            .OfType<PlayerTemplate>()
+            .ToList();
+        WritePacket(new NewCharacterSuccessPacket(templates));
+    }
+
+    /// <summary>
+    /// The client picks a character by its slot. The reference loads the character here. The port sends what the selection screen needs and waits
+    /// in <see cref="GameClientState.Entering"/> for the enter-world packet, which the next part of the milestone adds.
+    /// </summary>
+    internal void SelectCharacter(int slot)
+    {
+        var character = FindInSelection(slot);
+        if (character is null)
+        {
+            return;
+        }
+
+        // A banned character (negative access level) closes the connection, as the reference does.
+        if (character.AccessLevel < 0)
+        {
+            Close(new ServerClosePacket());
+            return;
+        }
+
+        var template = _services.Data.Templates.Find(character.ClassId);
+        if (template is null)
+        {
+            _logger.LogWarning(
+                "Character {ObjectId} plays class {ClassId}, which has no template in the datapack; it cannot be selected.",
+                character.ObjectId,
+                character.ClassId);
+            return;
+        }
+
+        SelectedCharacter = character;
+        _state = GameClientState.Entering;
+        WritePacket(new SsqInfoPacket());
+        WritePacket(new CharacterSelectedPacket(character, template, Session!.Value.PlayOk1, _services.GameMinute()));
+    }
+
+    /// <summary>
+    /// The client deletes the character in a slot, and then gets its list again with the first character active, as the reference does. A slot
+    /// that is not in the list deletes nothing, and the list is sent all the same.
+    /// </summary>
+    internal void DeleteCharacter(int slot)
+    {
+        var character = FindInSelection(slot);
+        if (character is not null)
+        {
+            _services.Characters.Delete(character);
+            WritePacket(new CharDeleteSuccessPacket());
+        }
+
+        var characters = _services.Characters.Load(Account ?? string.Empty);
+        _selection = characters;
+        WritePacket(CharacterListPacket(characters, activeSlot: 0));
+    }
+
+    private void SendCharacterList()
+    {
+        try
+        {
+            var characters = _services.Characters.Load(Account ?? string.Empty);
+            _selection = characters;
+            WritePacket(CharacterListPacket(characters, activeSlot: -1));
+        }
+        catch (Exception exception) when (exception is not OperationCanceledException)
+        {
+            // The reference shows an empty list here; the port disconnects, so that a failed read is not taken for an account with no characters.
+            _logger.LogError(exception, "The characters of account {Account} could not be read; the client is disconnected.", Account);
+            Disconnect();
+        }
+    }
+
+    private CharSelectionInfoPacket CharacterListPacket(IReadOnlyList<CharacterRecord> characters, int activeSlot) => new(
+        Account ?? string.Empty,
+        Session!.Value.PlayOk1,
+        characters,
+        activeSlot,
+        _services.Config.MaxCharactersPerAccount,
+        _services.Data.Experience,
+        _services.Time.GetUtcNow().ToUnixTimeMilliseconds());
+
+    private CharacterRecord? FindInSelection(int slot)
+    {
+        var selection = _selection;
+        return slot >= 0 && slot < selection.Count ? selection[slot] : null;
     }
 
     private ReadablePacket<GameClient>? Route<TKey>(IReadOnlyDictionary<TKey, GameClientPacketEntry> table, TKey key, string label)
@@ -93,5 +207,16 @@ public sealed class GameClient : Client<GameClient>
     }
 }
 
-/// <summary>What every game client reaches: the configuration, the link, the table of accounts and the log of ignored packets.</summary>
-public sealed record GameClientServices(GameClientConfig Config, ILoginLink Link, GameAuthentication Authentication, IgnoredPacketLog Ignored);
+/// <summary>
+/// What every game client reaches: the configuration, the link, the table of accounts, the characters, the datapack tables, the clock of the
+/// time the client sees, and the log of ignored packets. <see cref="GameMinute"/> is the in-game minute of the day.
+/// </summary>
+public sealed record GameClientServices(
+    GameClientConfig Config,
+    ILoginLink Link,
+    GameAuthentication Authentication,
+    IgnoredPacketLog Ignored,
+    CharacterList Characters,
+    GameData Data,
+    TimeProvider Time,
+    Func<int> GameMinute);

@@ -1,0 +1,170 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<list xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="../../xsd/npcs.xsd">
+	<npc id="21800" level="77" type="Monster" name="Vassal Ghost">
+		<!-- Confirmed CT2.5 -->
+		<parameters>
+			<param name="MoveAroundSocial" value="120" />
+			<param name="MoveAroundSocial1" value="120" />
+			<param name="MoveAroundSocial2" value="120" />
+			<skill name="DDMagicSlow" id="4567" level="8" /> <!-- NPC Eruption - Slow -->
+		</parameters>
+		<race>UNDEAD</race>
+		<sex>MALE</sex>
+		<acquire exp="13233" sp="1432" />
+		<stats str="40" int="21" dex="30" wit="20" con="43" men="20">
+			<vitals hp="2762.08447" hpRegen="8.5" mp="1574.0" mpRegen="3" />
+			<attack physical="835.75573" magical="570.71283" random="30" critical="4" accuracy="4.75" attackSpeed="253" type="SWORD" range="40" distance="80" width="120" />
+			<defence physical="328.27073" magical="218.566351305224" />
+			<attribute>
+				<attack type="DARK" value="20" />
+				<defence fire="20" water="20" wind="20" earth="20" holy="-32" dark="53" />
+			</attribute>
+			<speed>
+				<walk ground="15" />
+				<run ground="15" />
+			</speed>
+			<hitTime>430</hitTime>
+		</stats>
+		<status undying="false" canBeSown="true" />
+		<skillList>
+			<skill id="4274" level="1" /> <!-- Blunt Weapon Weak Point -->
+			<skill id="4408" level="10" /> <!-- HP Increase (2x) -->
+			<skill id="4409" level="1" /> <!-- MP Increase (1x) -->
+			<skill id="4410" level="11" /> <!-- Average P. Atk. -->
+			<skill id="4411" level="11" /> <!-- Average M. Atk. -->
+			<skill id="4412" level="11" /> <!-- Average P. Def. -->
+			<skill id="4413" level="11" /> <!-- Average M. Def. -->
+			<skill id="4414" level="2" /> <!-- Standard Type -->
+			<skill id="4415" level="3" /> <!-- One-handed Sword -->
+			<skill id="4416" level="1" /> <!-- Undead -->
+			<skill id="4567" level="8" /> <!-- NPC Eruption - Slow -->
+			<skill id="4789" level="5" /> <!-- NPC High Level -->
+		</skillList>
+		<shots shotChance="30" spiritChance="30" />
+		<exCrtEffect>false</exCrtEffect>
+		<sNpcPropHpRate>2</sNpcPropHpRate>
+		<ai aggroRange="300" clanHelpRange="300" isAggressive="false" />
+		<dropLists>
+			<drop>
+				<group chance="70">
+					<item id="57" min="1853" max="3785" chance="100" /> <!-- Adena -->
+				</group>
+				<group chance="0.25360000133514404">
+					<item id="11946" min="1" max="1" chance="1.8833" /> <!-- Common Item - Dasparion's Staff -->
+					<item id="5543" min="1" max="1" chance="23.2872" /> <!-- Dasparion's Staff Head -->
+					<item id="11949" min="1" max="1" chance="1.8833" /> <!-- Common Item - Meteor Shower -->
+					<item id="5532" min="1" max="1" chance="23.0697" /> <!-- Meteor Shower Head -->
+					<item id="11953" min="1" max="1" chance="1.8833" /> <!-- Common Item - Spiritual Eye -->
+					<item id="8341" min="1" max="1" chance="23.0402" /> <!-- Spiritual Eye Piece -->
+					<item id="11958" min="1" max="1" chance="1.8833" /> <!-- Common Item - Destroyer Hammer -->
+					<item id="8346" min="1" max="1" chance="23.0697" /> <!-- Hammer Piece of Destroyer -->
+				</group>
+				<group chance="49.05690002441406">
+					<item id="1867" min="1" max="3" chance="18.8588" /> <!-- Animal Skin -->
+					<item id="1872" min="1" max="1" chance="37.7176" /> <!-- Animal Bone -->
+					<item id="1882" min="1" max="1" chance="6.2863" /> <!-- Leather -->
+					<item id="1894" min="1" max="1" chance="0.9926" /> <!-- Crafted Leather -->
+					<item id="4042" min="1" max="1" chance="0.4715" /> <!-- Enria -->
+					<item id="5272" min="1" max="1" chance="0.0126" /> <!-- Recipe: Greater Soulshot (S) Compressed Package(100%) -->
+					<item id="8732" min="1" max="1" chance="0.2357" /> <!-- Life Stone - Level 76 -->
+					<item id="8742" min="1" max="1" chance="0.0589" /> <!-- Mid-Grade Life Stone - Level 76 -->
+					<item id="8752" min="1" max="1" chance="0.0059" /> <!-- High-Grade Life Stone - Level 76 -->
+					<item id="1344" min="10" max="30" chance="35.3601" /> <!-- Mithril Arrow -->
+				</group>
+			</drop>
+			<spoil>
+				<item id="5167" min="1" max="1" chance="0.167" /> <!-- Recipe: Blessed Spiritshot (S) Compressed Package (100%) -->
+				<item id="5529" min="1" max="1" chance="1.0311" /> <!-- Dragon Slayer Edge -->
+				<item id="4042" min="1" max="1" chance="6.2641" /> <!-- Enria -->
+			</spoil>
+		</dropLists>
+		<collision>
+			<radius normal="13" />
+			<height normal="21" />
+		</collision>
+	</npc>
+	<npc id="21823" level="78" type="Monster" name="Executor of Offerings">
+		<!-- Confirmed CT2.5 -->
+		<parameters>
+			<param name="MoveAroundSocial" value="85" />
+			<param name="MoveAroundSocial1" value="85" />
+			<param name="MoveAroundSocial2" value="85" />
+			<skill name="W_ShortRangeDDMagic" id="4077" level="9" /> <!-- NPC Aura Burn -->
+			<skill name="W_LongRangeDDMagic" id="4078" level="9" /> <!-- NPC Flamestrike -->
+			<skill name="MagicHeal" id="4613" level="9" /> <!-- NPC Clan Heal -->
+		</parameters>
+		<race>UNDEAD</race>
+		<sex>MALE</sex>
+		<equipment rhand="134" lhand="6721" /> <!-- rhand: Sword of Nightmare lhand: Monster Only(Shield of Imperial Warlord Zombie) -->
+		<acquire exp="72252" sp="8110" />
+		<stats str="40" int="21" dex="30" wit="20" con="43" men="20">
+			<vitals hp="2937.9838056" hpRegen="8.67" mp="1708.296" mpRegen="3.06" />
+			<attack physical="912.6537108" magical="635.688655236" random="30" critical="4" accuracy="6.75" attackSpeed="253" type="SWORD" range="40" distance="80" width="120" />
+			<defence physical="348.2025" magical="231.837152158566" evasion="2" shield="171" shieldRate="20" />
+			<attribute>
+				<attack type="DARK" value="20" />
+				<defence fire="20" water="20" wind="20" earth="20" holy="-32" dark="53" />
+			</attribute>
+			<speed>
+				<walk ground="39" />
+				<run ground="190" />
+			</speed>
+			<hitTime>480</hitTime>
+		</stats>
+		<status undying="false" canBeSown="true" />
+		<skillList>
+			<skill id="4077" level="9" /> <!-- NPC Aura Burn -->
+			<skill id="4078" level="9" /> <!-- NPC Flamestrike -->
+			<skill id="4285" level="5" /> <!-- Resist Sleep Attacks -->
+			<skill id="4287" level="5" /> <!-- Resist Hold Attacks -->
+			<skill id="4408" level="14" /> <!-- HP Increase (6x) -->
+			<skill id="4409" level="1" /> <!-- MP Increase (1x) -->
+			<skill id="4410" level="11" /> <!-- Average P. Atk. -->
+			<skill id="4411" level="11" /> <!-- Average M. Atk. -->
+			<skill id="4412" level="11" /> <!-- Average P. Def. -->
+			<skill id="4413" level="11" /> <!-- Average M. Def. -->
+			<skill id="4414" level="2" /> <!-- Standard Type -->
+			<skill id="4415" level="3" /> <!-- One-handed Sword -->
+			<skill id="4416" level="1" /> <!-- Undead -->
+			<skill id="4613" level="9" /> <!-- NPC Clan Heal -->
+			<skill id="4789" level="6" /> <!-- NPC High Level -->
+		</skillList>
+		<exCrtEffect>false</exCrtEffect>
+		<sNpcPropHpRate>6</sNpcPropHpRate>
+		<ai clanHelpRange="300" isAggressive="false">
+			<clanList>
+				<clan>TOMB</clan>
+			</clanList>
+		</ai>
+		<dropLists>
+			<drop>
+				<group chance="70">
+					<item id="57" min="10189" max="20801" chance="100" /> <!-- Adena -->
+				</group>
+				<group chance="1.115399956703186">
+					<item id="11975" min="1" max="1" chance="6.0817" /> <!-- Common Item - Soul Bow -->
+					<item id="5534" min="1" max="1" chance="93.9183" /> <!-- Soul Bow Stave -->
+				</group>
+				<group chance="11.553299903869629">
+					<item id="1894" min="1" max="1" chance="28.9706" /> <!-- Crafted Leather -->
+					<item id="4039" min="1" max="1" chance="27.522" /> <!-- Mold Glue -->
+					<item id="4041" min="1" max="1" chance="7.1797" /> <!-- Mold Hardener -->
+					<item id="4044" min="1" max="1" chance="27.522" /> <!-- Thons -->
+					<item id="959" min="1" max="1" chance="0.033" /> <!-- Scroll: Enchant Weapon (S-Grade) -->
+					<item id="8732" min="1" max="1" chance="6.8805" /> <!-- Life Stone - Level 76 -->
+					<item id="8742" min="1" max="1" chance="1.7201" /> <!-- Mid-Grade Life Stone - Level 76 -->
+					<item id="8752" min="1" max="1" chance="0.1721" /> <!-- High-Grade Life Stone - Level 76 -->
+				</group>
+			</drop>
+			<spoil>
+				<item id="1894" min="1" max="1" chance="72.5194" /> <!-- Crafted Leather -->
+				<item id="4039" min="1" max="1" chance="68.8934" /> <!-- Mold Glue -->
+				<item id="5480" min="1" max="1" chance="9.2742" /> <!-- Sealed Leather Armor of Nightmare Fabric -->
+			</spoil>
+		</dropLists>
+		<collision>
+			<radius normal="7" grown="8" />
+			<height normal="30" grown="36" />
+		</collision>
+	</npc>
+</list>

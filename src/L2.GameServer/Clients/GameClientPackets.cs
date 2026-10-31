@@ -11,6 +11,9 @@ internal static class GameClientOpcodes
 {
     public const byte Extended = 0xD0;
     public const byte ProtocolVersion = 0x0E;
+    public const byte CharacterDelete = 0x0D;
+    public const byte CharacterSelect = 0x12;
+    public const byte NewCharacter = 0x13;
     public const byte AuthLogin = 0x2B;
 }
 
@@ -28,6 +31,9 @@ internal static class GameClientPackets
     {
         [GameClientOpcodes.ProtocolVersion] = new(GameClientState.Connected, () => new ProtocolVersionPacket()),
         [GameClientOpcodes.AuthLogin] = new(GameClientState.Connected, () => new AuthLoginPacket()),
+        [GameClientOpcodes.NewCharacter] = new(GameClientState.Authenticated, () => new NewCharacterPacket()),
+        [GameClientOpcodes.CharacterSelect] = new(GameClientState.Authenticated, () => new CharacterSelectPacket()),
+        [GameClientOpcodes.CharacterDelete] = new(GameClientState.Authenticated, () => new CharacterDeletePacket()),
     };
 
     /// <summary>Empty until the first extended packet is ported.</summary>

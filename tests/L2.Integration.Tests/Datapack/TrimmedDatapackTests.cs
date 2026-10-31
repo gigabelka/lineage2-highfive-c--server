@@ -1,0 +1,61 @@
+using FluentAssertions;
+using L2.GameServer.Data;
+using L2.Integration.Tests.Support;
+using Xunit;
+
+namespace L2.Integration.Tests.Datapack;
+
+/// <summary>
+/// The game half's tables read from the trimmed datapack in the working tree. The datapack is not committed yet (see docs/datapack-trim.md), so these
+/// tests are skipped when <c>data/</c> is absent. The loaders of the other tables and their counts come with M4.
+/// </summary>
+public sealed class TrimmedDatapackTests
+{
+    [SkippableFact]
+    public void The_experience_table_of_the_trimmed_datapack_reaches_level_85()
+    {
+        var root = Datapack();
+
+        var data = GameData.Load(root);
+
+        data.Experience.MaxLevel.Should().Be(85);
+        data.Experience.ExpForLevel(2).Should().Be(68);
+    }
+
+    [SkippableFact]
+    public void Every_starting_class_has_its_template_in_the_trimmed_datapack()
+    {
+        var root = Datapack();
+
+        var templates = GameData.Load(root).Templates;
+
+        foreach (var classId in new[] { 0, 10, 18, 25, 31, 38, 44, 49, 53 })
+        {
+            templates.Find(classId).Should().NotBeNull($"the starting class {classId} is offered at creation");
+        }
+    }
+
+    [SkippableFact]
+    public void Every_template_names_a_class_of_the_port_and_no_class_is_defined_twice()
+    {
+        var root = Datapack();
+
+        // PlayerTemplates.Load refuses a class that two files define, so reaching the assertions means no duplicate.
+        var templates = GameData.Load(root).Templates;
+
+        templates.Count.Should().BeGreaterThan(0);
+        foreach (var template in templates.All)
+        {
+            PlayerClasses.Find(template.ClassId).Should().NotBeNull($"template class {template.ClassId} must be a class of the port");
+        }
+    }
+
+    private static string Datapack()
+    {
+        var root = RepositoryRoot.Value;
+        Skip.IfNot(
+            Directory.Exists(Path.Combine(root, "data", "stats", "players")),
+            "The trimmed datapack is not in the working tree (data/stats/players is missing).");
+        return root;
+    }
+}
