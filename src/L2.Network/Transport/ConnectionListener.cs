@@ -102,6 +102,11 @@ public sealed class ConnectionListener<TClient> where TClient : Client<TClient>
             {
                 return;
             }
+            catch (SocketException exception) when (exception.SocketErrorCode == SocketError.OperationAborted)
+            {
+                // Windows reports a socket closed under a pending accept this way, not as ObjectDisposedException.
+                return;
+            }
             catch (SocketException exception)
             {
                 _logger.LogWarning(exception, "Accepting a connection failed.");
