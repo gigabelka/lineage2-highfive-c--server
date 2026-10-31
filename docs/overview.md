@@ -12,7 +12,7 @@ status and the size estimates the plan asks for.
 | M1 Crypto and network | Done in code on branch `m1-crypto-network`, pushed to origin. Tests green, including the database tests on MariaDB 10.4.32. Documentation written. One exit point is partly met: the hash format is checked on the real rows, the value cannot be checked without a password (see below). |
 | M2 Login server and link | Done in code on branch `m2-login-link`, which starts from `m1-crypto-network`. Tests green with MariaDB 10.4.32, and the two halves checked as two processes (see below). Documentation written. Not checked with a real client: there is none on this machine. |
 | M3 Game bootstrap, world, instances, game time, movement | M3a to M3c done in code on branch `m3-game-world`, which starts from `m2-login-link`. Tests green with MariaDB 10.4.32. Documentation written for those parts. M3d is partly done: the client listener, the protocol check, the play request to the login half and the dispatch table with its ignored-packet rule are in code (see [game-network-protocol.md](game-network-protocol.md)). The trimmed datapack is in `data/`, tracked in commit `e099a85` (see [datapack-trim.md](datapack-trim.md)). The character list, its selection, its deletion and the character creation (parts 2 and 3 below) are in code, and so are the enter-world sequence, the minimal item layer and the death with the village restart, and the walk (part 4 below), and so are the return to the selection and the kick from the login half (part 5 below). Their SQL has not run against a database. The real-client check is not run. |
-| M4 Datapack loaders | M4a, first part, is in code in the working tree of `m3-game-world`, not committed. It holds the XML reader and the schema check: every datapack file that names an XSD is checked against it when it is loaded, and all 731 such files pass (see [data-layer.md](data-layer.md)). The func, skill and item parsers (the rest of M4a) and the registries (M4b) are not started. |
+| M4 Datapack loaders | M4a and M4b are in code in the working tree of `m3-game-world`. The XML reader and its schema check are committed (`fecfa24`); the rest is not committed. The exit criterion is tested by `DatapackRegistryTests`, which runs against the trimmed datapack (see [data-layer.md](data-layer.md)). |
 | M5 to M13, O1, O2 | Not started |
 
 M1 delivers: the Blowfish engine with the protocol's word order; the checksum and the XOR pass; the login cipher with its
@@ -99,6 +99,17 @@ stays in game. A kick from the login half releases the account, disconnects its 
 reference's refusals of a restart (enchanting, class change, trade, combat, festival) wait for those states. The solution passes 556 tests
 without the database (208 in `L2.GameServer.Tests`, 40 in `L2.LoginServer.Tests`, 103 in `L2.Integration.Tests`, 74 in `L2.Network.Tests`, 131 in
 `L2.Commons.Tests`) and skips the 22 that need it. Those 22 were not run.
+
+M4 delivers the datapack's reader and its registries. `L2.GameServer.Documents` holds the shared dialect (tables, levels, funcs, effects and the
+condition trees), the skill document (levels, enchant routes, effect scopes) and the item document (enchant funcs, stat funcs, item skills, capsules
+and conditions). `L2.GameServer.Data` holds `DatapackRegistries`, which reads the skills, the NPC templates, the hennas, the pets, the armour sets,
+the categories, the skill trees and the enchant groups on first use, and the name tables of the effects and the conditions, with 165 and 91 stubs.
+The item layer's `ItemTemplates` reads the custom item files too, and the three custom switches of `General.ini` now reach the loaders. The counts
+are asserted: 19,200 items, 8,144 skills (8,136 in the base files), 65,965 skill levels, 5,310 NPC templates, 180 hennas, 49 pets, 204 armour sets,
+170 categories and 228 skill trees. The plan's figure of 20,892 items is not reproduced, and PLAN.md says so. The trainer's roster resolves, and
+every effect and condition name the data uses is in a registry. The solution passes 612 tests without the database (244 in `L2.GameServer.Tests`,
+40 in `L2.LoginServer.Tests`, 111 in `L2.Integration.Tests`, 74 in `L2.Network.Tests`, 143 in `L2.Commons.Tests`) and skips the 22 that need it.
+Those 22 were not run.
 
 ## What M3d found in the reference
 

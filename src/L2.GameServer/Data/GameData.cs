@@ -5,9 +5,8 @@ namespace L2.GameServer.Data;
 
 /// <summary>
 /// The datapack tables the game half reads while it runs. Each table is loaded once at start-up from the trimmed datapack under
-/// <c>{DatapackRoot}/data</c>. The loaders of the remaining tables come with the milestones that need them (see PLAN.md, M4). The level-up
-/// table, the attribute bonuses, the item templates and the starting equipment are the minimal loaders that character creation and the
-/// enter-world packets need before M4 and M5 read the full data.
+/// <c>{DatapackRoot}/data</c>. The level-up table, the attribute bonuses, the item templates and the starting equipment are read here; the registries
+/// of M4b (skills, NPCs, hennas, pets, armour sets, categories, skill trees, enchant groups) are read on first use through <see cref="Registries"/>.
 /// </summary>
 public sealed record GameData(
     ExperienceTable Experience,
@@ -15,11 +14,15 @@ public sealed record GameData(
     PlayerLevelUps LevelUps,
     BaseStatBonus StatBonus,
     ItemTemplates Items,
-    InitialEquipment InitialEquipment)
+    InitialEquipment InitialEquipment,
+    DatapackRegistries Registries)
 {
     /// <summary>Loads the tables. A missing or malformed file raises an exception that names the file.</summary>
-    public static GameData Load(string datapackRoot)
+    /// <param name="datapackRoot">The datapack root, which holds <c>data/</c>.</param>
+    /// <param name="options">The custom-file switches of <c>General.ini</c>. The shipped values when none are given.</param>
+    public static GameData Load(string datapackRoot, DatapackOptions? options = null)
     {
+        options ??= DatapackOptions.Shipped;
         var data = Path.Combine(datapackRoot, "data");
         var players = Path.Combine(data, "stats", "players");
         var templates = Path.Combine(players, "templates");
@@ -28,7 +31,8 @@ public sealed record GameData(
             PlayerTemplates.Load(templates),
             PlayerLevelUps.Load(templates),
             BaseStatBonus.Load(Path.Combine(data, "stats", "statBonus.xml")),
-            new ItemTemplates(Path.Combine(data, "stats", "items")),
-            InitialEquipment.Load(Path.Combine(players, "initialEquipment.xml")));
+            new ItemTemplates(Path.Combine(data, "stats", "items"), options.CustomItems),
+            InitialEquipment.Load(Path.Combine(players, "initialEquipment.xml")),
+            new DatapackRegistries(data, options.CustomNpcs, options.CustomSkills));
     }
 }

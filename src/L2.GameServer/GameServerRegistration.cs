@@ -50,18 +50,20 @@ public static class GameServerRegistration
     /// listener. The host registers it after the link, so the link exists when the first client asks for a play check. The datapack is read when
     /// the first service that needs it is built, which is in the host's start-up; a missing file stops the start with its name in the message.
     /// </summary>
+    /// <param name="datapack">The custom-file switches of <c>General.ini</c>, which decide the datapack files the tables read.</param>
     /// <param name="objectIds">The object id allocator. The host fills it at start-up, before any client can create a character.</param>
     public static IServiceCollection AddGameClients(
         this IServiceCollection services,
         GameClientConfig config,
         NetworkConfig network,
         string datapackRoot,
+        DatapackOptions datapack,
         CharacterCreationConfig creation,
         SandboxConfig sandbox,
         Func<IdAllocator?> objectIds)
     {
         services.AddSingleton(config);
-        services.AddSingleton(_ => GameData.Load(datapackRoot));
+        services.AddSingleton(_ => GameData.Load(datapackRoot, datapack));
         services.AddSingleton<ICharacterStore, MySqlCharacterStore>();
         services.AddSingleton(provider => new CharacterList(
             provider.GetRequiredService<ICharacterStore>(),

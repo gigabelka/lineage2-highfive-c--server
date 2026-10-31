@@ -118,6 +118,19 @@ reference, and the server logs a warning. `StartingLevel`, `StartingSP`, `Starti
 character is level 1 with no skill points and no adena, at the sandbox point, as the shipped values give. See
 [game-network-protocol.md](game-network-protocol.md#creation-screen-selection-and-deletion).
 
+## Datapack keys
+
+The game half reads these three keys of `General.ini`. Each one decides whether a `custom` subdirectory of the datapack is read. A custom file
+replaces the base definition with the same key, so a switch that is off leaves the base definitions in place. The shipped values are all `True`.
+
+| Key | File | Default | Meaning |
+|---|---|---|---|
+| `CustomItemsLoad` | `General.ini` | `False` | Reads `data/stats/items/custom`. |
+| `CustomNpcData` | `General.ini` | `False` | Reads `data/stats/npcs/custom`. |
+| `CustomSkillsLoad` | `General.ini` | `False` | Reads `data/stats/skills/custom`. |
+
+The default is the reference's, which is what an absent key gives. See [data-layer.md](data-layer.md) for what each registry reads.
+
 ## Custom/
 
 Only the `Custom/` files with a consumer in the reference tree are kept:

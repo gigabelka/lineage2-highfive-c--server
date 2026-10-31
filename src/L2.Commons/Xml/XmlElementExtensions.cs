@@ -76,7 +76,7 @@ public static class XmlElementExtensions
         element.Attribute(name) is { } attribute ? ParseValue(element, attribute, $"a {typeof(TEnum).Name}", ParseEnum<TEnum>) : defaultValue;
 
     private static XAttribute Required(XElement element, string name) =>
-        element.Attribute(name) ?? throw new InvalidDataException($"{Where(element)}: the attribute {name} is missing.");
+        element.Attribute(name) ?? throw new InvalidDataException($"{Location(element)}: the attribute {name} is missing.");
 
     private static T ParseValue<T>(XElement element, XAttribute attribute, string expected, Func<string, T> parse)
     {
@@ -105,10 +105,10 @@ public static class XmlElementExtensions
     }
 
     private static InvalidDataException Malformed(XElement element, XAttribute attribute, string expected, Exception inner) =>
-        new($"{Where(element)}: the attribute {attribute.Name.LocalName} has the value '{attribute.Value}', which is not {expected}.", inner);
+        new($"{Location(element)}: the attribute {attribute.Name.LocalName} has the value '{attribute.Value}', which is not {expected}.", inner);
 
     /// <summary>The file, the line and the element a message refers to. An element built in memory has no file or line.</summary>
-    private static string Where(XElement element)
+    public static string Location(XElement element)
     {
         var file = Uri.TryCreate(element.BaseUri, UriKind.Absolute, out var uri) && uri.IsFile ? uri.LocalPath : "an XML document";
         var info = (IXmlLineInfo)element;

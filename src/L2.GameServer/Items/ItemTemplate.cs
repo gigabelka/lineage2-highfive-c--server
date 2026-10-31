@@ -49,7 +49,7 @@ public sealed record ItemTemplate(int Id, string Name, ItemKind Kind, BodyPart B
         _ => Id is AdenaId or AncientAdenaId ? Type2Money : Type2Other,
     };
 
-    /// <summary>The parts the reference classes as jewellery, which is the accessory second type.</summary>
-    private bool IsAccessory => BodyPart is BodyPart.Neck or BodyPart.LEar or BodyPart.REar or BodyPart.LREar or BodyPart.LFinger
+    /// <summary>Whether the item is an accessory: a ring, an earring, a necklace or a bracelet. The reference classes it so from its body part.</summary>
+    public bool IsAccessory => BodyPart is BodyPart.Neck or BodyPart.LEar or BodyPart.REar or BodyPart.LREar or BodyPart.LFinger
         or BodyPart.RFinger or BodyPart.LRFinger or BodyPart.RBracelet or BodyPart.LBracelet;
 }

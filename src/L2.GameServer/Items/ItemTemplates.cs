@@ -1,28 +1,32 @@
 #nullable enable
-// Ported from L2J Mobius CT 2.6, java/org/l2jmobius/gameserver/data/xml/ItemData.java (the reading of an item element: its id, name, type and bodypart) (MIT, Copyright (c) 2013 L2jMobius).
+// Ported from L2J Mobius CT 2.6, java/org/l2jmobius/gameserver/data/xml/ItemData.java (the lookup of an item by its id over the item files, and the id, name, type and bodypart it returns) (MIT, Copyright (c) 2013 L2jMobius).
 // See NOTICE in the repository root.
-using System.Xml.Linq;
-using L2.Commons.Xml;
+using L2.GameServer.Documents;
 
 namespace L2.GameServer.Items;
 
 /// <summary>
-/// The item templates of <c>stats/items/*.xml</c>, read on demand. Each file holds the items of one range of a hundred ids and is named after it
-/// (<c>00100-00199.xml</c> holds the ids 100 to 199), so a lookup reads one file, once. This is the minimal loader of M3d, which the item layer
-/// needs for the ids in use; the full registry with every stat comes with M4b. An id whose file does not hold it is not in the datapack.
+/// The item templates of <c>stats/items</c>. The reference reads the <c>.xml</c> files at the top of that directory, and then, when
+/// <c>CustomItemsLoad</c> is on, the files of its <c>custom</c> subdirectory, whose definitions replace the base ones with the same id. The port does
+/// the same: the first lookup reads all of them once, through <see cref="ItemDocument"/>, which keeps every stat of every item, and the item layer takes
+/// from it the fields it uses. An id the datapack does not define gives null.
 /// </summary>
 public sealed class ItemTemplates
 {
-    private const int IdsPerFile = 100;
-    private static readonly IReadOnlyDictionary<int, ItemTemplate> NoItems = new Dictionary<int, ItemTemplate>();
+    private const string CustomDirectory = "custom";
 
     private readonly string _directory;
-    private readonly Dictionary<int, IReadOnlyDictionary<int, ItemTemplate>> _files = [];
+    private readonly bool _loadCustomItems;
     private readonly object _gate = new();
+    private Dictionary<int, ItemTemplate>? _items;
 
     /// <param name="directory">The directory that holds the item files, <c>data/stats/items</c>.</param>
+    /// <param name="loadCustomItems">
+    /// Whether the <c>custom</c> subdirectory replaces the base items. The shipped configuration turns it on, through <c>CustomItemsLoad</c> in
+    /// <c>General.ini</c>.
+    /// </param>
     /// <exception cref="DirectoryNotFoundException">The directory does not exist.</exception>
-    public ItemTemplates(string directory)
+    public ItemTemplates(string directory, bool loadCustomItems = true)
     {
         if (!Directory.Exists(directory))
         {
@@ -30,70 +34,74 @@ public sealed class ItemTemplates
         }
 
         _directory = directory;
+        _loadCustomItems = loadCustomItems;
     }
 
-    /// <summary>The template of an item, or null when the datapack has none under that id.</summary>
-    /// <exception cref="InvalidDataException">The file that holds the id is malformed.</exception>
-    public ItemTemplate? Find(int id)
-    {
-        if (id < 0)
-        {
-            return null;
-        }
+    /// <summary>The number of items the datapack defines, after the files are read.</summary>
+    public int Count => Items().Count;
 
-        var first = id / IdsPerFile * IdsPerFile;
+    /// <summary>The template of an item, or null when the datapack does not define it.</summary>
+    /// <exception cref="InvalidDataException">A file is malformed, or an item in it has a value the port does not know.</exception>
+    public ItemTemplate? Find(int id) => id < 0 ? null : Items().GetValueOrDefault(id);
+
+    private Dictionary<int, ItemTemplate> Items()
+    {
         lock (_gate)
         {
-            if (!_files.TryGetValue(first, out var file))
-            {
-                file = ReadFile(first);
-                _files.Add(first, file);
-            }
-
-            return file.GetValueOrDefault(id);
+            return _items ??= Load();
         }
     }
 
-    /// <summary>Reads the file of the range that starts at <paramref name="first"/>. A range with no file holds no items.</summary>
-    private IReadOnlyDictionary<int, ItemTemplate> ReadFile(int first)
+    /// <summary>
+    /// Reads the base files, then the custom ones. A base id that two files define is refused. A custom definition replaces the base one, and two
+    /// custom files may not define the same id.
+    /// </summary>
+    private Dictionary<int, ItemTemplate> Load()
     {
-        var path = Path.Combine(_directory, $"{first:D5}-{first + IdsPerFile - 1:D5}.xml");
-        if (!File.Exists(path))
+        var items = new Dictionary<int, ItemTemplate>();
+        foreach (var file in Directory.EnumerateFiles(_directory, "*.xml").Order(StringComparer.Ordinal))
         {
-            return NoItems;
+            foreach (var item in ReadFile(file))
+            {
+                if (!items.TryAdd(item.Id, item))
+                {
+                    throw new InvalidDataException($"{file}: item {item.Id} is defined twice.");
+                }
+            }
         }
 
-        var root = DatapackXml.Load(path).Root ?? throw new InvalidDataException($"{path} has no root element.");
-        var items = new Dictionary<int, ItemTemplate>();
-        foreach (var element in root.Elements("item"))
+        var custom = Path.Combine(_directory, CustomDirectory);
+        if (!_loadCustomItems || !Directory.Exists(custom))
         {
-            var item = ReadItem(element, path);
-            if (!items.TryAdd(item.Id, item))
+            return items;
+        }
+
+        var customIds = new HashSet<int>();
+        foreach (var file in Directory.EnumerateFiles(custom, "*.xml").Order(StringComparer.Ordinal))
+        {
+            foreach (var item in ReadFile(file))
             {
-                throw new InvalidDataException($"{path}: item {item.Id} is defined twice.");
+                if (!customIds.Add(item.Id))
+                {
+                    throw new InvalidDataException($"{file}: item {item.Id} is defined twice among the custom items.");
+                }
+
+                items[item.Id] = item;
             }
         }
 
         return items;
     }
 
-    private static ItemTemplate ReadItem(XElement element, string path)
+    private static List<ItemTemplate> ReadFile(string path) =>
+        new ItemDocument(path).Read().Select(definition => ToTemplate(definition, path)).ToList();
+
+    /// <summary>The fields of an item that the item layer reads, taken from its definition. The body part is the one its set names, or none.</summary>
+    private static ItemTemplate ToTemplate(ItemDefinition definition, string path)
     {
-        var id = element.IntAttribute("id");
-        var kind = RequiredAttribute(element, "type", path) switch
-        {
-            "Weapon" => ItemKind.Weapon,
-            "Armor" => ItemKind.Armor,
-            "EtcItem" => ItemKind.EtcItem,
-            var other => throw new InvalidDataException($"{path}: item {id} has the type '{other}', which is not one the port knows."),
-        };
-
-        var bodyPartName = element.Elements("set").FirstOrDefault(set => (string?)set.Attribute("name") == "bodypart")?.Attribute("val")?.Value ?? "none";
+        var bodyPartName = definition.Set.Get("bodypart") ?? "none";
         var bodyPart = BodyParts.FromName(bodyPartName)
-            ?? throw new InvalidDataException($"{path}: item {id} has the body part '{bodyPartName}', which is not one the port knows.");
-        return new ItemTemplate(id, element.StringAttribute("name", string.Empty), kind, bodyPart);
+            ?? throw new InvalidDataException($"{path}: item {definition.Id} has the body part '{bodyPartName}', which is not one the port knows.");
+        return new ItemTemplate(definition.Id, definition.Name, definition.Kind, bodyPart);
     }
-
-    private static string RequiredAttribute(XElement element, string name, string path) =>
-        element.Attribute(name)?.Value ?? throw new InvalidDataException($"{path}: an item has no {name} attribute.");
 }
