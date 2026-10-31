@@ -31,12 +31,15 @@ internal sealed class ServerBootstrap(
                 config.Role,
                 config.SectionName,
                 config.DatapackRoot);
-            logger.LogInformation(
-                "Packet pipeline: {Threads} executor threads, {Backlog} packets per client, drop packets {Drop} above {Threshold}.",
-                config.Network.ResolveThreadPoolSize(Environment.ProcessorCount),
-                config.Network.PacketBacklog,
-                config.Network.DropPackets,
-                config.Network.DropPacketThreshold);
+            if (config.Login is not null)
+            {
+                logger.LogInformation(
+                    "Login packet pipeline: {Threads} executor threads, {Backlog} packets per client, drop packets {Drop} above {Threshold}.",
+                    config.LoginNetwork.ResolveThreadPoolSize(Environment.ProcessorCount),
+                    config.LoginNetwork.PacketBacklog,
+                    config.LoginNetwork.DropPackets,
+                    config.LoginNetwork.DropPacketThreshold);
+            }
 
             // 2. The database must answer before anything else touches it.
             await CheckDatabaseAsync(cancellationToken);

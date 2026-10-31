@@ -7,8 +7,10 @@ using L2.Commons.Config;
 using L2.Commons.Database;
 using L2.Commons.Ids;
 using L2.Commons.Scheduling;
+using L2.GameServer;
 using L2.Host;
 using L2.Host.Bootstrap;
+using L2.LoginServer;
 
 const int ExitUsage = 2;
 
@@ -48,7 +50,6 @@ static async Task<int> RunAsync(string[] args, StartupOptions options, ServerCon
     builder.Services.AddSingleton(config);
     builder.Services.AddSingleton(config.Database);
     builder.Services.AddSingleton(config.Ids);
-    builder.Services.AddSingleton(config.Network);
     builder.Services.AddSingleton<IScheduler>(services => new ThreadedScheduler(
         sizes,
         services.GetRequiredService<TimeProvider>(),
@@ -57,6 +58,18 @@ static async Task<int> RunAsync(string[] args, StartupOptions options, ServerCon
     builder.Services.AddSingleton<DatabaseIdCleanup>();
     builder.Services.AddSingleton<ServerState>();
     builder.Services.AddHostedService<ServerBootstrap>();
+
+    // The hosted services start in the order they are registered: the database check first, then the halves. The login half's
+    // link listener starts before the game half's link client connects to it.
+    if (config.Login is not null)
+    {
+        builder.Services.AddLoginServer(config.Login);
+    }
+
+    if (config.GameLink is not null)
+    {
+        builder.Services.AddGameServerLink(config.GameLink);
+    }
 
     using var host = builder.Build();
     var lifetime = host.Services.GetRequiredService<IHostApplicationLifetime>();

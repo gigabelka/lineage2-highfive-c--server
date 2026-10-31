@@ -9,6 +9,8 @@
   <ItemGroup>
     <ProjectReference Include="..\L2.Commons\L2.Commons.csproj" />
     <ProjectReference Include="..\L2.Network\L2.Network.csproj" />
+    <ProjectReference Include="..\L2.LoginServer\L2.LoginServer.csproj" />
+    <ProjectReference Include="..\L2.GameServer\L2.GameServer.csproj" />
     <PackageReference Include="Microsoft.Extensions.Hosting" />
     <PackageReference Include="Serilog" />
     <PackageReference Include="Serilog.Extensions.Logging" />

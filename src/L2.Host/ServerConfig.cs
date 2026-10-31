@@ -1,12 +1,16 @@
 using L2.Commons.Config;
+using L2.GameServer.Link;
+using L2.LoginServer;
+using L2.LoginServer.Config;
 using L2.Network.Config;
 using Microsoft.Extensions.Logging;
 
 namespace L2.Host;
 
 /// <summary>
-/// Everything the host reads from the configuration tree before any server starts. Values that
-/// differ between the halves are read through the section that the role selects.
+/// Everything the host reads from the configuration tree before any server starts. Values that differ between the halves are
+/// read through their own section: the login half reads <c>[Login]</c> of <c>Network.ini</c>, the game half reads <c>[Game]</c>.
+/// The settings of a half are null when the role does not start it.
 /// </summary>
 public sealed record ServerConfig(
     ServerRole Role,
@@ -16,7 +20,10 @@ public sealed record ServerConfig(
     DatabaseSettings Database,
     ThreadConfig Threads,
     IdManagerConfig Ids,
-    NetworkConfig Network)
+    NetworkConfig LoginNetwork,
+    NetworkConfig GameNetwork,
+    LoginServerSettings? Login,
+    GameLinkConfig? GameLink)
 {
     /// <summary>Reads the configuration files of <paramref name="configDirectory"/> for <paramref name="role"/>.</summary>
     public static ServerConfig Load(string configDirectory, ServerRole role, ILogger logger)
@@ -26,17 +33,42 @@ public sealed record ServerConfig(
         var database = IniConfigReader.Load(Path.Combine(configDirectory, "Database.ini"), section, logger);
         var threads = IniConfigReader.Load(Path.Combine(configDirectory, "Threads.ini"), section, logger);
         var idManager = IniConfigReader.Load(Path.Combine(configDirectory, "IdManager.ini"), logger: logger);
-        var network = IniConfigReader.Load(Path.Combine(configDirectory, "Network.ini"), section, logger);
+        var networkPath = Path.Combine(configDirectory, "Network.ini");
+        var datapackRoot = shared.GetString("DatapackRoot", ".");
+        var linkPort = shared.GetInt("LoginPort", 9014);
+
+        LoginServerSettings? login = null;
+        if (role != ServerRole.Game)
+        {
+            login = new LoginServerSettings(
+                LoginServerConfig.From(IniConfigReader.Load(Path.Combine(configDirectory, "LoginServer.ini"), logger: logger), linkPort),
+                NetworkConfig.From(IniConfigReader.Load(networkPath, "Login", logger)),
+                Path.Combine(datapackRoot, "data", "servername.xml"),
+                Path.Combine(configDirectory, "banned_ip.cfg"));
+        }
+
+        GameLinkConfig? gameLink = null;
+        if (role != ServerRole.Login)
+        {
+            gameLink = GameLinkConfig.From(
+                IniConfigReader.Load(Path.Combine(configDirectory, "GameServer.ini"), logger: logger),
+                IniConfigReader.Load(Path.Combine(configDirectory, "General.ini"), logger: logger),
+                linkPort,
+                configDirectory);
+        }
 
         return new ServerConfig(
             role,
             section,
             LogSettings.From(shared),
-            shared.GetString("DatapackRoot", "."),
+            datapackRoot,
             DatabaseSettings.From(database),
             ThreadConfig.From(threads),
             IdManagerConfig.From(idManager),
-            NetworkConfig.From(network));
+            NetworkConfig.From(IniConfigReader.Load(networkPath, "Login", logger)),
+            NetworkConfig.From(IniConfigReader.Load(networkPath, "Game", logger)),
+            login,
+            gameLink);
     }
 }
 

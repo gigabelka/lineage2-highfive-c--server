@@ -1,0 +1,27 @@
+#nullable enable
+namespace L2.GameServer.Link;
+
+/// <summary>
+/// The game server's side of the link to the login half, for the parts of the game that use it. Each send returns whether the
+/// packet was queued; while the link is down nothing is queued. The events report what the login half decides.
+/// </summary>
+public interface ILoginLink
+{
+    /// <summary>Whether the registration is accepted and the link is up.</summary>
+    bool IsConnected { get; }
+
+    /// <summary>Raised with the account and the decision, when the login half answers a play request.</summary>
+    event Action<string, bool>? PlayerAuthResponded;
+
+    /// <summary>Raised with the account, when the login half asks for the account to be kicked from this server.</summary>
+    event Action<string>? KickRequested;
+
+    bool SendPlayerInGame(IReadOnlyList<string> accounts);
+
+    bool SendPlayerLogout(string account);
+
+    /// <summary>Asks the login half to check the play pair of a client that enters the game.</summary>
+    bool SendPlayerAuthRequest(string account, int playOk1, int playOk2, int loginOk1, int loginOk2);
+
+    bool SendServerStatus(IReadOnlyList<(int Type, int Value)> attributes);
+}
