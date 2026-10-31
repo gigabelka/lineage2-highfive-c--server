@@ -44,7 +44,7 @@ public sealed class RegionActivationTests
     public void A_region_that_holds_only_non_playable_objects_stays_inactive()
     {
         var fixture = WorldFixture.Create();
-        var npc = new Npc(fixture.Registry, WorldFixture.NextObjectId(), "Monster", templateId: 20583);
+        var npc = new Npc(fixture.Registry, WorldFixture.NextObjectId(), "Monster", NpcFixtures.Template(20583));
 
         npc.SpawnMe(GiranX, GiranY, GiranZ);
 
@@ -121,7 +121,7 @@ public sealed class RegionActivationTests
     public void With_grids_always_on_every_region_is_active_and_nothing_is_scheduled()
     {
         var fixture = WorldFixture.Create(WorldFixture.DefaultConfig with { GridsAlwaysOn = true });
-        var npc = new Npc(fixture.Registry, WorldFixture.NextObjectId(), "Monster", templateId: 20583);
+        var npc = new Npc(fixture.Registry, WorldFixture.NextObjectId(), "Monster", NpcFixtures.Template(20583));
 
         npc.SpawnMe(GiranX, GiranY, GiranZ);
 
@@ -133,7 +133,7 @@ public sealed class RegionActivationTests
     private static Player NewPlayer(WorldFixture fixture) => PlayerFixtures.Create(fixture.Registry, WorldFixture.NextObjectId(), "Hero");
 
     /// <summary>An NPC that records every change of its region's activity, to see the AI switch without AI.</summary>
-    private sealed class ProbeNpc(WorldRegistry registry, int objectId) : Npc(registry, objectId, "Probe", templateId: 1)
+    private sealed class ProbeNpc(WorldRegistry registry, int objectId) : Npc(registry, objectId, "Probe", NpcFixtures.Template(1))
     {
         public List<bool> Activity { get; } = [];
 

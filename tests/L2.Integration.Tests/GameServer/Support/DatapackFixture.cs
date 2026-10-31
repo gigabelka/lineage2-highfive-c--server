@@ -29,6 +29,7 @@ internal static class DatapackFixture
         Directory.CreateDirectory(starting);
         File.WriteAllText(Path.Combine(players, "experience.xml"), ExperienceXml);
         File.WriteAllText(Path.Combine(root, "data", "stats", "statBonus.xml"), StatBonusXml());
+        File.WriteAllText(Path.Combine(root, "data", "stats", "hitConditionBonus.xml"), HitConditionXml);
         foreach (var classId in StartingClassIds)
         {
             var (str, dex, con, intelligence, wit, men) = classId == 31 ? (41, 34, 32, 25, 12, 26) : (40, 30, 33, 21, 11, 30);
@@ -81,6 +82,20 @@ internal static class DatapackFixture
             <item id="5588" count="1" />
           </equipment>
         </list>
+        """;
+
+    /// <summary>The place bonuses of the reference's file, as the combat formulas read them.</summary>
+    private const string HitConditionXml = """
+        <?xml version="1.0" encoding="UTF-8"?>
+        <hitConditionBonus>
+          <back val="10" />
+          <dark val="-10" />
+          <front val="0" />
+          <high val="3" />
+          <low val="-3" />
+          <rain val="-3" />
+          <side val="5" />
+        </hitConditionBonus>
         """;
 
     private static string StatBonusXml()

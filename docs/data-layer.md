@@ -41,7 +41,7 @@ The skill and item documents share one reader, which is the port of the referenc
   skill's level picks its entry.
 - **Funcs.** `add`, `sub`, `mul`, `div`, `set`, `share`, `enchant` and `enchanthp`, with a `stat`, a `val` (or a `value` child, or the text) and an
   optional `order`. Only an effect takes a func; a func written in a skill's own block is an error, which the reference would have dropped silently.
-  The stat is kept as its XML name until the Stat enum of M5 resolves it.
+  The stat is kept as its XML name; `StatNames` (M5) resolves it to the `Stat` enum.
 - **Effects.** `<effect name="...">`. The name may be a table reference (`#effectname1` in one file resolves to `Buff Buff Buff Buff Stun`). The
   attributes are kept with their table references resolved. A `RestorationRandom` keeps its items, grouped by chance, for the skill's level.
 - **Conditions.** `and`, `or` and `not` hold other conditions. `player`, `target`, `using` and `game` hold attribute checks, one per attribute,
@@ -104,7 +104,7 @@ it the datapack's `data` directory and the custom switches of `General.ini`.
 
 The player templates, the class list, the experience table, the level-up rows, the attribute bonuses and the starting equipment were read before
 M4 and are unchanged. The registries keep the element of each record (`Source`). The typed readers that use the fields, such as the NPC stats
-(M5 and M7), the pet levels (M10b), the henna stats (M9b), the armour set bonuses (M9a) and the skill-learning rules (M6a), come with their milestones.
+(M5, read by `NpcBaseStats`, and M7 for the AI), the pet levels (M10b), the henna stats (M9b), the armour set bonuses (M9a) and the skill-learning rules (M6a), come with their milestones.
 
 The overlay rule is the same for every registry that has a custom folder. The base files are read first, and a key that two base files define is an
 error. Then the custom files are read, and a custom definition replaces the base one with the same key. Two custom files may not define the same key.
@@ -146,7 +146,7 @@ port's own count and moves only when the datapack does.
 
 ## Still open
 
-- The Stat enum of M5. Funcs keep their XML stat names until then, and the stat check of a `stats` block is by name.
+- The Stat enum of M5 is in place (`StatNames`); funcs keep their XML stat names and the datapack test checks that each one resolves.
 - The enchant item data (`EnchantItem*.xml`) is M9b, and it is not loaded.
 - The typed readers of the element records named above, and the stub waves of M6c and M6d.
 

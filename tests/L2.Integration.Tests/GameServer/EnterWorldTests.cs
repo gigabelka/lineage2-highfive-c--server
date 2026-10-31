@@ -33,11 +33,11 @@ public sealed class EnterWorldTests
         info.Name.Should().Be("Worn");
         (info.X, info.Y, info.Z).Should().Be((1000, 2000, -100), "the point the character left the world at");
         info.Level.Should().Be(1);
-        info.MaxHp.Should().Be(100);
+        info.MaxHp.Should().Be(151, "the maximum is computed from the class and the constitution, not read back from the row");
         info.CurrentHp.Should().Be(90);
-        info.MaxMp.Should().Be(50);
+        info.MaxMp.Should().Be(73, "the maximum is computed from the class and the mentality of 30, not read back from the row");
         info.CurrentMp.Should().Be(40);
-        info.MaxCp.Should().Be(60);
+        info.MaxCp.Should().Be(90, "the CP of the level, times the constitution of 33, not read back from the row");
         info.CurrentCp.Should().Be(60);
         info.ClassId.Should().Be(0);
         info.WeaponFlag.Should().Be(40, "a weapon is worn");
@@ -46,7 +46,7 @@ public sealed class EnterWorldTests
         info.PaperdollItemIds[7].Should().Be(2369);
         (info.Strength, info.Dexterity, info.Constitution, info.Intelligence, info.Wittiness, info.Mentality)
             .Should().Be((40, 30, 33, 21, 11, 30), "the base attributes of the template");
-        (info.WalkSpeed, info.RunSpeed).Should().Be((85, 122), "the walk and run speeds of the template");
+        (info.WalkSpeed, info.RunSpeed).Should().Be((125, 179), "the walk and run speeds of the template, times the dexterity multiplier of 30: 85 and 122 times 1 + 30 / 64, rounded");
         (info.CollisionRadius, info.CollisionHeight).Should().Be((7.5, 24), "the male collision of the template");
         info.InventoryLimit.Should().Be(80, "a character that is not a dwarf");
         info.NameColor.Should().Be(0xFFFFFF);
@@ -170,7 +170,7 @@ public sealed class EnterWorldTests
         WorldPackets.ReadRevive(await client.ReceiveAsync()).Should().Be(1);
         var player = game.World.FindPlayer(1)!;
         player.IsDead.Should().BeFalse();
-        player.CurrentHp.Should().Be(65, "65 per cent of the 100 maximum HP, as RespawnRestoreHP gives");
+        player.CurrentHp.Should().BeApproximately(151 * 0.65, 1e-9, "65 per cent of the maximum HP of 151, as RespawnRestoreHP gives");
         player.CurrentMp.Should().Be(40, "RespawnRestoreMP is zero, so the MP is kept");
         player.CurrentCp.Should().Be(60, "RespawnRestoreCP is zero, so the CP is kept");
         (player.X, player.Y, player.Z).Should().Be((82512, 148649, -3495), "the sandbox point");

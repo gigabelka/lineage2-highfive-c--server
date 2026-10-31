@@ -1,4 +1,5 @@
 using L2.GameServer.Actors;
+using L2.GameServer.Characters;
 using L2.GameServer.Data;
 using L2.GameServer.Items;
 using L2.GameServer.World;
@@ -22,8 +23,33 @@ internal static class PlayerFixtures
         SwimWalk: 50,
         SwimRun: 50,
         CollisionMale: new Collision(7.5, 24),
-        CollisionFemale: new Collision(7.0, 23.5));
+        CollisionFemale: new Collision(7.0, 23.5),
+        PAtk: 4,
+        MAtk: 6,
+        PDef: 80,
+        MDef: 41,
+        CritRate: 4,
+        PAtkSpd: 300,
+        MAtkSpd: 333,
+        AtkRange: 40,
+        RndDam: 10);
+
+    /// <summary>The level-up table of the test datapack, which holds class 0 at the level-one gains the fighter template uses.</summary>
+    public static PlayerLevelUps LevelUps => TestDatapack.Shared.LevelUps;
+
+    /// <summary>A fighter with a sword in its right hand, so that its weapon random damage is zero and its formulas are exact.</summary>
+    public static Player CreateWithSword(WorldRegistry registry, int objectId, string name)
+    {
+        var sword = new ItemInstance(
+            ObjectId: 9001,
+            Template: new ItemTemplate(2369, "Squire's Sword", ItemKind.Weapon, BodyPart.RHand),
+            Count: 1,
+            EnchantLevel: 0,
+            Location: ItemLocation.Paperdoll,
+            Slot: Paperdoll.RightHand);
+        return new Player(registry, CharacterRecords.Create(objectId, name, account: "account"), FighterTemplate, LevelUps, new PlayerInventory([sword]));
+    }
 
     public static Player Create(WorldRegistry registry, int objectId, string name) =>
-        new(registry, CharacterRecords.Create(objectId, name, account: "account"), FighterTemplate, new PlayerInventory([]));
+        new(registry, CharacterRecords.Create(objectId, name, account: "account"), FighterTemplate, LevelUps, new PlayerInventory([]));
 }

@@ -13,6 +13,7 @@ public sealed record GameData(
     PlayerTemplates Templates,
     PlayerLevelUps LevelUps,
     BaseStatBonus StatBonus,
+    HitConditionBonus HitConditions,
     ItemTemplates Items,
     InitialEquipment InitialEquipment,
     DatapackRegistries Registries)
@@ -31,6 +32,7 @@ public sealed record GameData(
             PlayerTemplates.Load(templates),
             PlayerLevelUps.Load(templates),
             BaseStatBonus.Load(Path.Combine(data, "stats", "statBonus.xml")),
+            HitConditionBonus.Load(Path.Combine(data, "stats", "hitConditionBonus.xml")),
             new ItemTemplates(Path.Combine(data, "stats", "items"), options.CustomItems),
             InitialEquipment.Load(Path.Combine(players, "initialEquipment.xml")),
             new DatapackRegistries(data, options.CustomNpcs, options.CustomSkills));

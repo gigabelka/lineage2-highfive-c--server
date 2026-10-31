@@ -4,6 +4,7 @@
 using System.Xml;
 using System.Xml.Linq;
 using L2.Commons.Xml;
+using L2.GameServer.Items;
 
 namespace L2.GameServer.Data;
 
@@ -24,7 +25,17 @@ public sealed record PlayerTemplate(
     int SwimWalk,
     int SwimRun,
     Collision CollisionMale,
-    Collision CollisionFemale);
+    Collision CollisionFemale,
+    int PAtk = 0,
+    int MAtk = 0,
+    int PDef = 0,
+    int MDef = 0,
+    int CritRate = 4,
+    int PAtkSpd = 300,
+    int MAtkSpd = 333,
+    int AtkRange = 40,
+    int RndDam = 0,
+    WeaponType AttackType = WeaponType.Fist);
 
 /// <summary>The radius and the height of a body, in units. The client uses them to stand a body on the ground.</summary>
 public sealed record Collision(double Radius, double Height);
@@ -83,7 +94,42 @@ public sealed class PlayerTemplates
             SwimWalk: ReadInt(moveSpeed, "slowSwim", path),
             SwimRun: ReadInt(moveSpeed, "fastSwim", path),
             CollisionMale: ReadCollision(staticData, "collisionMale", path),
-            CollisionFemale: ReadCollision(staticData, "collisionFemale", path));
+            CollisionFemale: ReadCollision(staticData, "collisionFemale", path),
+            PAtk: OptionalInt(staticData, "basePAtk", 0),
+            MAtk: OptionalInt(staticData, "baseMAtk", 0),
+            PDef: SumOf(staticData, "basePDef", ["chest", "legs", "head", "feet", "gloves", "underwear", "cloak"], path),
+            // The reference sums the rear, left ear, right finger, right finger and neck. The second finger is the right one, a slip that the port keeps,
+            // so the magical defence of a character matches the reference's.
+            MDef: SumOf(staticData, "baseMDef", ["rear", "lear", "rfinger", "rfinger", "neck"], path),
+            CritRate: OptionalInt(staticData, "baseCritRate", 4),
+            PAtkSpd: OptionalInt(staticData, "basePAtkSpd", 300),
+            MAtkSpd: 333,
+            AtkRange: OptionalInt(staticData, "baseAtkRange", 40),
+            RndDam: OptionalInt(staticData, "baseRndDam", 0),
+            AttackType: ReadWeaponType(staticData, path));
+    }
+
+    /// <summary>
+    /// The sum of the named children of a defence block. A block or a child that the datapack does not have counts as zero, as the reference reads them
+    /// with a default of zero.
+    /// </summary>
+    private static int SumOf(XElement staticData, string block, string[] children, string path)
+    {
+        var element = staticData.Element(block);
+        return element is null ? 0 : children.Sum(child => element.Element(child) is { } value ? XmlConvert.ToInt32(value.Value) : 0);
+    }
+
+    /// <summary>A value the reference reads with a default, which the port keeps: a missing element takes the default.</summary>
+    private static int OptionalInt(XElement parent, string name, int defaultValue) =>
+        parent.Element(name) is { } element ? XmlConvert.ToInt32(element.Value) : defaultValue;
+
+    /// <summary>The attack class of the template. A template with none is a fist class, as the reference's default is.</summary>
+    private static WeaponType ReadWeaponType(XElement staticData, string path)
+    {
+        var text = staticData.Element("baseAtkType")?.Value ?? "Fist";
+        return Enum.TryParse<WeaponType>(text, ignoreCase: true, out var type)
+            ? type
+            : throw new InvalidDataException($"{path}: baseAtkType '{text}' is not a weapon type.");
     }
 
     private static int ReadInt(XElement parent, string name, string path) => XmlConvert.ToInt32(ReadText(parent, name, path));

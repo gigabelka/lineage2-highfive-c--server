@@ -11,7 +11,13 @@ namespace L2.GameServer.Data;
 /// The maximum HP, MP and CP of a class at one level, before the bonus of the attribute that scales it. The reference stores them in single
 /// precision, and so does the port, so a value is multiplied the same way.
 /// </summary>
-public sealed record LevelUpGain(float Hp, float Mp, float Cp);
+/// <param name="Hp">The maximum HP at the level, before the constitution multiplier.</param>
+/// <param name="Mp">The maximum MP at the level, before the mentality multiplier.</param>
+/// <param name="Cp">The maximum CP at the level, before the constitution multiplier.</param>
+/// <param name="HpRegen">The HP regeneration at the level, before the level and constitution modifiers.</param>
+/// <param name="MpRegen">The MP regeneration at the level, before the level and mentality modifiers.</param>
+/// <param name="CpRegen">The CP regeneration at the level, before the level and constitution modifiers.</param>
+public sealed record LevelUpGain(float Hp, float Mp, float Cp, float HpRegen = 0, float MpRegen = 0, float CpRegen = 0);
 
 /// <summary>
 /// The level-up table of each template in <c>stats/players/templates/**</c>, keyed by class id and then by level. The reference reads the same files
@@ -96,7 +102,10 @@ public sealed class PlayerLevelUps
     private static LevelUpGain ReadGain(XElement row, string path) => new(
         Hp: ReadSingle(row, "hp", path),
         Mp: ReadSingle(row, "mp", path),
-        Cp: ReadSingle(row, "cp", path));
+        Cp: ReadSingle(row, "cp", path),
+        HpRegen: row.Element("hpRegen") is null ? 0 : ReadSingle(row, "hpRegen", path),
+        MpRegen: row.Element("mpRegen") is null ? 0 : ReadSingle(row, "mpRegen", path),
+        CpRegen: row.Element("cpRegen") is null ? 0 : ReadSingle(row, "cpRegen", path));
 
     // The reference parses a double and casts it to a float, so the cast is done in the same order here.
     private static float ReadSingle(XElement row, string name, string path)

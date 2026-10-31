@@ -71,7 +71,7 @@ public sealed class TrimmedDatapackTests
     {
         var data = GameData.Load(Datapack());
 
-        data.LevelUps.Get(56, 1).Should().Be(new LevelUpGain(80.0f, 30.0f, 64.0f));
+        data.LevelUps.Get(56, 1).Should().Be(new LevelUpGain(80.0f, 30.0f, 64.0f, 2.0f, 0.9f, 2.0f));
     }
 
     [SkippableFact]

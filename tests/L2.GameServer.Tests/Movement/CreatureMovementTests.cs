@@ -1,5 +1,6 @@
 using FluentAssertions;
 using L2.GameServer.Actors;
+using L2.GameServer.Items;
 using L2.GameServer.Tests.Support;
 using L2.GameServer.World;
 using Xunit;
@@ -133,15 +134,27 @@ public sealed class CreatureMovementTests
     }
 
     [Fact]
-    public void A_creature_without_speed_does_not_move()
+    public void A_monster_whose_template_gives_no_walk_speed_walks_at_the_reference_minimum_of_one_tenth()
     {
+        // The reference reads a walk speed of zero or less in a monster's template as 0.1, so the monster still moves.
         var fixture = WorldFixture.Create();
         var npc = NewNpc(fixture, speed: 0);
         npc.SpawnMe(StartX, StartY, StartZ);
 
-        npc.MoveToLocation(StartX + 1000, StartY, StartZ).Should().BeFalse();
+        npc.MoveSpeed.Should().Be(0.1);
+        npc.MoveToLocation(StartX + 1000, StartY, StartZ).Should().BeTrue();
+    }
 
-        npc.IsMoving.Should().BeFalse();
+    [Fact]
+    public void A_character_without_speed_does_not_move()
+    {
+        var fixture = WorldFixture.Create();
+        var template = PlayerFixtures.FighterTemplate with { Walk = 0 };
+        var player = new Player(fixture.Registry, CharacterRecords.Create(WorldFixture.NextObjectId(), "Still", account: "account"), template, PlayerFixtures.LevelUps, new PlayerInventory([]));
+        player.SpawnMe(StartX, StartY, StartZ);
+
+        player.MoveToLocation(StartX + 1000, StartY, StartZ).Should().BeFalse();
+        player.IsMoving.Should().BeFalse();
     }
 
     [Fact]
@@ -228,7 +241,7 @@ public sealed class CreatureMovementTests
     public void A_creature_that_must_stay_on_the_ground_stops_when_its_height_jumps()
     {
         var fixture = WorldFixture.Create();
-        var mob = new TestAttackable(fixture.Registry, WorldFixture.NextObjectId()) { MoveSpeed = 150 };
+        var mob = new TestAttackable(fixture.Registry, WorldFixture.NextObjectId(), walk: 150);
         mob.SpawnMe(StartX, StartY, StartZ);
         var arrivals = 0;
         mob.Arrived += _ => arrivals++;
@@ -260,7 +273,7 @@ public sealed class CreatureMovementTests
     }
 
     private static Npc NewNpc(WorldFixture fixture, double speed) =>
-        new(fixture.Registry, WorldFixture.NextObjectId(), "Walker", templateId: 20583) { MoveSpeed = speed };
+        new(fixture.Registry, WorldFixture.NextObjectId(), "Walker", NpcFixtures.Template(20583, walk: speed));
 
-    private sealed class TestAttackable(WorldRegistry registry, int objectId) : Attackable(registry, objectId, "Mob", templateId: 20583);
+    private sealed class TestAttackable(WorldRegistry registry, int objectId, double walk) : Attackable(registry, objectId, "Mob", NpcFixtures.Template(20583, walk: walk));
 }

@@ -13,7 +13,8 @@ status and the size estimates the plan asks for.
 | M2 Login server and link | Done in code on branch `m2-login-link`, which starts from `m1-crypto-network`. Tests green with MariaDB 10.4.32, and the two halves checked as two processes (see below). Documentation written. Not checked with a real client: there is none on this machine. |
 | M3 Game bootstrap, world, instances, game time, movement | M3a to M3c done in code on branch `m3-game-world`, which starts from `m2-login-link`. Tests green with MariaDB 10.4.32. Documentation written for those parts. M3d is partly done: the client listener, the protocol check, the play request to the login half and the dispatch table with its ignored-packet rule are in code (see [game-network-protocol.md](game-network-protocol.md)). The trimmed datapack is in `data/`, tracked in commit `e099a85` (see [datapack-trim.md](datapack-trim.md)). The character list, its selection, its deletion and the character creation (parts 2 and 3 below) are in code, and so are the enter-world sequence, the minimal item layer and the death with the village restart, and the walk (part 4 below), and so are the return to the selection and the kick from the login half (part 5 below). Their SQL has not run against a database. The real-client check is not run. |
 | M4 Datapack loaders | M4a and M4b are in code in the working tree of `m3-game-world`. The XML reader and its schema check are committed (`fecfa24`); the rest is not committed. The exit criterion is tested by `DatapackRegistryTests`, which runs against the trimmed datapack (see [data-layer.md](data-layer.md)). |
-| M5 to M13, O1, O2 | Not started |
+| M5 Stats and combat | Done in code on branch `m3-game-world`, not committed. The 127 statistics, the calculators and the curves, the regeneration, the damage, the hit, the shield, the effects and the attack flow are in code; the casting, the effect list, the paperdoll and the sieges are not (see [combat-and-formulas.md](combat-and-formulas.md)). The formulas are tested, and the real-client check is not run. |
+| M6 to M13, O1, O2 | Not started |
 
 M1 delivers: the Blowfish engine with the protocol's word order; the checksum and the XOR pass; the login cipher with its
 static and session phases; the game cipher with its rolling counter; the modulus scramble and raw RSA without padding; the
@@ -87,7 +88,7 @@ their paperdoll slots, and the starting equipment of each class, which creation 
 its position, HP, MP and CP. The death and the village restart are in too: `Die` is sent when a character dies, `RequestRestartPoint` moves it to the
 sandbox point and revives it with the configured shares, and a character that enters with no HP enters dead. A walk request starts the walk, and a place the client reports is taken, corrected or refused as the M3c check
 decides. The sandbox start point lies in no peace zone of the shipped datapack, which a test checks. The UserInfo values that depend on the
-stats are zero until M5. The real-client check is not run, and the SQL of the item rows, the saved state and the item list has not run against a
+stats come from the calculators since M5, with the defence of the body alone until the worn armour of M9a. The real-client check is not run, and the SQL of the item rows, the saved state and the item list has not run against a
 database. The solution passes 549 tests without the database (208 in `L2.GameServer.Tests`, 40 in `L2.LoginServer.Tests`, 96 in
 `L2.Integration.Tests`, 74 in `L2.Network.Tests`, 131 in `L2.Commons.Tests`) and skips the 22 that need it. Those 22 were not run. Running the
 host also found a defect of the port's own: the client listener's packet executor was disposed twice, because the host registers the listener as a
@@ -110,6 +111,15 @@ are asserted: 19,200 items, 8,144 skills (8,136 in the base files), 65,965 skill
 every effect and condition name the data uses is in a registry. The solution passes 612 tests without the database (244 in `L2.GameServer.Tests`,
 40 in `L2.LoginServer.Tests`, 111 in `L2.Integration.Tests`, 74 in `L2.Network.Tests`, 143 in `L2.Commons.Tests`) and skips the 22 that need it.
 Those 22 were not run.
+
+M5 delivers the statistics and the combat. `Stat` has the 127 members of the reference, with their datapack names (`StatNames`). `CreatureStats` holds one
+calculator per statistic, and a calculator is an immutable ordered list of functions, copied when it changes, so the set of a monster without skills is shared.
+The base curves of the characteristics, the vitals, the attack, the defence and the speeds come from the templates (`NpcBaseStats`, `PlayerBaseStats`), and the
+template and the level-up table of a character are read with the attack, the defence and the regeneration they need. `Formulas` has the regeneration, the
+damage, the critical, the hit, the shield, the speeds, the effects and the traits, as pure functions; `AttackFlow` decides an attack when it starts and lands the
+hit at its tick. The world holds the combat tables, and `CombatSettings` reads the keys of `Player.ini`, `NPC.ini`, `General.ini` and `Custom/ClassBalance.ini`.
+The solution passes 720 tests without the database (348 in `L2.GameServer.Tests`, 40 in `L2.LoginServer.Tests`, 115 in `L2.Integration.Tests`, 74 in
+`L2.Network.Tests`, 143 in `L2.Commons.Tests`) and skips the 22 that need it. Those 22 were not run.
 
 ## What M3d found in the reference
 

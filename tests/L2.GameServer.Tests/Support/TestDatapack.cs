@@ -24,6 +24,7 @@ internal static class TestDatapack
         Directory.CreateDirectory(templates);
         File.WriteAllText(Path.Combine(players, "experience.xml"), ExperienceXml);
         File.WriteAllText(Path.Combine(root, "data", "stats", "statBonus.xml"), StatBonusXml());
+        File.WriteAllText(Path.Combine(root, "data", "stats", "hitConditionBonus.xml"), HitConditionXml);
         File.WriteAllText(Path.Combine(templates, "Fighter.xml"), Template(0, con: 33, men: 30));
         File.WriteAllText(Path.Combine(templates, "Warrior.xml"), Template(1, con: 33, men: 30));
         File.WriteAllText(Path.Combine(templates, "DarkFighter.xml"), Template(31, con: 32, men: 26));
@@ -100,12 +101,35 @@ internal static class TestDatapack
             <baseMoveSpd><walk>85</walk><run>122</run><slowSwim>50</slowSwim><fastSwim>50</fastSwim></baseMoveSpd>
             <collisionMale><radius>7.5</radius><height>24</height></collisionMale>
             <collisionFemale><radius>7.0</radius><height>23.5</height></collisionFemale>
+            <basePAtk>4</basePAtk>
+            <baseMAtk>6</baseMAtk>
+            <basePDef><chest>31</chest><legs>18</legs><head>12</head><feet>7</feet><gloves>8</gloves><underwear>3</underwear><cloak>1</cloak></basePDef>
+            <baseMDef><rear>9</rear><lear>9</lear><rfinger>5</rfinger><lfinger>5</lfinger><neck>13</neck></baseMDef>
+            <baseCritRate>4</baseCritRate>
+            <basePAtkSpd>300</basePAtkSpd>
+            <baseAtkRange>40</baseAtkRange>
+            <baseRndDam>10</baseRndDam>
+            <baseAtkType>SWORD</baseAtkType>
           </staticData>
           <lvlUpgainData>
-            <level val="1"><hp>100.0</hp><mp>50.0</mp><cp>60.0</cp></level>
-            <level val="2"><hp>110.0</hp><mp>55.0</mp><cp>66.0</cp></level>
+            <level val="1"><hp>100.0</hp><mp>50.0</mp><cp>60.0</cp><hpRegen>2.0</hpRegen><mpRegen>1.0</mpRegen><cpRegen>2.0</cpRegen></level>
+            <level val="2"><hp>110.0</hp><mp>55.0</mp><cp>66.0</cp><hpRegen>2.5</hpRegen><mpRegen>1.5</mpRegen><cpRegen>2.5</cpRegen></level>
           </lvlUpgainData>
         </list>
+        """;
+
+    /// <summary>The place bonuses of the reference's file, which the formulas tests check against.</summary>
+    private const string HitConditionXml = """
+        <?xml version="1.0" encoding="UTF-8"?>
+        <hitConditionBonus>
+          <back val="10" />
+          <dark val="-10" />
+          <front val="0" />
+          <high val="3" />
+          <low val="-3" />
+          <rain val="-3" />
+          <side val="5" />
+        </hitConditionBonus>
         """;
 
     private static string StatBonusXml()

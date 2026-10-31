@@ -1,4 +1,5 @@
 using L2.GameServer.Movement;
+using L2.GameServer.Stats;
 using L2.GameServer.Time;
 using L2.GameServer.World;
 using Microsoft.Extensions.Logging.Abstractions;
@@ -33,14 +34,14 @@ internal sealed class WorldFixture
         NeighborTurnOnTime: TimeSpan.FromSeconds(1),
         NeighborTurnOffTime: TimeSpan.FromSeconds(90));
 
-    public static WorldFixture Create(WorldConfig? config = null)
+    public static WorldFixture Create(WorldConfig? config = null, CombatTables? combat = null)
     {
         var scheduler = new ManualScheduler();
         var time = new FakeTimeProvider(LocalMidnight());
         var clock = new GameTimeTaskManager(scheduler, time, NullLogger<GameTimeTaskManager>.Instance);
         var movement = new MovementTaskManager(scheduler, NullLogger<MovementTaskManager>.Instance);
         var grid = new WorldRegionGrid(scheduler, config ?? DefaultConfig);
-        return new WorldFixture(new WorldRegistry(grid, clock, movement), scheduler, time);
+        return new WorldFixture(new WorldRegistry(grid, clock, movement, combat ?? TestCombat.Shared), scheduler, time);
     }
 
     /// <summary>

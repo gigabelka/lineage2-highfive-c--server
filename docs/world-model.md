@@ -15,7 +15,7 @@ is `ref:docs/10-game-world-model.md`; the reference code is `ref:java/.../entity
 | `Player` | Ported: object id, character id, account. The character record comes in M3d. |
 | `Summon` | Ported as an abstract class with its owner. Pets and servitors come in M10. |
 | `Npc` | Ported: template id. The template comes from the datapack in M4. |
-| `Attackable` | Ported as an abstract class. It stops when its region goes inactive. Aggro comes in M5 and M7. |
+| `Attackable` | Ported as an abstract class. It stops when its region goes inactive. Aggro comes in M7. |
 
 The reference's type tree has about 60 more classes (monsters, guards, folk, doors, vehicles and so on). None of them is ported. The
 reference answers "what kind of object is this" with an enum of 87 instance types and with `isX()` helpers. The port uses the class
@@ -62,7 +62,7 @@ at that moment. A playable object that comes back before the timer fires keeps t
 fires, not when it was set. Setting `GridsAlwaysOn = True` keeps every region active and schedules no timers, as in the reference.
 
 When a region turns on or off, every object inside it is told through `OnRegionActivityChanged`. An attackable stops moving when its
-region turns off; the rest of its AI switch-off (target, aggro, spawn return) comes with the AI in M5 and M7.
+region turns off; the rest of its AI switch-off (target, aggro, spawn return) comes with the AI in M7.
 
 The reference also counts active neighbours to answer "may this region use geodata", a question the port does not ask yet; the counter
 is not kept.

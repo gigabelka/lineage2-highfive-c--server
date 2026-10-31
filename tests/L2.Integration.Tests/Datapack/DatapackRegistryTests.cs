@@ -1,7 +1,10 @@
+using System.Xml;
 using FluentAssertions;
 using L2.GameServer.Data;
+using L2.GameServer.Stats;
 using L2.GameServer.Documents;
 using L2.GameServer.Documents.Registries;
+using L2.GameServer.Actors;
 using L2.GameServer.Items;
 using L2.Integration.Tests.Support;
 using Xunit;
@@ -96,6 +99,67 @@ public sealed class DatapackRegistryTests
     }
 
     private static DatapackRegistries Registries() => new(DatapackData());
+
+    [SkippableFact]
+    public void Every_monster_template_has_a_stats_block_that_reads_as_base_values_and_the_roster_has_the_reference_numbers()
+    {
+        var npcs = Registries().Npcs;
+        var failures = new List<string>();
+        foreach (var template in npcs.All)
+        {
+            try
+            {
+                _ = NpcBaseStats.From(template);
+            }
+            catch (Exception exception) when (exception is InvalidDataException or FormatException or XmlException)
+            {
+                failures.Add($"{template.Id}: {exception.Message}");
+            }
+        }
+
+        failures.Should().BeEmpty("every template must give its base values");
+        var timakOrc = NpcBaseStats.From(npcs.Find(20583)!);
+        timakOrc.PAtk.Should().BeApproximately(176.36077, 1e-9, "the physical attack written in the template");
+        timakOrc.Strength.Should().Be(40);
+        timakOrc.AttackType.Should().Be(WeaponType.Sword, "the template's type is SWORD");
+        timakOrc.WalkSpeed.Should().Be(80);
+    }
+
+    [SkippableFact]
+    public void Every_stat_name_in_the_data_is_a_statistic_of_the_stat_enum()
+    {
+        var registries = Registries();
+        var used = new SortedSet<string>(StringComparer.Ordinal);
+        var unknown = new SortedSet<string>(StringComparer.Ordinal);
+
+        foreach (var template in AllSkillLevels(registries))
+        {
+            foreach (var func in template.Effects.Values.SelectMany(effects => effects).SelectMany(effect => effect.Funcs))
+            {
+                CheckStat(func.Stat, used, unknown);
+            }
+        }
+
+        foreach (var item in AllItems())
+        {
+            foreach (var func in item.Funcs)
+            {
+                CheckStat(func.Stat, used, unknown);
+            }
+        }
+
+        unknown.Should().BeEmpty("every statistic name the data uses must be a Stat, so that the calculators can take it");
+        used.Should().NotBeEmpty();
+    }
+
+    private static void CheckStat(string name, SortedSet<string> used, SortedSet<string> unknown)
+    {
+        used.Add(name);
+        if (!StatNames.TryFromXmlName(name, out _))
+        {
+            unknown.Add(name);
+        }
+    }
 
     private static ItemTemplates ItemRegistry() => new(Path.Combine(DatapackData(), "stats", "items"));
 

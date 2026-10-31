@@ -2,19 +2,20 @@
 using L2.GameServer.Characters;
 using L2.GameServer.Data;
 using L2.GameServer.Items;
+using L2.GameServer.Stats;
 using L2.GameServer.World;
 
 namespace L2.GameServer.Actors;
 
 /// <summary>
-/// A character in the world. It is built from the row the character was selected with, the template of its class and the items it owns. The stats
-/// and the skills come with M5 and M6; until then the attributes, the speeds and the collision are the template's. A character starts walking, as the
-/// reference's does: its run flag is false until the client asks for a run.
+/// A character in the world. It is built from the row the character was selected with, the template of its class, the level-up table and the items it
+/// owns. Its statistics come from the class base and its calculators, which the character's curves join at the start; its skills come with M6. A
+/// character starts walking, as the reference's does: its run flag is false until the client asks for a run.
 /// </summary>
 public sealed class Player : Playable
 {
-    public Player(WorldRegistry registry, CharacterRecord record, PlayerTemplate template, PlayerInventory inventory)
-        : base(registry, record.ObjectId, record.Name)
+    public Player(WorldRegistry registry, CharacterRecord record, PlayerTemplate template, PlayerLevelUps levelUps, PlayerInventory inventory)
+        : base(registry, record.ObjectId, record.Name, new PlayerBaseStats(template, levelUps), record.Level)
     {
         CharacterId = record.ObjectId;
         AccountName = record.AccountName;
@@ -26,7 +27,6 @@ public sealed class Player : Playable
         HairStyle = record.HairStyle;
         HairColor = record.HairColor;
         Title = record.Title;
-        Level = record.Level;
         Exp = record.Exp;
         Sp = record.Sp;
         VitalityPoints = record.VitalityPoints;
@@ -43,18 +43,15 @@ public sealed class Player : Playable
         var collision = IsFemale ? template.CollisionFemale : template.CollisionMale;
         CollisionRadius = collision.Radius;
         CollisionHeight = collision.Height;
-        WalkSpeed = template.Walk;
-        RunSpeed = template.Run;
-        SwimWalkSpeed = template.SwimWalk;
-        SwimRunSpeed = template.SwimRun;
-        MoveSpeed = WalkSpeed;
 
-        MaxHp = record.MaxHp;
         CurrentHp = record.CurrentHp;
-        MaxMp = record.MaxMp;
         CurrentMp = record.CurrentMp;
-        MaxCp = record.MaxCp;
         CurrentCp = record.CurrentCp;
+
+        foreach (var curve in BaseCurves.ForCharacter)
+        {
+            Stats.AddFunc(curve);
+        }
     }
 
     /// <summary>The primary key of the character in the <c>characters</c> table. It is the same number as <see cref="WorldObject.ObjectId"/>.</summary>
@@ -79,8 +76,6 @@ public sealed class Player : Playable
 
     public string Title { get; }
 
-    public int Level { get; set; }
-
     public long Exp { get; set; }
 
     public long Sp { get; set; }
@@ -104,24 +99,15 @@ public sealed class Player : Playable
     /// <summary>The items the character owns.</summary>
     public PlayerInventory Inventory { get; }
 
-    /// <summary>Units per second when the character walks, from the template.</summary>
-    public double WalkSpeed { get; }
-
-    /// <summary>Units per second when the character runs, from the template.</summary>
-    public double RunSpeed { get; }
-
-    /// <summary>Units per second when the character swims and walks, from the template.</summary>
-    public double SwimWalkSpeed { get; }
-
-    /// <summary>Units per second when the character swims and runs, from the template.</summary>
-    public double SwimRunSpeed { get; }
-
     /// <summary>The height of the body, in units. The radius is <see cref="Creature.CollisionRadius"/>.</summary>
     public double CollisionHeight { get; }
 
-    /// <summary>Whether the character runs rather than walks. It starts walking, and the client's run toggle sets it.</summary>
-    public bool IsRunning { get; set; }
-
     /// <summary>The height the client reported last time it validated its position. The server follows a height step against it.</summary>
     public int ClientZ { get; set; }
+
+    /// <summary>The character's class is its class balance: the multipliers of the formulas are read by the class id.</summary>
+    public override int? BalanceClassId => ClassId;
+
+    /// <summary>A weapon is in the right hand when the character wears one. The formulas read that.</summary>
+    public override bool HasActiveWeapon => Inventory.Weapon is not null;
 }

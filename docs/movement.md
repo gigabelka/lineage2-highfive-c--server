@@ -8,7 +8,7 @@ checks the position that the client reports. The reference is `ref:java/.../enti
 ## Walking
 
 `Creature.MoveToLocation(x, y, z, offset)` starts a walk. It refuses, and returns false, when the creature has no move speed (speed is
-units per second and is set by the stats from M5; until then the owner sets it) or when the destination is outside the map. A walk to a
+units per second and comes from the calculators of M5, which include the dexterity multiplier) or when the destination is outside the map. A walk to a
 point within the offset of the creature is refused too, because there is nothing to walk.
 
 With an offset the creature stops short of the point. The reference subtracts the height difference from the offset, keeps it at least

@@ -22,7 +22,7 @@ public sealed class CharacterLoader(ICharacterStore store, GameData data, WorldR
         var template = data.Templates.Find(record.ClassId)
             ?? throw new InvalidDataException($"Class {record.ClassId} of character {record.ObjectId} has no template in the datapack.");
         var items = store.ListItems(record.ObjectId).Select(stored => ToInstance(record.ObjectId, stored)).ToList();
-        return new Player(world, record, template, new PlayerInventory(items));
+        return new Player(world, record, template, data.LevelUps, new PlayerInventory(items));
     }
 
     /// <summary>Writes the place and the vitals of a player that leaves the world.</summary>

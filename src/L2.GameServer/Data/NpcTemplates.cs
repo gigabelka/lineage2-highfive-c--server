@@ -25,6 +25,9 @@ public sealed class NpcTemplates
     /// <summary>The number of templates.</summary>
     public int Count => _templates.Count;
 
+    /// <summary>Every template, in no particular order.</summary>
+    public IEnumerable<NpcTemplate> All => _templates.Values;
+
     /// <summary>The template with the id, or null when the datapack has none.</summary>
     public NpcTemplate? Find(int id) => _templates.GetValueOrDefault(id);
 

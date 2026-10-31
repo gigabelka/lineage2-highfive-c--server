@@ -149,8 +149,8 @@ public sealed class WorldRegistryTests
     {
         var fixture = WorldFixture.Create();
         var id = WorldFixture.NextObjectId();
-        var first = new Npc(fixture.Registry, id, "First", 1);
-        var second = new Npc(fixture.Registry, id, "Second", 2);
+        var first = new Npc(fixture.Registry, id, "First", NpcFixtures.Template(1));
+        var second = new Npc(fixture.Registry, id, "Second", NpcFixtures.Template(2));
         first.SpawnMe(GiranX, GiranY, GiranZ);
 
         Action spawn = () => second.SpawnMe(GiranX, GiranY, GiranZ);
@@ -212,5 +212,5 @@ public sealed class WorldRegistryTests
 
     private static Player NewPlayer(WorldFixture fixture, string name) => PlayerFixtures.Create(fixture.Registry, WorldFixture.NextObjectId(), name);
 
-    private static Npc NewNpc(WorldFixture fixture) => new(fixture.Registry, WorldFixture.NextObjectId(), "Monster", templateId: 20583);
+    private static Npc NewNpc(WorldFixture fixture) => new(fixture.Registry, WorldFixture.NextObjectId(), "Monster", NpcFixtures.Template(20583));
 }

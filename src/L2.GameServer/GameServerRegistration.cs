@@ -8,6 +8,7 @@ using L2.GameServer.Instances;
 using L2.GameServer.Link;
 using L2.GameServer.Movement;
 using L2.GameServer.Sandbox;
+using L2.GameServer.Stats;
 using L2.GameServer.Time;
 using L2.GameServer.World;
 using L2.Network.Config;
@@ -24,9 +25,14 @@ public static class GameServerRegistration
     /// Registers the world: the region grid and the registry. The world section of the bootstrap is a hosted service, and the host
     /// registers it before the link so that the world is ready when the login half is told about this server.
     /// </summary>
-    public static IServiceCollection AddGameWorld(this IServiceCollection services, WorldConfig config)
+    /// <param name="datapackRoot">The datapack root, which holds <c>data/</c>. The tables of the world are read from it once.</param>
+    /// <param name="datapack">The custom-file switches of <c>General.ini</c>.</param>
+    /// <param name="combat">The combat settings: the formula settings and the class multipliers.</param>
+    public static IServiceCollection AddGameWorld(this IServiceCollection services, WorldConfig config, string datapackRoot, DatapackOptions datapack, CombatSettings combat)
     {
         services.AddSingleton(config);
+        services.AddSingleton(_ => GameData.Load(datapackRoot, datapack));
+        services.AddSingleton(provider => CombatTables.From(provider.GetRequiredService<GameData>(), combat.Rules, combat.ClassBalance));
         services.AddSingleton<WorldRegionGrid>();
         services.AddSingleton<GameTimeTaskManager>();
         services.AddSingleton<MovementTaskManager>();
@@ -46,24 +52,20 @@ public static class GameServerRegistration
     }
 
     /// <summary>
-    /// Registers the client side: the table of accounts, the characters and their creation, the datapack tables, the log of ignored packets and the
-    /// listener. The host registers it after the link, so the link exists when the first client asks for a play check. The datapack is read when
-    /// the first service that needs it is built, which is in the host's start-up; a missing file stops the start with its name in the message.
+    /// Registers the client side: the table of accounts, the characters and their creation, the log of ignored packets and the listener. The host registers
+    /// it after the link, so the link exists when the first client asks for a play check. The datapack tables are the world's, registered by
+    /// <see cref="AddGameWorld"/>.
     /// </summary>
-    /// <param name="datapack">The custom-file switches of <c>General.ini</c>, which decide the datapack files the tables read.</param>
     /// <param name="objectIds">The object id allocator. The host fills it at start-up, before any client can create a character.</param>
     public static IServiceCollection AddGameClients(
         this IServiceCollection services,
         GameClientConfig config,
         NetworkConfig network,
-        string datapackRoot,
-        DatapackOptions datapack,
         CharacterCreationConfig creation,
         SandboxConfig sandbox,
         Func<IdAllocator?> objectIds)
     {
         services.AddSingleton(config);
-        services.AddSingleton(_ => GameData.Load(datapackRoot, datapack));
         services.AddSingleton<ICharacterStore, MySqlCharacterStore>();
         services.AddSingleton(provider => new CharacterList(
             provider.GetRequiredService<ICharacterStore>(),

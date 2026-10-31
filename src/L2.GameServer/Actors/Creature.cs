@@ -1,24 +1,30 @@
 #nullable enable
-// Ported from L2J Mobius CT 2.6, java/org/l2jmobius/gameserver/entity/actor/Creature.java (the movement: moveToLocation, updatePosition, stopMove and the heading, without geodata) (MIT, Copyright (c) 2013 L2jMobius).
+// Ported from L2J Mobius CT 2.6, java/org/l2jmobius/gameserver/entity/actor/Creature.java (the movement: moveToLocation, updatePosition, stopMove and the heading, without geodata; and the statistic getters, which read the calculators through CreatureStat) (MIT, Copyright (c) 2013 L2jMobius).
 // See NOTICE in the repository root.
+using L2.Commons.Util;
+using L2.GameServer.Combat;
+using L2.GameServer.Data;
+using L2.GameServer.Items;
 using L2.GameServer.Movement;
+using L2.GameServer.Stats;
 using L2.GameServer.Time;
 using L2.GameServer.World;
 
 namespace L2.GameServer.Actors;
 
 /// <summary>
-/// The base of everything that can be affected by effects, fight, or move. Stats, effects, skills and AI come in later milestones.
-/// The movement is here: a creature walks in a straight line at its move speed, one step per game tick, and arrives when the distance
-/// is covered.
+/// The base of everything that can be affected by effects, fight, or move. A creature's statistics come from its <see cref="Base"/> values and its
+/// calculators (<see cref="Stats"/>); its movement is a straight line at its move speed, one step per game tick, and it arrives when the distance is
+/// covered.
 /// </summary>
 /// <remarks>
-/// Without geodata there is no path-finding. The reference's branches for geodata, doors, fences, water, flying and vehicles are not
-/// ported: in this port every straight line is passable. Path-finding comes with the geodata in a later step, and the movement code is
-/// written so that a path can replace the straight line. A move that arrives is cleared at once; the reference keeps it until the
-/// next move, so its <c>isMoving</c> stays true after arrival.
+/// Without geodata there is no path-finding. The reference's branches for geodata, doors, fences, water, flying and vehicles are not ported: in this port
+/// every straight line is passable, and no creature is in water. Path-finding comes with the geodata in a later step, and the movement code is written
+/// so that a path can replace the straight line. A move that arrives is cleared at once; the reference keeps it until the next move, so its
+/// <c>isMoving</c> stays true after arrival.
 /// </remarks>
-public abstract class Creature(WorldRegistry registry, int objectId, string name) : WorldObject(registry, objectId, name)
+public abstract class Creature(WorldRegistry registry, int objectId, string name, CreatureBaseStats baseStats, int level)
+    : WorldObject(registry, objectId, name)
 {
     /// <summary>The heading unit of the client: 65536 units per turn.</summary>
     private const double HeadingPerDegree = 182.044444444;
@@ -32,29 +38,45 @@ public abstract class Creature(WorldRegistry registry, int objectId, string name
     private const int GroundJumpHeight = 300;
 
     private readonly object _moveGate = new();
+    private readonly bool[] _chargedShots = new bool[Enum.GetValues<ShotType>().Length];
     private MoveData? _move;
 
-    /// <summary>Units per second. Stats set it from M5 on; until then the class that owns the creature sets it.</summary>
-    public double MoveSpeed { get; set; }
+    /// <summary>The values the creature's statistics start from: the template of a monster, or the class of a character.</summary>
+    public CreatureBaseStats Base { get; } = baseStats;
 
-    /// <summary>
-    /// Half the width of the body. It is subtracted from the distance when the arrival is checked. The templates set it in M4.
-    /// </summary>
+    private CreatureStats? _stats;
+
+    /// <summary>The calculators of the creature's statistics, which the functions of its items, skills and effects change.</summary>
+    public CreatureStats Stats => _stats ??= new CreatureStats(this);
+
+    /// <summary>The level. A character's level changes; a monster's is its template's.</summary>
+    public int Level { get; protected set; } = level;
+
+    /// <summary>The level modifier of the formulas: <c>(level + 89) / 100</c>, which is 0.90 at level 1.</summary>
+    public double LevelMod => (Level + 89) / 100d;
+
+    /// <summary>The tables of the combat formulas, which the world holds.</summary>
+    public CombatTables Combat => Registry.Combat;
+
+    /// <summary>Half the width of the body. It is subtracted from the distance when the arrival is checked, and it is part of the attack range.</summary>
     public double CollisionRadius { get; set; }
 
+    /// <summary>Whether the creature runs rather than walks. A monster walks until its AI runs it; a character's run toggle sets it.</summary>
+    public bool IsRunning { get; set; }
+
     /// <summary>
-    /// The maximum and the current HP, MP and CP. The maxima are derived by the stats of M5; until then the owner sets them from the datapack and the
-    /// record, and a current value is set as the record gives it.
+    /// The maximum HP, MP and CP: the base of the level, through the calculator. The reference clamps them to at least 1 when the chain pulls them down,
+    /// and so does <see cref="CreatureStats.Calc"/>.
     /// </summary>
-    public int MaxHp { get; set; }
+    public int MaxHp => (int)Stats.Calc(Stat.MaxHp, Base.HpMax(Level), null, null);
+
+    public int MaxMp => (int)Stats.Calc(Stat.MaxMp, Base.MpMax(Level), null, null);
+
+    public int MaxCp => (int)Stats.Calc(Stat.MaxCp, Base.CpMax(Level), null, null);
 
     public double CurrentHp { get; set; }
 
-    public int MaxMp { get; set; }
-
     public double CurrentMp { get; set; }
-
-    public int MaxCp { get; set; }
 
     public double CurrentCp { get; set; }
 
@@ -65,8 +87,7 @@ public abstract class Creature(WorldRegistry registry, int objectId, string name
     public event Action<Creature>? Died;
 
     /// <summary>
-    /// Kills the creature: its current HP is zero, it is dead, and <see cref="Died"/> is raised. A creature that is dead already is not killed again. The
-    /// damage that kills it comes with M5.
+    /// Kills the creature: its current HP is zero, it is dead, and <see cref="Died"/> is raised. A creature that is dead already is not killed again.
     /// </summary>
     public void Die()
     {
@@ -78,6 +99,19 @@ public abstract class Creature(WorldRegistry registry, int objectId, string name
         IsDead = true;
         CurrentHp = 0;
         Died?.Invoke(this);
+    }
+
+    /// <summary>
+    /// Lowers the current HP by the damage, and kills the creature when no HP is left. The attacker and the skill are the source of the damage; the
+    /// reference uses them for the kill messages and the reflection, which come with the packet layer and the skill of M6.
+    /// </summary>
+    public void ReduceCurrentHp(double damage, Creature? attacker, IFormulaSkill? skill)
+    {
+        CurrentHp -= damage;
+        if (CurrentHp < 1)
+        {
+            Die();
+        }
     }
 
     /// <summary>
@@ -98,6 +132,266 @@ public abstract class Creature(WorldRegistry registry, int objectId, string name
         return true;
     }
 
+    /// <summary>The characteristic values of the creature, after its functions. Each one is read through the calculator, as the reference reads it.</summary>
+    public int Strength => (int)Stats.Calc(Stat.StatStr, Base.Strength, null, null);
+
+    public int Dexterity => (int)Stats.Calc(Stat.StatDex, Base.Dexterity, null, null);
+
+    public int Constitution => (int)Stats.Calc(Stat.StatCon, Base.Constitution, null, null);
+
+    public int Intelligence => (int)Stats.Calc(Stat.StatInt, Base.Intelligence, null, null);
+
+    public int Wittiness => (int)Stats.Calc(Stat.StatWit, Base.Wittiness, null, null);
+
+    public int Mentality => (int)Stats.Calc(Stat.StatMen, Base.Mentality, null, null);
+
+    /// <summary>
+    /// The multiplier of a characteristic at the creature's own value of it, from the table of <c>statBonus.xml</c>. A value above the table's last row
+    /// reads the last row, where the reference would fail with an index error.
+    /// </summary>
+    public double BaseBonus(BaseStat stat)
+    {
+        var value = stat switch
+        {
+            BaseStat.Strength => Strength,
+            BaseStat.Intelligence => Intelligence,
+            BaseStat.Dexterity => Dexterity,
+            BaseStat.Wittiness => Wittiness,
+            BaseStat.Constitution => Constitution,
+            BaseStat.Mentality => Mentality,
+            _ => throw new ArgumentOutOfRangeException(nameof(stat), stat, null),
+        };
+        return Combat.StatBonus.Get(stat, Math.Clamp(value, 0, BaseStatBonus.MaxStatValue - 1));
+    }
+
+    /// <summary>
+    /// The walking speed, in units per second: the base of the template, through the calculator. A base of zero or less gives 0, as the reference does.
+    /// </summary>
+    public double WalkSpeed => Base.WalkSpeed <= 0 ? 0 : Stats.Calc(Stat.MoveSpeed, Base.WalkSpeed, null, null);
+
+    /// <summary>The running speed, in units per second.</summary>
+    public double RunSpeed => Base.RunSpeed <= 0 ? 0 : Stats.Calc(Stat.MoveSpeed, Base.RunSpeed, null, null);
+
+    /// <summary>The walking speed in water, in units per second. No creature is in water in this port, so it is read for completeness only.</summary>
+    public double SwimWalkSpeed => Base.SwimWalkSpeed <= 0 ? 0 : Stats.Calc(Stat.MoveSpeed, Base.SwimWalkSpeed, null, null);
+
+    /// <summary>The running speed in water, in units per second.</summary>
+    public double SwimRunSpeed => Base.SwimRunSpeed <= 0 ? 0 : Stats.Calc(Stat.MoveSpeed, Base.SwimRunSpeed, null, null);
+
+    /// <summary>The speed the creature moves at now: its run speed when it runs, its walk speed otherwise. Units per second.</summary>
+    public double MoveSpeed => IsRunning ? RunSpeed : WalkSpeed;
+
+    /// <summary>The physical attack. The raid multiplier is applied to the base, and the calculator's value is capped by <c>MaxPAtk</c>.</summary>
+    public double PAtk(Creature? target)
+    {
+        var bonus = IsRaid ? Combat.Rules.RaidPAttackMultiplier : 1.0;
+        return Math.Min(CalcStat(Stat.PowerAttack, Base.PAtk * bonus, target, null), Combat.Rules.MaxPAtk);
+    }
+
+    /// <summary>
+    /// The physical defence. A character takes the class multiplier of its own class against a character, and the monster one against anything else; the
+    /// raid multiplier applies to a raid's base.
+    /// </summary>
+    public double PDef(Creature? target)
+    {
+        var defence = IsRaid ? Base.PDef * Combat.Rules.RaidPDefenceMultiplier : Base.PDef;
+        if (target is null || this is not Playable)
+        {
+            return CalcStat(Stat.PowerDefence, defence, target, null);
+        }
+
+        var key = target is Playable ? ClassBalanceKey.PvpPhysicalAttackDefenceMultipliers : ClassBalanceKey.PvePhysicalAttackDefenceMultipliers;
+        var multiplier = BalanceClassId is { } classId ? Combat.ClassBalance.Multiplier(key, classId) : 1f;
+        return multiplier * CalcStat(Stat.PowerDefence, defence, target, null);
+    }
+
+    /// <summary>The magical attack. The raid multiplier is applied to the base, and the calculator's value is capped by <c>MaxMAtk</c>.</summary>
+    public double MAtk(Creature? target, IFormulaSkill? skill)
+    {
+        var bonus = IsRaid ? Combat.Rules.RaidMAttackMultiplier : 1.0;
+        return Math.Min(CalcStat(Stat.MagicAttack, Base.MAtk * bonus, target, skill), Combat.Rules.MaxMAtk);
+    }
+
+    /// <summary>
+    /// The magical defence. A raid's base has its multiplier; when a character is attacked with a skill, the class multiplier of the <paramref name="target"/>
+    /// (the attacker, from this creature's point of view) applies.
+    /// </summary>
+    public double MDef(Creature? target, IFormulaSkill? skill)
+    {
+        var defence = Base.MDef;
+        if (IsRaid)
+        {
+            defence *= Combat.Rules.RaidMDefenceMultiplier;
+        }
+
+        if (skill is not null && target is Playable)
+        {
+            var key = skill.IsMagic ? ClassBalanceKey.PveMagicalSkillDefenceMultipliers : ClassBalanceKey.PvePhysicalSkillDefenceMultipliers;
+            defence *= BalanceOf(key, target);
+        }
+
+        return CalcStat(Stat.MagicDefence, defence, target, skill);
+    }
+
+    /// <summary>The critical rate on the scale of 1000, rounded half up, and capped by <c>MaxPCritRate</c>.</summary>
+    public int CriticalHit(Creature? target, IFormulaSkill? skill)
+    {
+        var value = Math.Min(CalcStat(Stat.CriticalRate, Base.CriticalRate, target, skill), Combat.Rules.MaxPCritRate);
+        return (int)(value + .5);
+    }
+
+    /// <summary>
+    /// The magical critical rate. A skill of a character takes the class multiplier of the target kind, and the result is capped by
+    /// <c>MaxMCritRate</c>. The value is truncated to an integer after each step, as the reference's int arithmetic does.
+    /// </summary>
+    public int MCriticalHit(Creature? target, IFormulaSkill? skill)
+    {
+        var value = (int)CalcStat(Stat.MCriticalRate, 1, target, skill) * 10;
+        if (skill is not null && target is not null && this is Playable && BalanceClassId is { } classId)
+        {
+            var key = target is Playable
+                ? ClassBalanceKey.PvpMagicalSkillCriticalChanceMultipliers
+                : ClassBalanceKey.PveMagicalSkillCriticalChanceMultipliers;
+            value = (int)(value * Combat.ClassBalance.Multiplier(key, classId));
+        }
+
+        return Math.Min(value, Combat.Rules.MaxMCritRate);
+    }
+
+    /// <summary>The accuracy, rounded half up to a whole number.</summary>
+    public int Accuracy => (int)Geometry.JavaRound(CalcStat(Stat.AccuracyCombat, 0, null, null));
+
+    /// <summary>The evasion against an attacker, rounded half up and capped by <c>MaxEvasion</c>.</summary>
+    public int EvasionRate(Creature? target) =>
+        Math.Min((int)Geometry.JavaRound(CalcStat(Stat.EvasionRate, 0, target, null)), Combat.Rules.MaxEvasion);
+
+    /// <summary>The physical attack speed. The reference rounds it to a whole number and keeps it as a double.</summary>
+    public double PAtkSpd => Geometry.JavaRound(CalcStat(Stat.PowerAttackSpeed, Base.PAtkSpd, null, null));
+
+    /// <summary>The magical attack speed, capped by <c>MaxMAtkSpeed</c>, truncated to an integer.</summary>
+    public int MAtkSpd => (int)Math.Min(CalcStat(Stat.MagicAttackSpeed, Base.MAtkSpd, null, null), Combat.Rules.MaxMAtkSpeed);
+
+    /// <summary>The shield defence: the block value of the shield the creature has.</summary>
+    public int ShldDef => (int)CalcStat(Stat.ShieldDefence, 0, null, null);
+
+    /// <summary>The value of a statistic through its calculator, from the given initial value and against the given creature and skill.</summary>
+    public double CalcStat(Stat stat, double init, Creature? target, IFormulaSkill? skill) => Stats.Calc(stat, init, target, skill);
+
+    /// <summary>
+    /// The random part of a damage, as a multiplier near 1. A creature with a weapon takes the weapon's random damage; one without takes the level's
+    /// (<c>5 + sqrt(level)</c>). The value is drawn from both sides of the range, in per cent.
+    /// </summary>
+    public double RandomDamageMultiplier()
+    {
+        var random = HasActiveWeapon ? (int)CalcStat(Stat.RandomDamage, 0, null, null) : 5 + (int)Math.Sqrt(Level);
+        return 1 + (double)Rnd.Get(0 - random, random) / 100;
+    }
+
+    /// <summary>The element of the creature's attack: the element with the highest power, or -2 when every power is zero, as the reference returns.</summary>
+    public int AttackElement
+    {
+        get
+        {
+            var best = -2;
+            var bestPower = 0;
+            for (var element = Elements.Fire; element <= Elements.Dark; element++)
+            {
+                var power = (int)CalcStat(PowerStat(element), Base.ElementPower(element), null, null);
+                if (power > bestPower)
+                {
+                    best = element;
+                    bestPower = power;
+                }
+            }
+
+            return best;
+        }
+    }
+
+    /// <summary>The power of an element for an attack. An element outside the six gives 0.</summary>
+    public int AttackElementValue(int element) =>
+        element is >= Elements.Fire and <= Elements.Dark ? (int)CalcStat(PowerStat(element), Base.ElementPower(element), null, null) : 0;
+
+    /// <summary>The resistance of an element for a defence. An element outside the six gives 0.</summary>
+    public int DefenseElementValue(int element) =>
+        element is >= Elements.Fire and <= Elements.Dark ? (int)CalcStat(ResistanceStat(element), Base.ElementResistance(element), null, null) : 0;
+
+    /// <summary>The class of the creature's attack. A weapon in hand gives the weapon's class, which the items of M9a provide; without one, the base.</summary>
+    public virtual WeaponType AttackType => Base.AttackType;
+
+    /// <summary>Whether a weapon is in the creature's hand. Only a character can have one until the items of M9a.</summary>
+    public virtual bool HasActiveWeapon => false;
+
+    /// <summary>The item in the creature's left hand as far as a shield block cares. Only a character can wear one, from M9a.</summary>
+    public virtual ShieldKind SecondaryArmor => ShieldKind.None;
+
+    /// <summary>The character's class id for the class multipliers, or null for a creature that has none, such as a monster.</summary>
+    public virtual int? BalanceClassId => null;
+
+    /// <summary>Whether the creature is a raid boss or a grand boss. The raid multipliers apply to it.</summary>
+    public virtual bool IsRaid => false;
+
+    /// <summary>Whether the creature is a servitor. Only a servitor takes the share of its master's statistics.</summary>
+    public virtual bool IsServitor => false;
+
+    /// <summary>Whether the creature is channelling a skill. The reference's channelled skills come with M6a, so no creature channels yet.</summary>
+    public virtual bool IsChanneling => false;
+
+    /// <summary>Whether the creature is casting a skill now. The casting comes with M6a, so no creature casts yet.</summary>
+    public virtual bool IsCastingNow => false;
+
+    /// <summary>Whether the creature is attacking now: its attack has not ended yet, as the reference's attack end time says.</summary>
+    public bool IsAttackingNow => Registry.Clock.GameTicks < Attacks.AttackEndTick;
+
+    /// <summary>The attack state: when the attack ends, when the bow is ready, when the stance ends, and the hit that is pending.</summary>
+    public AttackState Attacks { get; } = new();
+
+    /// <summary>The ammunition of a bow or a crossbow. Only a character can carry arrows, from M9a; a creature with none cannot shoot.</summary>
+    public virtual IAmmunition? Ammunition => null;
+
+    /// <summary>
+    /// The range of a physical attack, in units. With no weapon in hand it is the template's range; with a weapon it is the weapon's range, which the items
+    /// of M9a give through the calculator.
+    /// </summary>
+    public int PhysicalAttackRange => (int)CalcStat(Stat.PowerAttackRange, HasActiveWeapon ? 0 : Base.AtkRange, null, null);
+
+    /// <summary>Whether the creature cannot be hurt. No creature is invulnerable until the effects of M6a.</summary>
+    public virtual bool IsInvul => false;
+
+    /// <summary>Whether the creature is a player.</summary>
+    public bool IsPlayer => this is Player;
+
+    /// <summary>Whether the creature is a player or a summon, which a player controls.</summary>
+    public bool IsPlayable => this is Playable;
+
+    /// <summary>Whether the creature is a monster, a raid boss, a guard or another attackable NPC.</summary>
+    public bool IsAttackable => this is Attackable;
+
+    /// <summary>Whether the creature is a non-player creature.</summary>
+    public bool IsNpc => this is Npc;
+
+    /// <summary>
+    /// Whether this creature is behind <paramref name="target"/>, which is the case where the target is facing away from it. A null target is never
+    /// behind.
+    /// </summary>
+    public bool IsBehind(Creature? target) => target is not null && AttackPosition.Back == Geometry.PositionOf(this, target);
+
+    /// <summary>Whether this creature is in front of <paramref name="target"/>.</summary>
+    public bool IsInFrontOf(Creature? target) => target is not null && AttackPosition.Front == Geometry.PositionOf(this, target);
+
+    /// <summary>The direction from this creature to a point of the map, in degrees from 0 to 360.</summary>
+    public double CalculateDirectionTo(WorldObject target) => Geometry.AngleFrom(X, Y, target.X, target.Y);
+
+    /// <summary>Whether a shot of the kind is charged. A charged shot is spent by the next attack or spell and changes its damage.</summary>
+    public bool IsChargedShot(ShotType shot) => _chargedShots[(int)shot];
+
+    /// <summary>Charges a shot of the kind, as a soulshot or a spiritshot is put into a weapon.</summary>
+    public void ChargeShot(ShotType shot) => _chargedShots[(int)shot] = true;
+
+    /// <summary>Clears a charged shot of the kind, which the next attack or spell spends.</summary>
+    public void UnchargeShot(ShotType shot) => _chargedShots[(int)shot] = false;
+
+    /// <summary>Whether the creature is moving now. A move that arrived is cleared at once.</summary>
     public bool IsMoving
     {
         get
@@ -280,6 +574,32 @@ public abstract class Creature(WorldRegistry registry, int objectId, string name
     }
 
     internal void RaiseArrived() => Arrived?.Invoke(this);
+
+    /// <summary>The class multiplier of the creature's kind, for the formulas that read it.</summary>
+    private double BalanceOf(ClassBalanceKey key, Creature creature) =>
+        creature.BalanceClassId is { } classId ? Combat.ClassBalance.Multiplier(key, classId) : 1f;
+
+    /// <summary>The statistic of the power of an element.</summary>
+    private static Stat PowerStat(int element) => element switch
+    {
+        Elements.Fire => Stat.FirePower,
+        Elements.Water => Stat.WaterPower,
+        Elements.Wind => Stat.WindPower,
+        Elements.Earth => Stat.EarthPower,
+        Elements.Holy => Stat.HolyPower,
+        _ => Stat.DarkPower,
+    };
+
+    /// <summary>The statistic of the resistance to an element.</summary>
+    private static Stat ResistanceStat(int element) => element switch
+    {
+        Elements.Fire => Stat.FireRes,
+        Elements.Water => Stat.WaterRes,
+        Elements.Wind => Stat.WindRes,
+        Elements.Earth => Stat.EarthRes,
+        Elements.Holy => Stat.HolyRes,
+        _ => Stat.DarkRes,
+    };
 
     /// <summary>The heading of a direction, in the client's units. It is the reference's <c>calculateHeadingFrom</c>.</summary>
     private static int CalculateHeading(double cos, double sin)

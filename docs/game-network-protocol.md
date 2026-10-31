@@ -137,7 +137,7 @@ world at, in the shared world (instance 0), and the state moves to `InGame`. The
 
 1. `UserInfo`. The port writes the base attributes, the HP, MP and CP, the paperdoll (object ids, item ids and augmentations), the walk, run and
    swimming speeds of the template, the collision, the look, the title, the class, the inventory limit and the reference's default colours. The
-   values that depend on the stats are zero until M5: the P. Atk., P. Atk. Spd., P. Def., evasion, accuracy, critical hit, M. Atk., M. Atk. Spd.
+   values that depend on the stats come from the calculators of M5 (see [combat-and-formulas.md](combat-and-formulas.md)), and the defence counts the body alone until the worn armour of M9a: the P. Atk., P. Atk. Spd., P. Def., evasion, accuracy, critical hit, M. Atk., M. Atk. Spd.
    and M. Def. The move and attack multipliers are one, and the loads are zero until the weight is counted (M9a). The inventory limit is 80, or 100
    for a dwarf: the shipped `MaximumSlotsForNoDwarf` and `MaximumSlotsForDwarf`, which the port does not read yet.
 2. `ItemList`, with every item the character owns.

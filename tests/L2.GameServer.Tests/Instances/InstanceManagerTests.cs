@@ -231,5 +231,5 @@ public sealed class InstanceManagerTests
 
     private static Player NewPlayer(WorldFixture fixture) => PlayerFixtures.Create(fixture.Registry, WorldFixture.NextObjectId(), "Traveller");
 
-    private static Npc NewNpc(WorldFixture fixture) => new(fixture.Registry, WorldFixture.NextObjectId(), "Monster", templateId: 20583);
+    private static Npc NewNpc(WorldFixture fixture) => new(fixture.Registry, WorldFixture.NextObjectId(), "Monster", NpcFixtures.Template(20583));
 }

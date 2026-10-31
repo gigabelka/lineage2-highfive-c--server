@@ -5,6 +5,7 @@ using System.Collections.Concurrent;
 using L2.GameServer.Actors;
 using L2.GameServer.Instances;
 using L2.GameServer.Movement;
+using L2.GameServer.Stats;
 using L2.GameServer.Time;
 
 namespace L2.GameServer.World;
@@ -29,11 +30,12 @@ public sealed class WorldRegistry
     private readonly ConcurrentDictionary<int, Player> _players = new();
     private readonly ConcurrentDictionary<int, InstanceWorld> _instances = new();
 
-    public WorldRegistry(WorldRegionGrid grid, GameTimeTaskManager clock, MovementTaskManager movement)
+    public WorldRegistry(WorldRegionGrid grid, GameTimeTaskManager clock, MovementTaskManager movement, CombatTables combat)
     {
         Grid = grid;
         Clock = clock;
         Movement = movement;
+        Combat = combat;
         _instances[MultiverseInstanceId] = new InstanceWorld(MultiverseInstanceId, pvp: false, exitLocation: null);
         _instances[UniverseInstanceId] = new InstanceWorld(UniverseInstanceId, pvp: false, exitLocation: null);
     }
@@ -45,6 +47,9 @@ public sealed class WorldRegistry
 
     /// <summary>The movement task. Creatures that move register with it.</summary>
     public MovementTaskManager Movement { get; }
+
+    /// <summary>The tables of the combat formulas: the characteristic multipliers, the position bonus, the class multipliers and the settings.</summary>
+    public CombatTables Combat { get; }
 
     public IEnumerable<Player> Players => _players.Values;
 
