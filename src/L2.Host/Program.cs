@@ -1,0 +1,87 @@
+using System.Globalization;
+using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Hosting;
+using Microsoft.Extensions.Logging;
+using Serilog;
+using L2.Commons.Config;
+using L2.Commons.Database;
+using L2.Commons.Ids;
+using L2.Commons.Scheduling;
+using L2.Host;
+using L2.Host.Bootstrap;
+
+const int ExitUsage = 2;
+
+StartupOptions options;
+try
+{
+    options = StartupOptions.Parse(args);
+}
+catch (UsageException exception)
+{
+    Console.Error.WriteLine(exception.Message);
+    return ExitUsage;
+}
+
+if (options.ShowHelp)
+{
+    Console.WriteLine(StartupOptions.Usage);
+    return 0;
+}
+
+// Configuration is read before the file logger exists, so it logs to the console first.
+using (var early = new LoggerConfiguration().WriteTo.Console(formatProvider: CultureInfo.InvariantCulture).CreateLogger())
+using (var earlyFactory = LoggerFactory.Create(logging => logging.AddSerilog(early)))
+{
+    var config = ServerConfig.Load(options.ConfigDirectory, options.Role, earlyFactory.CreateLogger("Configuration"));
+    return await RunAsync(args, options, config);
+}
+
+static async Task<int> RunAsync(string[] args, StartupOptions options, ServerConfig config)
+{
+    var builder = Host.CreateApplicationBuilder(args);
+    builder.Logging.ClearProviders();
+    builder.Logging.AddSerilog(CreateLogger(config.Logging), dispose: true);
+
+    var sizes = config.Threads.Resolve(Environment.ProcessorCount);
+    builder.Services.AddSingleton(TimeProvider.System);
+    builder.Services.AddSingleton(config);
+    builder.Services.AddSingleton(config.Database);
+    builder.Services.AddSingleton(config.Ids);
+    builder.Services.AddSingleton<IScheduler>(services => new ThreadedScheduler(
+        sizes,
+        services.GetRequiredService<TimeProvider>(),
+        services.GetRequiredService<ILogger<ThreadedScheduler>>()));
+    builder.Services.AddSingleton<IDbConnectionFactory, MySqlDbConnectionFactory>();
+    builder.Services.AddSingleton<DatabaseIdCleanup>();
+    builder.Services.AddSingleton<ServerState>();
+    builder.Services.AddHostedService<ServerBootstrap>();
+
+    using var host = builder.Build();
+    var lifetime = host.Services.GetRequiredService<IHostApplicationLifetime>();
+    var logger = host.Services.GetRequiredService<ILogger<ServerBootstrap>>();
+    logger.LogInformation("L2.Host {Version} starting; configuration directory '{Directory}'.", typeof(Program).Assembly.GetName().Version, options.ConfigDirectory);
+
+    await host.StartAsync();
+
+    // --run-seconds stops the host after a fixed time; without it the host runs until Ctrl+C.
+    using var limit = new CancellationTokenSource(options.RunFor ?? Timeout.InfiniteTimeSpan);
+    using var registration = limit.Token.Register(lifetime.StopApplication);
+
+    await host.WaitForShutdownAsync();
+    return Environment.ExitCode;
+}
+
+static Serilog.ILogger CreateLogger(LogSettings settings)
+{
+    Directory.CreateDirectory(settings.Directory);
+    return new LoggerConfiguration()
+        .MinimumLevel.Is(settings.Level)
+        .WriteTo.Console(formatProvider: CultureInfo.InvariantCulture)
+        .WriteTo.File(
+            Path.Combine(settings.Directory, "l2-.log"),
+            formatProvider: CultureInfo.InvariantCulture,
+            rollingInterval: RollingInterval.Day,
+            retainedFileCountLimit: 14)
+        .CreateLogger();
+}

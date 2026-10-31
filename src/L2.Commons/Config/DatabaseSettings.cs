@@ -53,5 +53,8 @@ public sealed record DatabaseSettings(
         SslMode = MySqlSslMode.None,
         AllowPublicKeyRetrieval = true,
         CharacterSet = "utf8mb4",
+        // Count rows that changed, not rows that matched. The start-up cleanup reports its work
+        // from these counts, and a re-run of an UPDATE that changes nothing must report zero.
+        UseAffectedRows = true,
     };
 }
