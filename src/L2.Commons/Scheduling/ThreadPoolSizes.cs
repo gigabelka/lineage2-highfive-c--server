@@ -1,3 +1,5 @@
+// Ported from L2J Mobius CT 2.6, java/org/l2jmobius/commons/config/ThreadConfig.java (MIT, Copyright (c) 2013 L2jMobius).
+// See NOTICE in the repository root.
 namespace L2.Commons.Scheduling;
 
 /// <summary>Worker counts for the three pools, resolved from <c>Threads.ini</c>.</summary>

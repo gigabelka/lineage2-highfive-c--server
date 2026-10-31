@@ -1,3 +1,5 @@
+// Ported from L2J Mobius CT 2.6, java/org/l2jmobius/commons/time/TimeUtil.java (parseDuration) (MIT, Copyright (c) 2013 L2jMobius).
+// See NOTICE in the repository root.
 using System.Globalization;
 using System.Text.RegularExpressions;
 

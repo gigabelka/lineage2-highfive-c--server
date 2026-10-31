@@ -1,3 +1,5 @@
+// Ported from L2J Mobius CT 2.6, java/org/l2jmobius/gameserver/managers/DatabaseIdManager.java (MIT, Copyright (c) 2013 L2jMobius).
+// See NOTICE in the repository root.
 using System.Diagnostics;
 using Dapper;
 using MySqlConnector;
