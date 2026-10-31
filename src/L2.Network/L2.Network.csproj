@@ -1,0 +1,8 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <OutputType>Library</OutputType>
+    <Description>Async socket framework, buffers and packet pipeline. Empty until milestone M1.</Description>
+  </PropertyGroup>
+
+</Project>

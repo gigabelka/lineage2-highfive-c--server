@@ -1,0 +1,12 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <OutputType>Library</OutputType>
+    <Description>Game server: world, actors, movement, combat, skills, items, AI, admin. Empty until milestone M3.</Description>
+    <!-- The Java sources are null-heavy; strict nullability would produce annotation churn
+         that hides real porting bugs. Files are switched to '#nullable enable' one by one
+         as each area is ported (see docs/solution-layout.md). -->
+    <Nullable>disable</Nullable>
+  </PropertyGroup>
+
+</Project>

@@ -1,0 +1,18 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <AssemblyName>L2.Tools.DbInstaller</AssemblyName>
+    <Description>Schema installer and maintenance checks (install, check-kamael).</Description>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\L2.Commons\L2.Commons.csproj" />
+    <PackageReference Include="MySqlConnector" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <InternalsVisibleTo Include="L2.Integration.Tests" />
+  </ItemGroup>
+
+</Project>

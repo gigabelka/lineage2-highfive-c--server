@@ -1,0 +1,24 @@
+<Project>
+
+  <PropertyGroup>
+    <TargetFramework>net10.0</TargetFramework>
+    <LangVersion>latest</LangVersion>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Nullable>enable</Nullable>
+    <TreatWarningsAsErrors>true</TreatWarningsAsErrors>
+    <AnalysisMode>Recommended</AnalysisMode>
+    <Deterministic>true</Deterministic>
+    <Authors>gigabelka</Authors>
+    <Copyright>Copyright (c) 2013 L2jMobius (ported code); Copyright (c) 2026 gigabelka</Copyright>
+    <RepositoryUrl>https://github.com/gigabelka/lineage2-highfive-c--server</RepositoryUrl>
+    <!-- Warning suppressions are listed here, one per line, each with its reason.
+         Keep this list short; it is reviewed at every milestone (see docs/solution-layout.md). -->
+    <NoWarn>$(NoWarn);CA1848;CA1873</NoWarn>
+    <!-- CA1848 / CA1873: prefer LoggerMessage delegates and avoid evaluating log arguments when
+         disabled. Both target hot paths. M0 logs only at startup and on rare failures, so the
+         source-generated delegates are not worth their boilerplate yet. Revisit in M3c, when the
+         game-time tick and movement code start logging from hot paths. -->
+
+  </PropertyGroup>
+
+</Project>
