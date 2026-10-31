@@ -16,6 +16,9 @@ internal static class WorldPackets
     /// <summary>The opcode of <c>TeleportToLocation</c>, from the reference's <c>ServerPackets</c> table.</summary>
     public const byte TeleportToLocationOpcode = 0x22;
 
+    /// <summary>The opcode of <c>ValidateLocation</c>, from the reference's <c>ServerPackets</c> table.</summary>
+    public const byte ValidateLocationOpcode = 0x79;
+
     /// <summary>The opcode of <c>UserInfo</c>, from the reference's <c>ServerPackets</c> table.</summary>
     public const byte UserInfoOpcode = 0x32;
 
@@ -277,6 +280,44 @@ internal static class WorldPackets
         reader.Int16(); // the inventory block: none
         reader.ExpectEnd();
         return items;
+    }
+
+    /// <summary>
+    /// The client's walk to a point: the target, the origin it started from, and the movement mode, which is one for the mouse and zero for the cursor keys.
+    /// </summary>
+    public static byte[] MoveToLocation(int targetX, int targetY, int targetZ, int originX, int originY, int originZ, int mode) => Build(0x0F, writer =>
+    {
+        writer.Write(targetX);
+        writer.Write(targetY);
+        writer.Write(targetZ);
+        writer.Write(originX);
+        writer.Write(originY);
+        writer.Write(originZ);
+        writer.Write(mode);
+    });
+
+    /// <summary>The client's report of its place: the point, the heading and the vehicle, which is none.</summary>
+    public static byte[] ValidatePosition(int x, int y, int z, int heading) => Build(0x59, writer =>
+    {
+        writer.Write(x);
+        writer.Write(y);
+        writer.Write(z);
+        writer.Write(heading);
+        writer.Write(0);
+    });
+
+    /// <summary>Reads a <c>ValidateLocation</c> packet: the object id, the point and the heading the server has.</summary>
+    public static (int ObjectId, int X, int Y, int Z, int Heading) ReadValidateLocation(byte[] payload)
+    {
+        var reader = new PayloadReader(payload);
+        reader.ExpectOpcode(ValidateLocationOpcode, "ValidateLocation");
+        var objectId = reader.Int32();
+        var x = reader.Int32();
+        var y = reader.Int32();
+        var z = reader.Int32();
+        var heading = reader.Int32();
+        reader.ExpectEnd();
+        return (objectId, x, y, z, heading);
     }
 
     /// <summary>The client's request to return to a point after its death. The point is the type the reference reads.</summary>

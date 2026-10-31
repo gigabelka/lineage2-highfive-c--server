@@ -39,6 +39,7 @@ public sealed class Player : Playable
         Inventory = inventory;
 
         SetPosition(record.X, record.Y, record.Z);
+        ClientZ = record.Z;
         var collision = IsFemale ? template.CollisionFemale : template.CollisionMale;
         CollisionRadius = collision.Radius;
         CollisionHeight = collision.Height;
@@ -120,4 +121,7 @@ public sealed class Player : Playable
 
     /// <summary>Whether the character runs rather than walks. It starts walking, and the client's run toggle sets it.</summary>
     public bool IsRunning { get; set; }
+
+    /// <summary>The height the client reported last time it validated its position. The server follows a height step against it.</summary>
+    public int ClientZ { get; set; }
 }

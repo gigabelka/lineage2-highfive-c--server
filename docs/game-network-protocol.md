@@ -194,6 +194,26 @@ milestones that change them write them. The reference also sets the `online` fla
 The reference's `RequestRestart` (`0x57`) returns the character to the character selection. The port does not answer it yet, so the packet is
 logged as ignored.
 
+## Movement
+
+| Direction | Opcode | Reference name | Port | State the packet is read in |
+|---|---|---|---|---|
+| client to server | `0x0F` | `MoveToLocation` | `MoveToLocationPacket` | InGame |
+| client to server | `0x59` | `ValidatePosition` | `ValidatePositionPacket` | InGame |
+| server to client | `0x79` | `ValidateLocation` | `ValidateLocationPacket` | |
+
+- **A walk.** `MoveToLocation` carries the target, the origin the client started from, and the movement mode (the mouse or the cursor keys). The
+  mode is read and not used yet. A target equal to the origin stops the character where it stands. Otherwise the character walks in a straight
+  line at its walk speed (`Creature.MoveToLocation`, M3c). A target off the map is ignored, and so is any walk of a dead character.
+- **The reported place.** `ValidatePosition` carries the point, the heading and the vehicle. The port takes the point through `ClientPositionCheck`,
+  which is the decision of M3c. A small gap is accepted without a reply. A horizontal gap of 500 to 600 units, and a height step that the client's
+  last report does not follow, are corrected: the server takes the client's point and sends `ValidateLocation` with the point it now has. A larger
+  gap is taken without a reply, as the reference does not compare it. A height outside plus or minus 20000, and a point outside the map, are
+  answered with the place the server has, sent as `TeleportToLocation`. The reference answers a bad height with its last server position; the port
+  keeps no older place, so it sends the current one.
+- The walk itself runs on the movement task of the host (M3c). These packets start the walk, stop it and check the place the client reports. The
+  walk is not sent to other characters, because no other character is shown yet (see [Not in this part](#not-in-this-part)).
+
 ## The dispatch table
 
 `GameClientPackets` maps the opcode byte to a row: the state the packet is allowed in, and the packet's factory. An opcode of `0xD0` opens a
@@ -240,6 +260,8 @@ review in M13: every opcode the client sends is either implemented or listed as 
 - **The other enter-world packets.** The reference's `EnterWorld` sends the skills, the shortcuts, the hennas, the status of the character,
   friends, quests and messages too. The milestones that add those systems send them. The reference's `RequestRestart` (`0x57`), which returns
   the character to the selection, is not answered yet (see [Death and the village](#death-and-the-village)).
+- **The walk as others see it.** `MoveToLocation` (`0x2F`) and `StopMove` (`0x47`) to the characters that see the walker come with the packets that
+  show other characters. No other character is shown yet.
 - **Restore** (`CharacterRestore`, `0x7B`), and the clan checks of the deletion, which need clans (see above).
 - **The login half's kick.** `KickRequested` is not subscribed. The reference's kick stores and deletes the player of the account, which needs
   the disconnect of a character in the world, which is not written yet. The login half's request is dropped until then.

@@ -147,6 +147,84 @@ public sealed class TrimmedDatapackTests
         }
     }
 
+    /// <summary>
+    /// A character is created, respawns and restarts at the sandbox point, and combat is impossible inside a peace zone (PLAN.md, M3d and M7). So the point
+    /// must lie in no peace zone the trimmed datapack ships. Every peace zone of the datapack is a polygon, and the check covers polygons only.
+    /// </summary>
+    [SkippableFact]
+    public void The_sandbox_start_point_is_inside_no_peace_zone_of_the_trimmed_datapack()
+    {
+        var zones = PeaceZones(Datapack()).ToList();
+
+        zones.Should().NotBeEmpty("the datapack has peace zones, so the check means something");
+        zones.Where(zone => zone.Contains(SandboxStart.X, SandboxStart.Y, SandboxStart.Z))
+            .Select(zone => zone.Name)
+            .Should().BeEmpty("the sandbox start point is outside every peace zone");
+    }
+
+    /// <summary>The polygon check of the test above must find a point that a peace zone does contain, or its answer means nothing.</summary>
+    [SkippableFact]
+    public void The_peace_zone_check_finds_the_centre_of_a_known_peace_zone()
+    {
+        var zone = PeaceZones(Datapack()).Single(candidate => candidate.Name == "cleft_peace_zone1");
+        var centreX = (int)zone.Nodes.Average(node => node.X);
+        var centreY = (int)zone.Nodes.Average(node => node.Y);
+
+        zone.Contains(centreX, centreY, 0).Should().BeTrue("the centre of the zone is inside it, at a height the zone covers");
+    }
+
+    private static readonly (int X, int Y, int Z) SandboxStart = (82512, 148649, -3495);
+
+    /// <summary>Every <c>PeaceZone</c> of the zone files, with its polygon and its height range.</summary>
+    private static IEnumerable<PeaceZone> PeaceZones(string root)
+    {
+        foreach (var file in Directory.EnumerateFiles(Path.Combine(root, "data", "zones"), "*.xml").Order(StringComparer.Ordinal))
+        {
+            foreach (var zone in XDocument.Load(file).Descendants("zone").Where(zone => (string?)zone.Attribute("type") == "PeaceZone"))
+            {
+                var shape = (string?)zone.Attribute("shape");
+                if (shape != "NPoly")
+                {
+                    throw new InvalidDataException($"{file}: peace zone {(string?)zone.Attribute("name")} has the shape {shape}, which the check does not cover.");
+                }
+
+                var nodes = zone.Elements("node")
+                    .Select(node => ((int)node.Attribute("X")!, (int)node.Attribute("Y")!))
+                    .ToList();
+                yield return new PeaceZone(
+                    (string?)zone.Attribute("name") ?? string.Empty,
+                    nodes,
+                    (int)zone.Attribute("minZ")!,
+                    (int)zone.Attribute("maxZ")!);
+            }
+        }
+    }
+
+    /// <summary>A peace zone as a polygon of the zone files. <see cref="Contains"/> is the ray test: a point is inside when a ray from it to the right crosses the edges an odd number of times.</summary>
+    private sealed record PeaceZone(string Name, IReadOnlyList<(int X, int Y)> Nodes, int MinZ, int MaxZ)
+    {
+        public bool Contains(int x, int y, int z)
+        {
+            if (z < MinZ || z > MaxZ)
+            {
+                return false;
+            }
+
+            var inside = false;
+            for (int i = 0, j = Nodes.Count - 1; i < Nodes.Count; j = i++)
+            {
+                var (xi, yi) = Nodes[i];
+                var (xj, yj) = Nodes[j];
+                if ((yi > y) != (yj > y) && x < (double)(xj - xi) * (y - yi) / (yj - yi) + xi)
+                {
+                    inside = !inside;
+                }
+            }
+
+            return inside;
+        }
+    }
+
     private static readonly int[] StartingClassIds = [0, 10, 18, 25, 31, 38, 44, 49, 53];
 
     private static string Datapack()

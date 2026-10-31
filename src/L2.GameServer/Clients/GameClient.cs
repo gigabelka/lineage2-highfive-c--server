@@ -7,6 +7,7 @@ using L2.GameServer.Actors;
 using L2.GameServer.Characters;
 using L2.GameServer.Data;
 using L2.GameServer.Link;
+using L2.GameServer.Movement;
 using L2.GameServer.Sandbox;
 using L2.GameServer.World;
 using L2.Network.Config;
@@ -275,6 +276,74 @@ public sealed class GameClient : Client<GameClient>
         player.Revive(_services.Config.RespawnRestoreHp, _services.Config.RespawnRestoreMp, _services.Config.RespawnRestoreCp);
         WritePacket(new RevivePacket(player.ObjectId));
     }
+
+    /// <summary>
+    /// The client walks to a point. A walk to the point the client started from stops the character where it stands, as the reference does. The walk is
+    /// the straight line of the movement layer, so a target off the map is ignored, and so is a walk of a dead character. The reference's refusals that
+    /// are answered with <c>ActionFailed</c> (too heavy, speaking to an NPC, a door in the way) are not answered: the port has none of those states.
+    /// </summary>
+    internal void MoveTo(int targetX, int targetY, int targetZ, int originX, int originY, int originZ)
+    {
+        var player = Player;
+        if (player is null || player.IsDead)
+        {
+            return;
+        }
+
+        if (targetX == originX && targetY == originY && targetZ == originZ)
+        {
+            player.StopMove();
+            return;
+        }
+
+        player.MoveToLocation(targetX, targetY, targetZ);
+    }
+
+    /// <summary>
+    /// The client reports where it is while it moves. The check of the movement layer decides whether the server takes the report, corrects the client
+    /// with its own place, or ignores the report. A height out of range, or a place out of the map, is answered with the place the server has, as the
+    /// reference answers it with its last server position. The port keeps no older place, so the place it has is the one it sends.
+    /// </summary>
+    internal void ValidatePosition(int x, int y, int z)
+    {
+        var player = Player;
+        if (player is null)
+        {
+            return;
+        }
+
+        var check = ClientPositionCheck.Check(player.Position, x, y, z, player.ClientZ, player.MoveSpeed);
+        if (check.Dropped)
+        {
+            return;
+        }
+
+        if (check.RestoreLastServerPosition)
+        {
+            SendPlace(player);
+            return;
+        }
+
+        player.ClientZ = z;
+        if (check.NewPosition is { } position)
+        {
+            if (!WorldGeometry.IsInsideX(position.X) || !WorldGeometry.IsInsideY(position.Y))
+            {
+                SendPlace(player);
+                return;
+            }
+
+            player.SetXyz(position.X, position.Y, position.Z);
+        }
+
+        if (check.SendCorrection)
+        {
+            WritePacket(new ValidateLocationPacket(player.ObjectId, player.Position));
+        }
+    }
+
+    private void SendPlace(Player player) =>
+        WritePacket(new TeleportToLocationPacket(player.ObjectId, player.X, player.Y, player.Z, player.Heading));
 
     /// <summary>The character died while it is in the world. The dialog of the death is the reference's <c>Die</c> packet, which can teleport.</summary>
     private void OnDied(Creature creature) => WritePacket(new DiePacket(creature.ObjectId, canTeleport: true));

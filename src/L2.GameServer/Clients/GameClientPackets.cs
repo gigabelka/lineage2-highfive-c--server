@@ -16,6 +16,8 @@ internal static class GameClientOpcodes
     public const byte EnterWorld = 0x11;
     public const byte CharacterSelect = 0x12;
     public const byte RequestRestartPoint = 0x7D;
+    public const byte MoveToLocation = 0x0F;
+    public const byte ValidatePosition = 0x59;
     public const byte NewCharacter = 0x13;
     public const byte AuthLogin = 0x2B;
 }
@@ -40,6 +42,8 @@ internal static class GameClientPackets
         [GameClientOpcodes.CharacterDelete] = new(GameClientState.Authenticated, () => new CharacterDeletePacket()),
         [GameClientOpcodes.EnterWorld] = new(GameClientState.Entering, () => new EnterWorldPacket()),
         [GameClientOpcodes.RequestRestartPoint] = new(GameClientState.InGame, () => new RequestRestartPointPacket()),
+        [GameClientOpcodes.MoveToLocation] = new(GameClientState.InGame, () => new MoveToLocationPacket()),
+        [GameClientOpcodes.ValidatePosition] = new(GameClientState.InGame, () => new ValidatePositionPacket()),
     };
 
     /// <summary>Empty until the first extended packet is ported.</summary>

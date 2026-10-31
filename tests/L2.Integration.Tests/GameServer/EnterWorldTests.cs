@@ -3,6 +3,7 @@ using L2.GameServer.Characters;
 using L2.GameServer.Items;
 using L2.Integration.Tests.GameServer.Support;
 using L2.Integration.Tests.LoginServer.Support;
+using static L2.Integration.Tests.GameServer.Support.GameSession;
 using Xunit;
 
 namespace L2.Integration.Tests.GameServer;
@@ -13,7 +14,6 @@ namespace L2.Integration.Tests.GameServer;
 /// </summary>
 public sealed class EnterWorldTests
 {
-    private static readonly TimeSpan Quiet = TimeSpan.FromMilliseconds(400);
 
     [Fact]
     public async Task A_selected_character_enters_the_world_at_its_saved_point_with_its_info_and_its_items()
@@ -224,43 +224,5 @@ public sealed class EnterWorldTests
 
         (await ReadDieAsync(client)).Should().Be((1, true));
         game.World.FindPlayer(1)!.IsDead.Should().BeTrue();
-    }
-
-    private static async Task<(int ObjectId, bool CanTeleport)> ReadDieAsync(GameClientSimulator client) =>
-        WorldPackets.ReadDie(await client.ReceiveAsync());
-
-    private static async Task ExpectNothingAsync(GameClientSimulator client)
-    {
-        var exception = await Record.ExceptionAsync(() => client.ReceiveAsync(Quiet));
-        exception.Should().BeOfType<TimeoutException>("the server answers nothing");
-    }
-
-    /// <summary>Runs the protocol check and the play request, and reads the character list the server sends after the login half accepts it.</summary>
-    private static async Task LogInAsync(GameStack game, GameClientSimulator client, string account)
-    {
-        await client.SendAsync(GamePackets.ProtocolVersion(273));
-        GamePackets.ReadKeyReply(await client.ReceiveAsync());
-        await client.SendAsync(GamePackets.AuthLogin(account, 1, 2, 3, 4));
-        await Wait.UntilAsync(() => game.Link.AuthRequests.Count == 1, "the play check to reach the login half");
-        game.Link.Respond(account, accepted: true);
-        CharacterPackets.ReadCharacterList(await client.ReceiveAsync());
-    }
-
-    /// <summary>Selects the character in a slot. The server answers with the state packet and the selected character.</summary>
-    private static async Task SelectAsync(GameClientSimulator client, int slot)
-    {
-        await client.SendAsync(CharacterPackets.CharacterSelect(slot));
-        CharacterPackets.ExpectSsqInfo(await client.ReceiveAsync());
-        CharacterPackets.ReadCharacterSelected(await client.ReceiveAsync());
-    }
-
-    /// <summary>Selects the character in a slot and enters the world with it. Returns the info and the items the server sends.</summary>
-    private static async Task<(WorldPackets.UserInfo Info, IReadOnlyList<WorldPackets.ItemEntry> Items)> EnterAsync(GameClientSimulator client, int slot)
-    {
-        await SelectAsync(client, slot);
-        await client.SendAsync(WorldPackets.EnterWorld());
-        var info = WorldPackets.ReadUserInfo(await client.ReceiveAsync());
-        var items = WorldPackets.ReadItemList(await client.ReceiveAsync(), out _);
-        return (info, items);
     }
 }

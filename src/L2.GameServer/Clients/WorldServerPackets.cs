@@ -5,6 +5,7 @@ using L2.GameServer.Actors;
 using L2.GameServer.Characters;
 using L2.GameServer.Data;
 using L2.GameServer.Items;
+using L2.GameServer.World;
 using L2.Network.Packets;
 
 namespace L2.GameServer.Clients;
@@ -262,6 +263,24 @@ internal sealed class TeleportToLocationPacket(int objectId, int x, int y, int z
         writer.WriteInt32(z);
         writer.WriteInt32(0); // the fade (zero) or instant (one) flag
         writer.WriteInt32(heading);
+        return true;
+    }
+}
+
+/// <summary>
+/// The place the server has for a character, sent when the client's report is corrected. The client moves the character to it. The packet carries the
+/// object id, the point and the heading.
+/// </summary>
+internal sealed class ValidateLocationPacket(int objectId, Location location) : WritablePacket<GameClient>
+{
+    protected override bool Write(GameClient client, PacketWriter writer)
+    {
+        writer.WriteByte(GameServerOpcodes.ValidateLocation);
+        writer.WriteInt32(objectId);
+        writer.WriteInt32(location.X);
+        writer.WriteInt32(location.Y);
+        writer.WriteInt32(location.Z);
+        writer.WriteInt32(location.Heading);
         return true;
     }
 }
