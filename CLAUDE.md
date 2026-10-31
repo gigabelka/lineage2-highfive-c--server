@@ -4,7 +4,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 ## Project state
 
-A C# (.NET 10) port of the L2J Mobius CT 2.6 High Five server, built to run the reference Python trainer unchanged. `PLAN.md` is the plan; `docs/overview.md` is the status. Milestone M0 (foundation) is implemented on branch `m0-foundation`. Milestone M1 (crypto and network framework) is implemented on branch `m1-crypto-network`, which starts from `m0-foundation`; its one open exit check needs a running database. M2 onward is not started.
+A C# (.NET 10) port of the L2J Mobius CT 2.6 High Five server, built to run the reference Python trainer unchanged. `PLAN.md` is the plan; `docs/overview.md` is the status. Milestone M0 (foundation) is implemented on branch `m0-foundation`. Milestone M1 (crypto and network framework) is implemented on branch `m1-crypto-network`, which starts from `m0-foundation`; its one open exit check needs a running database. Milestone M2 (login server and inter-server link) is implemented on branch `m2-login-link`, which starts from `m1-crypto-network`; the real-client check is not run. M3 onward is not started.
 
 The reference tree is `c:\MyProjecs\l2J-Mobius-CT-2.6-HighFive\`. Paths written `ref:...` in `PLAN.md` point there.
 

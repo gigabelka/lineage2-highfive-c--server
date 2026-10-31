@@ -7,22 +7,26 @@ L2.sln
 src/
   L2.Commons/            configuration, scheduler, database access, object ids, Rnd, Blowfish and the checksums
   L2.Network/            transport (listener, client, frames, packet executor) and the login and game ciphers
-  L2.LoginServer/        empty until M2
-  L2.GameServer/         empty until M3 (nullable disabled file by file, see below)
+  L2.LoginServer/        login half: client connection, login checks, server list, play request, the login side of the link
+  L2.GameServer/         game half: today the link to the login half; the world follows in M3 (nullable disabled file by file, see below)
   L2.GameServer.Rl/      empty until M8; the only project that will reference Grpc.*
   L2.Host/               single entry point: --role login|game|both
   L2.Tools.DbInstaller/  schema installer and maintenance checks
 tests/
   L2.Commons.Tests/      unit tests for L2.Commons, including the crypto primitives against reference vectors
-  L2.Network.Tests/      ciphers against reference vectors; loopback tests of the transport on real sockets
-  L2.Integration.Tests/  installer, start-up cleanup, SQL tests and the accounts check; database tests need L2_TEST_MYSQL
+  L2.Network.Tests/      ciphers against reference vectors; the link framing; loopback tests of the transport on real sockets
+  L2.LoginServer.Tests/  login checks, registry, subnets, bans and the server name table, with in-memory stores
+  L2.GameServer.Tests/   the game half's hex id file and address table
+  L2.Integration.Tests/  installer, start-up cleanup, SQL tests, the login SQL, and the login end to end on loopback sockets;
+                         database tests need L2_TEST_MYSQL
 config/                  merged configuration tree (see configuration.md)
 sql/                     schema copied from the reference (login/, game/) and maintenance/
 docs/                    English documentation
 ```
 
-`L2.Network` references `L2.Commons` and nothing else in the solution. The host references both. The milestone plan calls
-for a LoginServer and a GameServer test project too; they are created with their milestones (M2, M3), not as empty shells now.
+`L2.Network` references `L2.Commons` and nothing else in the solution. `L2.LoginServer` and `L2.GameServer` reference `L2.Commons`
+and `L2.Network`. The host references the three of them, and `L2.GameServer` does not reference `L2.LoginServer`: the two halves
+meet only on the link, over TCP.
 
 ## Target framework and packages
 

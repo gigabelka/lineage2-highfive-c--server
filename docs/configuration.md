@@ -131,3 +131,30 @@ data so that item and skill files still parse, but no character can be created w
 
 A seed for the server's random generator is not in the tree yet. The reference has none, and the parity
 comparisons of milestone M11 need one. The key will be added with that milestone.
+
+## Login and link keys
+
+The login half reads `LoginServer.ini` as one file without a section, and the link port from `Shared.ini`. The keys and their
+defaults are in [login-server.md](login-server.md#configuration). The game half reads the link keys of `GameServer.ini` and
+`ServerGMOnly` of `General.ini`.
+
+| Key | File | Default | Meaning |
+|---|---|---|---|
+| `LoginPort` | `Shared.ini` | `9014` | The link port. Both halves read it. |
+| `LinkRetryMin` | `GameServer.ini` | `1` | Seconds before the first retry of the link. It doubles. |
+| `LinkRetryMax` | `GameServer.ini` | `30` | The longest wait between two retries of the link, in seconds. |
+| `LoginHost` | `GameServer.ini` | `127.0.0.1` | Where the game half connects. |
+| `RequestServerID` | `GameServer.ini` | `1` | The id asked for when `hexid.txt` names none. |
+| `ServerListType`, `ServerListAge`, `ServerListBrackets` | `GameServer.ini` | `Free`, `0`, `False` | The server list entry. The type names are `normal`, `relax`, `test`, `nolabel`, `restricted`, `event`, `free`. |
+| `ServerGMOnly` | `General.ini` | `False` | Starts the server in GM-only mode. |
+| `Network.ini` `[Login]` section | `Network.ini` | see the file | The login half's packet pipeline. The game half reads `[Game]`. |
+
+Three files are read by name, not by key:
+
+- `data/servername.xml`, under `DatapackRoot`, names the ids 1 to 127. It is copied from the reference's `dist/login/data/`.
+- `config/banned_ip.cfg` holds the banned addresses, one `IP [milliseconds]` per line.
+- `config/hexid.txt` holds the game server's `HexID=` and `ServerID=`. It is written after the first accepted registration, and
+  it is never overwritten.
+
+`config/ipconfig.xml` is read for the game server's address table when it exists; otherwise `config/default-ipconfig.xml` is.
+The last entry of the table is `0.0.0.0/0` with the root element's `address`, as in the reference.

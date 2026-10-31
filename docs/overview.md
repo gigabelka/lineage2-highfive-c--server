@@ -10,7 +10,8 @@ status and the size estimates the plan asks for.
 |---|---|
 | M0 Foundation | Done in code. Documentation written. CI not yet run on GitHub. |
 | M1 Crypto and network | Done in code on branch `m1-crypto-network`, pushed to origin. Tests green, including the database tests on MariaDB 10.4.32. Documentation written. One exit point is partly met: the hash format is checked on the real rows, the value cannot be checked without a password (see below). |
-| M2 to M13, O1, O2 | Not started |
+| M2 Login server and link | Done in code on branch `m2-login-link`, which starts from `m1-crypto-network`. Tests green with MariaDB 10.4.32, and the two halves checked as two processes (see below). Documentation written. Not checked with a real client: there is none on this machine. |
+| M3 to M13, O1, O2 | Not started |
 
 M1 delivers: the Blowfish engine with the protocol's word order; the checksum and the XOR pass; the login cipher with its
 static and session phases; the game cipher with its rolling counter; the modulus scramble and raw RSA without padding; the
@@ -24,6 +25,34 @@ Exit check for SHA-1+Base64: the plan asks for it to be verified against a real 
 hash, so a value check needs a known password. `AccountPasswordTests` reads `l2jmobiush5_cs.accounts` with SELECT and checks the
 format of each row. The copy holds 2 rows, and both are 28-character Base64 values. The value of those hashes is not checked,
 because no password for them is known.
+
+M2 delivers: the login half with its client connection (the four client packets, the eight server packets, the checks in the
+reference's order, the server list, the play request, the sessions and the purge, the bans); the link between the halves
+(the framing, the RSA key exchange, the registration, the runtime packets in both directions, the reconnect); the registry of
+game servers with `servername.xml`; the host's start-up of the two halves, with `--role login`, `--role game` and `--role both`;
+and the identity file `hexid.txt`.
+
+The tests that run without a database cover the login checks, the registry, the subnets and the bans, the link's framing
+against bytes that the reference's `NewCrypt` produced for the same input, and the login end to end on loopback sockets: the
+client logs in, sees a server that a game server linked, and gets play permission; a server nobody linked refuses the client;
+a wrong password gets `LoginFail`; a game server that restarts registers again with its id. With MariaDB the SQL of the account
+and game server tables runs against a temporary schema.
+
+Checked as two processes on `l2jmobiush5_cs`: the login half starts and keeps running, the game half registers as server 2
+(`Sieghardt`) with the seeded row, shuts down, and registers again while the login half stays up. The game half retries with
+growing waits when the login half is not up; the attempts are logged.
+
+## What M2 found in the reference
+
+- The reference's `Server.ini` for the login half has `LoginTryBeforeBan = 999`, `LoginBlockAfterBan = 90000` and flood
+  protection off. The code defaults are 5, 900 and on. The port reads the file's values.
+- The login code and the game code disagree on the `ServerStatus` age attribute: the game half sends `0x05`, which the login
+  half reads as its test-server flag. The port uses `0x06` on both sides.
+- The reference's `LoginFail` does not close the connection, but its banned-address path sends `LoginFail` before `Init`, which
+  uses up the static phase of the cipher. The port disconnects a banned address before `Init`.
+- The reference keeps ten RSA-512 pairs in the game server table that nothing uses. The port does not create them.
+- The reference's documentation says an unknown server id also needs the alternate-id flag. The code does not check it for an
+  unknown id. The port follows the code.
 
 ## What M1 found in the reference
 

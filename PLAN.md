@@ -137,6 +137,16 @@ Milestones are ordered by dependency. Each one ends with its documentation page(
 *Exit:* a real client reaches the server list and `PlayOk`; started as two processes (`--role login`, `--role game`) the link completes its handshake and the game process is restarted while the login process stays up; in `both` mode, dropping and re-establishing the link without restarting the host recovers with no manual steps.
 *Docs:* `login-server`, `interserver-protocol`.
 
+*Implementation notes (M2):* The reference's client protocol has four client packets and eight server packets. Opcodes `0x0E`
+and `0x0F` are declared without a parser, so the port ignores them as the reference does. The link carries nine runtime packets
+from the game half (`SendMail` is read and dropped) and four from the login half, after the three handshake packets; the "12
+runtime packets" count in the checklist does not match the code. After `BlowFishKey` both halves use the new key in both
+directions. A banned address is disconnected before `Init`, because a `LoginFail` before `Init` uses up the static phase of
+the login cipher (see `docs/login-server.md`). `LoginFail` does not close a connection, as in the reference. The game half
+waits 1 to 30 seconds between attempts; the reference waits 5. The link's `ServerStatus` age is attribute `0x06` on both
+sides; the reference's game half sends `0x05` (see `docs/interserver-protocol.md`). The reference's documentation of `ServerStatus`
+and of the unknown-id registration disagrees with its code in two places; the code is followed.
+
 **M3 — Game bootstrap, world model, instances, game time, movement, enter world.** Five sub-steps, each independently testable:
 
 - **M3a — Bootstrap and world.** The ordered bootstrap, trimmed to the sections in scope, network bound last. `WorldObject → Creature → Playable → Player/Summon` and `Creature → Npc → Attackable`; the 2048×2048 region grid **in three dimensions** (3×3×3 neighbourhood, not 3×3) with activation propagated from any playable object.

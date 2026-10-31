@@ -119,7 +119,10 @@ uses `ArrayPool<byte>` instead.
   is written: a banned address gets its `LoginFail` before `Init`, which consumes the static phase of the stream. M2 must not
   copy that ordering.
 
-## Not in M1
+## Where the protocols are
 
-Connection states, flood protection, the opcode tables, the host wiring that starts listeners (M2), and the `IPacketHandler`
-abstraction, which only the protocols need.
+The transport above is used by the login half from M2. Its connection states, the opcode tables and the flood protection of
+the client listener are in [login-server.md](login-server.md). The link between the halves does not use `Client<TClient>`:
+its framing is in [interserver-protocol.md](interserver-protocol.md), because it has its own length, checksum and padding.
+
+The `IPacketHandler` abstraction is not used. Each protocol overrides `ParsePacket`.
