@@ -16,8 +16,9 @@
     <NoWarn>$(NoWarn);CA1848;CA1873</NoWarn>
     <!-- CA1848 / CA1873: prefer LoggerMessage delegates and avoid evaluating log arguments when
          disabled. Both target hot paths. M0 logs only at startup and on rare failures, so the
-         source-generated delegates are not worth their boilerplate yet. Revisit in M3c, when the
-         game-time tick and movement code start logging from hot paths. -->
+         source-generated delegates are not worth their boilerplate yet. Revisited in M3c: the
+         game-time tick logs only when the night changes, and the movement logs only when an update
+         fails, so the delegates still do not pay. Revisit again when packets are logged per request (M3d). -->
 
   </PropertyGroup>
 

@@ -158,3 +158,18 @@ Three files are read by name, not by key:
 
 `config/ipconfig.xml` is read for the game server's address table when it exists; otherwise `config/default-ipconfig.xml` is.
 The last entry of the table is `0.0.0.0/0` with the root element's `address`, as in the reference.
+
+## World keys
+
+The game half reads these keys of `General.ini`. They are the grid options of the reference, with the same names and defaults.
+The meaning of each is in [world-model.md](world-model.md#activation).
+
+| Key | File | Default | Meaning |
+|---|---|---|---|
+| `GridsAlwaysOn` | `General.ini` | `False` | Keeps every region active, so no AI is switched off. |
+| `GridNeighborTurnOnTime` | `General.ini` | `1` | Seconds before the neighbours of a newly active region are turned on. |
+| `GridNeighborTurnOffTime` | `General.ini` | `90` | Seconds before an emptied neighbourhood is turned off. |
+
+The rest of the instance and time keys of `General.ini` (`RestorePlayerInstance`, `EjectDeadPlayerTime`, `DefaultFinishTime`) are
+not read yet. The first is read by the character entry in M3d, the second by death in M3d, and the third by the instance timers, which
+the port does not have.

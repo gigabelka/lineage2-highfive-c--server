@@ -158,6 +158,13 @@ and of the unknown-id registration disagrees with its code in two places; the co
 *Exit:* a real client creates a character, enters the world at the sandbox point, walks over open ground with the server's position matching the client's, dies and respawns at the same point; an object spawned into an instance is invisible from the main world and vice versa; the start point is inside no loaded peace zone (asserted test); packet parse/serialize round-trip tests for the enter-world set green.
 *Docs:* `bootstrap`, `world-model`, `instances`, `game-time`, `movement`, `game-network-protocol`.
 
+*Implementation notes (M3, through M3c):* The section says "five sub-steps" and lists four; the four are built. M3a to M3c are on
+`m3-game-world`, and M3d is open. The grid is built on first use rather than at start-up. Visibility is a query over the 27 regions with an
+instance filter, and the instance id is a parameter of spawning from the start. The instance is the engine's data object; the script facade
+is not ported, and neither are the templates, the timers or the re-entry store. Movement is a straight line with no geodata, so the
+`GeoEngine` of M3c is not a class yet: the geodata branches are not ported, and path-finding waits for the geodata. The datapack is not in
+`data/` (only `servername.xml`), so the item layer and the character templates of M3d cannot load until the trim is copied.
+
 **M4 — Datapack loaders.** Two sub-steps:
 
 - **M4a — The XML dialect.** `IXmlReader` equivalent on `XDocument` with typed attribute helpers and XSD validation, then the three files that gate all content: the shared func/condition parser (`ref:DocumentBase`, 1,807 LOC — add/sub/mul/div/set/share/enchant/enchanthp funcs plus `and/or/not/player/target/using/game` condition trees over ~90 string cases), the skill parser (`ref:DocumentSkill`, 1,918) and the item parser (`ref:DocumentItem`). This is the single riskiest body of work in the port and it gets explicit schedule slack.

@@ -11,7 +11,8 @@ status and the size estimates the plan asks for.
 | M0 Foundation | Done in code. Documentation written. CI not yet run on GitHub. |
 | M1 Crypto and network | Done in code on branch `m1-crypto-network`, pushed to origin. Tests green, including the database tests on MariaDB 10.4.32. Documentation written. One exit point is partly met: the hash format is checked on the real rows, the value cannot be checked without a password (see below). |
 | M2 Login server and link | Done in code on branch `m2-login-link`, which starts from `m1-crypto-network`. Tests green with MariaDB 10.4.32, and the two halves checked as two processes (see below). Documentation written. Not checked with a real client: there is none on this machine. |
-| M3 to M13, O1, O2 | Not started |
+| M3 Game bootstrap, world, instances, game time, movement | M3a to M3c done in code on branch `m3-game-world`, which starts from `m2-login-link`. Tests green with MariaDB 10.4.32. Documentation written for those parts. M3d (enter world and the game client packets) is not started; it needs the trimmed datapack, which `data/` does not hold yet. The real-client check is not run. |
+| M4 to M13, O1, O2 | Not started |
 
 M1 delivers: the Blowfish engine with the protocol's word order; the checksum and the XOR pass; the login cipher with its
 static and session phases; the game cipher with its rolling counter; the modulus scramble and raw RSA without padding; the
@@ -41,6 +42,27 @@ and game server tables runs against a temporary schema.
 Checked as two processes on `l2jmobiush5_cs`: the login half starts and keeps running, the game half registers as server 2
 (`Sieghardt`) with the seeded row, shuts down, and registers again while the login half stays up. The game half retries with
 growing waits when the login half is not up; the attempts are logged.
+
+M3a to M3c deliver: the region grid (2048 × 2048 × 2000 units, 27 neighbours, activation with the reference's 1 s and 90 s timers); the
+world registry with spawn, decay, visibility and the instance filter; the instance manager with ids from 300000, teleport and destruction
+with eviction; the in-game clock (100 ms ticks, four real hours per in-game day); straight-line movement with arrival, offset, heading,
+stop and the ground rule; and the decision on a position the client reports, as a pure function. The host runs the world step before the
+link, and `--role both` against the C# copy of the database starts, registers the game server as before, and stops cleanly.
+
+M3 adds 79 tests to `L2.GameServer.Tests`, which now holds 81; the whole solution runs 368 with the database. Each part is
+described in [world-model.md](world-model.md), [instances.md](instances.md), [game-time.md](game-time.md), [movement.md](movement.md) and
+[bootstrap.md](bootstrap.md).
+
+## What M3 found in the reference
+
+- The reference's region switch sends delete-object packets to the old neighbourhood without an instance check. The port's switch will
+  filter by instance when the packets arrive in M3d.
+- The reference's `WorldRegion.setActive` turns a region's AI off by teleporting drifted mobs to their spawn; the port stops them and leaves
+  the spawn return to M7.
+- The reference's `ValidatePosition` decision compares the distance with the move speed in units per second, not per tick. The port keeps
+  that comparison.
+- An arrived move keeps its `_move` in the reference, so `isMoving` stays true after arrival. The port clears it at arrival.
+- The reference's `Instance` has a facade with an allowance list that nothing in the engine calls. The port has no facade.
 
 ## What M2 found in the reference
 

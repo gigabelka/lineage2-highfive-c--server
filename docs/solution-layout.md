@@ -8,7 +8,7 @@ src/
   L2.Commons/            configuration, scheduler, database access, object ids, Rnd, Blowfish and the checksums
   L2.Network/            transport (listener, client, frames, packet executor) and the login and game ciphers
   L2.LoginServer/        login half: client connection, login checks, server list, play request, the login side of the link
-  L2.GameServer/         game half: today the link to the login half; the world follows in M3 (nullable disabled file by file, see below)
+  L2.GameServer/         game half: the world (World/, Actors/, Instances/, Movement/, Time/), the link to the login half (Link/) and the bootstrap section (Bootstrap/); nullable is disabled project-wide and enabled file by file (see below)
   L2.GameServer.Rl/      empty until M8; the only project that will reference Grpc.*
   L2.Host/               single entry point: --role login|game|both
   L2.Tools.DbInstaller/  schema installer and maintenance checks
@@ -46,7 +46,7 @@ Suppressions are listed in `NoWarn`, each with its reason next to it:
 
 | Code | Scope | Reason |
 |---|---|---|
-| `CA1848`, `CA1873` | all projects | Prefer `LoggerMessage` delegates and avoid evaluating log arguments when disabled. Both are hot-path rules. M0 logs only at start-up and on failures. Revisit in M3c, when the tick and movement code logs from hot paths. |
+| `CA1848`, `CA1873` | all projects | Prefer `LoggerMessage` delegates and avoid evaluating log arguments when disabled. Both are hot-path rules. The game-time tick logs only when the night changes, and the movement only when an update fails. Revisited in M3c and kept; revisit when packets are logged per request (M3d). |
 | `CA1707` | test projects | xUnit names read `Method_does_something_when_x` by convention. |
 
 The list is reviewed at every milestone and should shrink. `NoWarn` is set in one line on purpose: MSBuild
