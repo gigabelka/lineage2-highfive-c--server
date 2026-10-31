@@ -16,6 +16,7 @@ public sealed class ScrambledRsaKeyPair : IDisposable
 
     private readonly BigInteger _modulus;
     private readonly BigInteger _privateExponent;
+    private readonly byte[] _modulusBytes;
     private readonly byte[] _scrambledModulus;
     private readonly RSA _rsa;
 
@@ -25,7 +26,8 @@ public sealed class ScrambledRsaKeyPair : IDisposable
         var parameters = rsa.ExportParameters(includePrivateParameters: true);
         _modulus = ToBigInteger(parameters.Modulus!);
         _privateExponent = ToBigInteger(parameters.D!);
-        _scrambledModulus = Scramble(FixedLength(parameters.Modulus!));
+        _modulusBytes = FixedLength(parameters.Modulus!);
+        _scrambledModulus = Scramble(_modulusBytes);
     }
 
     /// <summary>Generates a new 1024-bit key pair with the public exponent 65537.</summary>
@@ -33,6 +35,12 @@ public sealed class ScrambledRsaKeyPair : IDisposable
 
     /// <summary>The 128-byte modulus in its scrambled form, as sent in the login server's first packet.</summary>
     public byte[] ScrambledModulus => _scrambledModulus;
+
+    /// <summary>
+    /// The 128-byte modulus as it is, without scrambling. The inter-server link sends this form, so the game half can encrypt
+    /// its key with it.
+    /// </summary>
+    public byte[] Modulus => (byte[])_modulusBytes.Clone();
 
     /// <summary>
     /// Raw RSA decryption of one 128-byte block, with no padding. The result is left-padded to 128 bytes, which is the
