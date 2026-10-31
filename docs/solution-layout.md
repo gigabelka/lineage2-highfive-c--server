@@ -5,23 +5,24 @@
 ```
 L2.sln
 src/
-  L2.Commons/            configuration, scheduler, database access, object ids, Rnd
-  L2.Network/            empty until M1 (async socket framework)
+  L2.Commons/            configuration, scheduler, database access, object ids, Rnd, Blowfish and the checksums
+  L2.Network/            transport (listener, client, frames, packet executor) and the login and game ciphers
   L2.LoginServer/        empty until M2
   L2.GameServer/         empty until M3 (nullable disabled file by file, see below)
   L2.GameServer.Rl/      empty until M8; the only project that will reference Grpc.*
   L2.Host/               single entry point: --role login|game|both
   L2.Tools.DbInstaller/  schema installer and maintenance checks
 tests/
-  L2.Commons.Tests/      unit tests for L2.Commons
-  L2.Integration.Tests/  installer, start-up cleanup and SQL tests; database tests need L2_TEST_MYSQL
+  L2.Commons.Tests/      unit tests for L2.Commons, including the crypto primitives against reference vectors
+  L2.Network.Tests/      ciphers against reference vectors; loopback tests of the transport on real sockets
+  L2.Integration.Tests/  installer, start-up cleanup, SQL tests and the accounts check; database tests need L2_TEST_MYSQL
 config/                  merged configuration tree (see configuration.md)
 sql/                     schema copied from the reference (login/, game/) and maintenance/
 docs/                    English documentation
 ```
 
-The milestone plan calls for test projects for Network, LoginServer and GameServer as well. They are
-created with their milestones (M1, M2, M3), not as empty shells now.
+`L2.Network` references `L2.Commons` and nothing else in the solution. The host references both. The milestone plan calls
+for a LoginServer and a GameServer test project too; they are created with their milestones (M2, M3), not as empty shells now.
 
 ## Target framework and packages
 
@@ -46,6 +47,16 @@ Suppressions are listed in `NoWarn`, each with its reason next to it:
 
 The list is reviewed at every milestone and should shrink. `NoWarn` is set in one line on purpose: MSBuild
 does not reliably strip line breaks inside a property value.
+
+Suppressions that are not global sit next to the code they cover, as a `SuppressMessage` attribute with a justification:
+
+| Code | Where | Reason |
+|---|---|---|
+| `CA5350` | `PasswordHasher.Hash` | SHA-1 is the stored format of `accounts.password`, fixed by the existing rows and the reference server. |
+
+The M1 code has no other suppression. `CA1001` (a type that owns disposable fields must be disposable) fired on the first
+build of the transport; it was fixed in the code, not suppressed: a client owns no cancellation source, and its queues are
+completed when it disconnects.
 
 ## Nullability
 

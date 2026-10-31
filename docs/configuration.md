@@ -71,8 +71,21 @@ the login role (2 and 2) has none. The reference server only treats `-1` as auto
 ## Network.ini
 
 Three keys differ between the halves: `DropPackets` (login `False`, game `True`), `DropPacketThreshold`
-(250 and 2500) and `ThreadPoolSize` (4 and 0). They are in `[Login]` and `[Game]`. The other 29 keys are
-identical in both reference files and stay global. The port reads these keys in milestone M1.
+(250 and 2500) and `ThreadPoolSize` (4 and 0). They are in `[Login]` and `[Game]`. The other keys are identical in both
+reference files and stay global. The host reads the section its role selects, as it does for `Threads.ini`.
+
+Read by `NetworkConfig` (M1), see [networking.md](networking.md) for what each one does:
+
+| Key | Section | Notes |
+|---|---|---|
+| `ShutdownWaitTime` | global | Seconds to wait for connections to close during shutdown. |
+| `ThreadPriority` | global | Reference scale 1-10, mapped onto three .NET priorities. |
+| `DropPackets`, `DropPacketThreshold`, `ThreadPoolSize` | per role | See above. |
+| `PacketBacklog` | global | **Added by the port.** Packets one client may have waiting. Default 256, minimum 1. |
+| `ListenBacklog` | global | **Added by the port.** Pending connections per listening socket. Default 100. |
+
+Not read by the port: `BufferSegmentSize` and every `BufferPool.*` key. The reference pools byte buffers by size, and the port
+uses `ArrayPool<byte>`. The keys stay in the file so that it still matches the reference layout.
 
 ## Server.ini split
 

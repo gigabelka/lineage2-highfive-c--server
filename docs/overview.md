@@ -9,7 +9,31 @@ status and the size estimates the plan asks for.
 | Milestone | State |
 |---|---|
 | M0 Foundation | Done in code. Documentation written. CI not yet run on GitHub. |
-| M1 to M13, O1, O2 | Not started |
+| M1 Crypto and network | Done in code on branch `m1-crypto-network`. Tests green; documentation written. One exit check open: the `accounts` row check needs a running database (see below). |
+| M2 to M13, O1, O2 | Not started |
+
+M1 delivers: the Blowfish engine with the protocol's word order; the checksum and the XOR pass; the login cipher with its
+static and session phases; the game cipher with its rolling counter; the modulus scramble and raw RSA without padding; the
+password hash; and the transport. The transport is a listener, a client with a read loop and a write loop, frames, a packet
+executor that keeps each client's packets in order, backpressure per client, the drop rule and the close rules. The host reads
+`Network.ini` for the role but does not start a listener yet; that is M2. Tests: 119 in `L2.Commons.Tests`, 63 in
+`L2.Network.Tests`, and 34 in `L2.Integration.Tests`, of which 13 skip without a database. All 216 that run pass.
+
+Open exit check: the plan asks for SHA-1+Base64 to be verified against a real row of `accounts`. A stored row holds only the
+hash, so a value check needs a known password. The database was not running, so `AccountPasswordTests` only checks the format,
+and it skips when the table is empty.
+
+## What M1 found in the reference
+
+- `ref:docs/02-networking-engine.md` says a frame with a declared length of two or less disconnects the client. The code
+  skips it as a keep-alive. The port follows the code.
+- `ref:docs/03-cryptography.md` says every caller pads to a whole block with a full block when aligned. That is true for the
+  login client. The server link pads only when the length is not already a multiple of eight.
+- `Client.write` swallows every exception, and `WritablePacket.writeHeader` casts the frame length to `short`. The port logs
+  both and refuses to send an oversized frame.
+- `LoginClient.close(LoginFailReason)` sends `LoginFail` and does not close the connection. The login protocol must not copy
+  that ordering (see [networking.md](networking.md)).
+- The reference's packet pool does not preserve the order of one client's packets. The port does.
 
 M0 delivers: the solution with its analyzer posture; the INI reader with sections; the duration grammar;
 the scheduler on worker threads; the object-id allocator; the start-up database cleanup copied from the
