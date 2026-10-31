@@ -2,7 +2,19 @@
 
   <PropertyGroup>
     <OutputType>Library</OutputType>
-    <Description>Async socket framework, buffers and packet pipeline. Empty until milestone M1.</Description>
+    <Description>Async socket framework, the login and game ciphers, and the packet pipeline shared by both halves.</Description>
   </PropertyGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\L2.Commons\L2.Commons.csproj" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <PackageReference Include="Microsoft.Extensions.Logging.Abstractions" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <InternalsVisibleTo Include="L2.Network.Tests" />
+  </ItemGroup>
 
 </Project>
