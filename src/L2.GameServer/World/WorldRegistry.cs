@@ -1,0 +1,238 @@
+#nullable enable
+// Ported from L2J Mobius CT 2.6, java/org/l2jmobius/gameserver/entity/World.java (the object maps, the spawn and the visibility queries) (MIT, Copyright (c) 2013 L2jMobius).
+// See NOTICE in the repository root.
+using System.Collections.Concurrent;
+using L2.GameServer.Actors;
+using L2.GameServer.Instances;
+
+namespace L2.GameServer.World;
+
+/// <summary>
+/// The registry of everything in the world: every object by id, the players, the instances, and the region grid.
+/// </summary>
+/// <remarks>
+/// Visibility is not stored per object. An object sees what stands in the 27 regions around its own, filtered by instance, so
+/// a traversal always reflects the current positions. Two instances can therefore hold objects at the same coordinates without
+/// seeing each other, because the filter compares instance ids and the regions are shared.
+/// </remarks>
+public sealed class WorldRegistry
+{
+    /// <summary>The shared world. Every object starts here.</summary>
+    public const int UniverseInstanceId = 0;
+
+    /// <summary>The reserved id that means "any instance". It is never assigned to an object.</summary>
+    public const int MultiverseInstanceId = -1;
+
+    private readonly ConcurrentDictionary<int, WorldObject> _objects = new();
+    private readonly ConcurrentDictionary<int, Player> _players = new();
+    private readonly ConcurrentDictionary<int, InstanceWorld> _instances = new();
+
+    public WorldRegistry(WorldRegionGrid grid)
+    {
+        Grid = grid;
+        _instances[MultiverseInstanceId] = new InstanceWorld(MultiverseInstanceId, pvp: false, exitLocation: null);
+        _instances[UniverseInstanceId] = new InstanceWorld(UniverseInstanceId, pvp: false, exitLocation: null);
+    }
+
+    public WorldRegionGrid Grid { get; }
+
+    public IEnumerable<Player> Players => _players.Values;
+
+    public IEnumerable<InstanceWorld> Instances => _instances.Values;
+
+    public WorldObject? FindObject(int objectId) => _objects.GetValueOrDefault(objectId);
+
+    public Player? FindPlayer(int objectId) => _players.GetValueOrDefault(objectId);
+
+    public bool TryGetInstance(int instanceId, out InstanceWorld? instance) => _instances.TryGetValue(instanceId, out instance);
+
+    /// <summary>Every object of type <typeparamref name="T"/> that can be seen from <paramref name="origin"/>: the 27 regions around it, the same instance, and not the origin itself.</summary>
+    public static List<T> GetVisibleObjects<T>(WorldObject origin)
+        where T : WorldObject
+    {
+        var result = new List<T>();
+        if (origin.Region is null)
+        {
+            return result;
+        }
+
+        foreach (var region in origin.Region.Surrounding)
+        {
+            foreach (var obj in region.Snapshot())
+            {
+                if (obj != origin && obj is T match && obj.InstanceId == origin.InstanceId)
+                {
+                    result.Add(match);
+                }
+            }
+        }
+
+        return result;
+    }
+
+    /// <summary>As <see cref="GetVisibleObjects{T}(WorldObject)"/>, limited to objects within <paramref name="range"/> in 3D.</summary>
+    public static List<T> GetVisibleObjectsInRange<T>(WorldObject origin, double range)
+        where T : WorldObject
+    {
+        var result = GetVisibleObjects<T>(origin);
+        result.RemoveAll(obj => obj.CalculateDistance3D(origin) > range);
+        return result;
+    }
+
+    /// <summary>Puts an object into the world. The point is clamped into the map first, as the reference does for spawn points.</summary>
+    internal void Spawn(WorldObject obj, int x, int y, int z, int instanceId)
+    {
+        if (obj.IsSpawned)
+        {
+            throw new InvalidOperationException($"{obj.Name} ({obj.ObjectId}) is already in the world.");
+        }
+
+        if (instanceId < 0 || !_instances.TryGetValue(instanceId, out var instance))
+        {
+            throw new ArgumentOutOfRangeException(nameof(instanceId), instanceId, "The instance does not exist.");
+        }
+
+        var clampedX = WorldGeometry.ClampSpawnX(x);
+        var clampedY = WorldGeometry.ClampSpawnY(y);
+        var region = Grid.Find(clampedX, clampedY, z)
+            ?? throw new ArgumentOutOfRangeException(nameof(x), x, "The spawn point is outside the map.");
+
+        // The id is registered first: if it is taken, the object is left exactly as it was.
+        AddObject(obj);
+        obj.SetPosition(clampedX, clampedY, z);
+        obj.SetInstanceIdUnchecked(instanceId);
+        obj.IsSpawned = true;
+        obj.Region = region;
+        Enter(obj, instance);
+        region.AddVisibleObject(obj);
+    }
+
+    /// <summary>Removes an object from the world and from its region. An NPC also leaves its instance; a player keeps its occupancy until it is moved.</summary>
+    internal void Decay(WorldObject obj)
+    {
+        if (!obj.IsSpawned)
+        {
+            return;
+        }
+
+        obj.IsSpawned = false;
+        obj.Region?.RemoveVisibleObject(obj);
+        obj.Region = null;
+        RemoveObject(obj);
+        if (obj is Npc && _instances.TryGetValue(obj.InstanceId, out var instance))
+        {
+            Leave(obj, instance);
+        }
+    }
+
+    internal void Relocate(WorldObject obj, int x, int y, int z)
+    {
+        var newRegion = obj.IsSpawned
+            ? Grid.Find(x, y, z) ?? throw new ArgumentOutOfRangeException(nameof(x), x, "The position is outside the map.")
+            : null;
+        obj.SetPosition(x, y, z);
+        if (newRegion is null || newRegion == obj.Region)
+        {
+            return;
+        }
+
+        obj.Region?.RemoveVisibleObject(obj);
+        newRegion.AddVisibleObject(obj);
+        obj.Region = newRegion;
+    }
+
+    /// <summary>
+    /// Moves an object into another instance. The instance keeps track of its players and NPCs, so that it can be emptied when it is
+    /// destroyed. The shared world (0) keeps no occupancy list, because every object starts there.
+    /// </summary>
+    internal bool SetInstanceId(WorldObject obj, int instanceId)
+    {
+        if (instanceId < 0)
+        {
+            return false;
+        }
+
+        var previousId = obj.InstanceId;
+        if (previousId == instanceId)
+        {
+            return true;
+        }
+
+        if (!_instances.TryGetValue(instanceId, out var target))
+        {
+            return false;
+        }
+
+        if (_instances.TryGetValue(previousId, out var previous))
+        {
+            Leave(obj, previous);
+        }
+
+        obj.SetInstanceIdUnchecked(instanceId);
+        Enter(obj, target);
+        return true;
+    }
+
+    internal void AddInstance(InstanceWorld instance) => _instances.TryAdd(instance.Id, instance);
+
+    internal bool RemoveInstance(int instanceId) => _instances.TryRemove(instanceId, out _);
+
+    private void AddObject(WorldObject obj)
+    {
+        if (!_objects.TryAdd(obj.ObjectId, obj))
+        {
+            throw new InvalidOperationException($"Object id {obj.ObjectId} is already in the world.");
+        }
+
+        if (obj is Player player && !_players.TryAdd(player.ObjectId, player))
+        {
+            _objects.TryRemove(obj.ObjectId, out _);
+            throw new InvalidOperationException($"Character {player.Name} is already in the world.");
+        }
+    }
+
+    private void RemoveObject(WorldObject obj)
+    {
+        _objects.TryRemove(obj.ObjectId, out _);
+        if (obj is Player player)
+        {
+            _players.TryRemove(player.ObjectId, out _);
+        }
+    }
+
+    private static void Enter(WorldObject obj, InstanceWorld instance)
+    {
+        if (instance.Id <= UniverseInstanceId)
+        {
+            return;
+        }
+
+        switch (obj)
+        {
+            case Player player:
+                instance.AddPlayer(player.ObjectId);
+                break;
+            case Npc npc:
+                instance.AddNpc(npc);
+                break;
+        }
+    }
+
+    private static void Leave(WorldObject obj, InstanceWorld instance)
+    {
+        if (instance.Id <= UniverseInstanceId)
+        {
+            return;
+        }
+
+        switch (obj)
+        {
+            case Player player:
+                instance.RemovePlayer(player.ObjectId);
+                break;
+            case Npc npc:
+                instance.RemoveNpc(npc.ObjectId);
+                break;
+        }
+    }
+}

@@ -66,6 +66,11 @@ static async Task<int> RunAsync(string[] args, StartupOptions options, ServerCon
         builder.Services.AddLoginServer(config.Login);
     }
 
+    if (config.GameWorld is not null)
+    {
+        builder.Services.AddGameWorld(config.GameWorld);
+    }
+
     if (config.GameLink is not null)
     {
         builder.Services.AddGameServerLink(config.GameLink);
