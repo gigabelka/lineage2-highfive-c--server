@@ -2,6 +2,7 @@
 // Ported from L2J Mobius CT 2.6, java/org/l2jmobius/gameserver/mechanics/conditions/ConditionPlayerCanResurrect.java, ConditionPlayerCanSummon.java, ConditionTargetRace.java and ConditionUsingItemType.java (the four checks the first effect wave reads) and java/org/l2jmobius/gameserver/mechanics/conditions/Condition.java (the all, any and not trees) (MIT, Copyright (c) 2013 L2jMobius).
 // See NOTICE in the repository root.
 using L2.GameServer.Actors;
+using L2.GameServer.Characters;
 using L2.GameServer.Data;
 using L2.GameServer.Documents;
 using L2.GameServer.Documents.Registries;
@@ -81,19 +82,62 @@ public static class SkillConditions
     private static bool CanSummon(Creature effector) => effector is Player player && player.Summon is null;
 
     /// <summary>
-    /// The reference's <c>using kind</c> of a monster: the monster's attack type is one of the names. A character's weapon and armour are read from its
-    /// item templates, which come with M9a, so a character refuses the check for now.
+    /// The reference's <c>using kind</c> (<c>ConditionUsingItemType</c>). The names are weapon classes and armour classes. A monster has one class, its
+    /// attack type, and wears no armour. A character's armour is read from its chest and legs as the reference reads them, and its weapon and its other
+    /// worn pieces by their classes.
     /// </summary>
     private static bool UsingKind(string kinds, Creature effector)
     {
-        if (effector is Player)
+        var weapons = new HashSet<WeaponType>();
+        var armours = new HashSet<ArmorType>();
+        foreach (var name in kinds.Split(',', StringSplitOptions.TrimEntries | StringSplitOptions.RemoveEmptyEntries))
         {
-            throw new NotSupportedException("A weapon or armour condition of a character reads its item templates, which come with M9a.");
+            if (Enum.TryParse<WeaponType>(name, ignoreCase: true, out var weapon))
+            {
+                weapons.Add(weapon);
+            }
+
+            if (Enum.TryParse<ArmorType>(name, ignoreCase: true, out var armour))
+            {
+                armours.Add(armour);
+            }
         }
 
-        // A monster wears no armour, so a shield name never holds for it, as the reference's testImpl says.
-        return kinds.Split(',', StringSplitOptions.TrimEntries | StringSplitOptions.RemoveEmptyEntries)
-            .Any(kind => Enum.TryParse<WeaponType>(kind, ignoreCase: true, out var type) && type == effector.AttackType);
+        // A light, heavy or magic name makes the check an armour check, as the reference's mask does. A monster wears no armour, so it holds for none.
+        var armourCheck = armours.Contains(ArmorType.Light) || armours.Contains(ArmorType.Heavy) || armours.Contains(ArmorType.Magic);
+        if (effector is not Player player)
+        {
+            return !armourCheck && weapons.Contains(effector.AttackType);
+        }
+
+        var inventory = player.Inventory;
+        if (armourCheck)
+        {
+            var chest = inventory.ItemInSlot(Paperdoll.Chest);
+            var legs = inventory.ItemInSlot(Paperdoll.Legs);
+            if (chest is null && legs is null)
+            {
+                return armours.Contains(ArmorType.None);
+            }
+
+            if (chest is not null && legs is null)
+            {
+                return chest.Template.BodyPart == BodyPart.FullArmor
+                    ? armours.Contains(chest.Template.ArmorType)
+                    : armours.Contains(ArmorType.None);
+            }
+
+            if (chest is not null && legs is not null)
+            {
+                return chest.Template.ArmorType == legs.Template.ArmorType
+                    ? armours.Contains(chest.Template.ArmorType)
+                    : armours.Contains(ArmorType.None);
+            }
+        }
+
+        // The reference's worn mask: the class of the weapon, and the class of every worn armour piece, the shield included.
+        return (inventory.Weapon is { } weaponItem && weapons.Contains(weaponItem.Template.WeaponType))
+            || inventory.Items.Any(item => item.IsEquipped && item.Template.ArmorType != ArmorType.None && armours.Contains(item.Template.ArmorType));
     }
 
     /// <summary>The race of a creature, as the reference's <c>getRace</c> gives it: a character's race, or a monster template's.</summary>

@@ -50,6 +50,10 @@ internal static class PlayerFixtures
         return new Player(registry, CharacterRecords.Create(objectId, name, account: "account"), FighterTemplate, LevelUps, new PlayerInventory([sword]));
     }
 
+    /// <summary>A fighter with the given items on its paperdoll, for the checks that read what a character wears.</summary>
+    public static Player CreateWearing(WorldRegistry registry, int objectId, string name, params ItemInstance[] worn) =>
+        new(registry, CharacterRecords.Create(objectId, name, account: "account"), FighterTemplate, LevelUps, new PlayerInventory(worn));
+
     public static Player Create(WorldRegistry registry, int objectId, string name, int level = 1, int clanId = 0, int karma = 0, int classId = 0) =>
         new(registry, CharacterRecords.Create(objectId, name, account: "account", classId: classId, level: level, karma: karma, clanId: clanId), FighterTemplate, LevelUps, new PlayerInventory([]));
 }

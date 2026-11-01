@@ -1,5 +1,8 @@
 using FluentAssertions;
+using L2.GameServer.Actors;
+using L2.GameServer.Characters;
 using L2.GameServer.Documents;
+using L2.GameServer.Items;
 using L2.GameServer.Skills;
 using L2.GameServer.Tests.Support;
 using Xunit;
@@ -7,8 +10,8 @@ using Xunit;
 namespace L2.GameServer.Tests.Skills;
 
 /// <summary>
-/// The conditions the first effect wave evaluates: the resurrection and the summon of a character, the race of a monster, the weapon of a monster, and the
-/// boolean trees over them. A check the port does not evaluate throws, and a name the registry does not know is refused.
+/// The conditions the first effect wave evaluates: the resurrection and the summon of a character, the race of a monster, the weapon of a monster, the
+/// weapon and armour a character wears, and the boolean trees over them. A check the port does not evaluate throws, and a name the registry does not know is refused.
 /// </summary>
 public sealed class SkillConditionTests
 {
@@ -103,16 +106,57 @@ public sealed class SkillConditionTests
     }
 
     [Fact]
-    public void A_using_check_of_a_character_needs_its_item_templates_which_come_with_m9a()
+    public void A_using_check_of_a_character_reads_the_weapon_and_the_shield_it_wears()
     {
-        var caster = _world.Player("Caster");
+        var sword = Worn(new ItemTemplate(9001, "Test sword", ItemKind.Weapon, BodyPart.RHand, WeaponType: WeaponType.Sword), Paperdoll.RightHand);
+        var shield = Worn(new ItemTemplate(9002, "Test shield", ItemKind.Armor, BodyPart.LHand, ArmorType: ArmorType.Shield), Paperdoll.LeftHand);
+        var fighter = PlayerFixtures.CreateWearing(_world.Registry, WorldFixture.NextObjectId(), "Fighter", sword, shield);
         var target = _world.Monster(0, 0);
         var skill = TargetWorld.Skill(1, "ONE");
 
-        var act = () => SkillConditions.Check(Check(ConditionScope.Using, "kind", "SWORD"), caster, target, skill);
-
-        act.Should().Throw<NotSupportedException>().WithMessage("*M9a*");
+        SkillConditions.Check(Check(ConditionScope.Using, "kind", "SWORD,BLUNT"), fighter, target, skill).Should().BeTrue("the sword is a sword");
+        SkillConditions.Check(Check(ConditionScope.Using, "kind", "DAGGER"), fighter, target, skill).Should().BeFalse("the sword is not a dagger");
+        SkillConditions.Check(Check(ConditionScope.Using, "kind", "SHIELD"), fighter, target, skill).Should().BeTrue("the shield is worn");
     }
+
+    [Fact]
+    public void A_using_check_of_a_character_with_no_weapon_holds_for_no_weapon_class()
+    {
+        var bare = PlayerFixtures.CreateWearing(_world.Registry, WorldFixture.NextObjectId(), "Bare");
+        var target = _world.Monster(0, 0);
+        var skill = TargetWorld.Skill(1, "ONE");
+
+        SkillConditions.Check(Check(ConditionScope.Using, "kind", "SWORD"), bare, target, skill).Should().BeFalse();
+        SkillConditions.Check(Check(ConditionScope.Using, "kind", "SHIELD"), bare, target, skill).Should().BeFalse("nothing is worn in the left hand");
+    }
+
+    [Fact]
+    public void A_using_armour_check_of_a_character_reads_its_chest_and_legs_as_the_reference_does()
+    {
+        var target = _world.Monster(0, 0);
+        var skill = TargetWorld.Skill(1, "ONE");
+        bool Holds(string kinds, Creature wearer) => SkillConditions.Check(Check(ConditionScope.Using, "kind", kinds), wearer, target, skill);
+
+        var lightChest = Worn(new ItemTemplate(9003, "Test light chest", ItemKind.Armor, BodyPart.Chest, ArmorType: ArmorType.Light), Paperdoll.Chest);
+        var lightLegs = Worn(new ItemTemplate(9004, "Test light legs", ItemKind.Armor, BodyPart.Legs, ArmorType: ArmorType.Light), Paperdoll.Legs);
+        var heavyLegs = Worn(new ItemTemplate(9005, "Test heavy legs", ItemKind.Armor, BodyPart.Legs, ArmorType: ArmorType.Heavy), Paperdoll.Legs);
+        var heavyFull = Worn(new ItemTemplate(9006, "Test heavy full armour", ItemKind.Armor, BodyPart.FullArmor, ArmorType: ArmorType.Heavy), Paperdoll.Chest);
+        var matched = PlayerFixtures.CreateWearing(_world.Registry, WorldFixture.NextObjectId(), "Matched", lightChest, lightLegs);
+        var mixed = PlayerFixtures.CreateWearing(_world.Registry, WorldFixture.NextObjectId(), "Mixed", lightChest, heavyLegs);
+        var full = PlayerFixtures.CreateWearing(_world.Registry, WorldFixture.NextObjectId(), "Full", heavyFull);
+        var naked = PlayerFixtures.CreateWearing(_world.Registry, WorldFixture.NextObjectId(), "Naked");
+
+        Holds("LIGHT", matched).Should().BeTrue("the chest and the legs are the same class");
+        Holds("HEAVY", mixed).Should().BeFalse("the chest and the legs differ, so only NONE holds");
+        Holds("LIGHT,HEAVY", mixed).Should().BeFalse("the same rule holds for both names");
+        Holds("HEAVY", full).Should().BeTrue("a full armour is read as the chest");
+        Holds("LIGHT", full).Should().BeFalse();
+        Holds("LIGHT", naked).Should().BeFalse("nothing is worn");
+        Holds("LIGHT,NONE", naked).Should().BeTrue("with nothing worn, NONE holds");
+    }
+
+    private static ItemInstance Worn(ItemTemplate template, int slot) =>
+        new(WorldFixture.NextObjectId(), template, 1, 0, ItemLocation.Paperdoll, slot);
 
     [Fact]
     public void The_trees_hold_as_the_datapack_writes_them()
