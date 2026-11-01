@@ -98,6 +98,33 @@ public sealed class AttackFlowTests
     }
 
     [Fact]
+    public void A_dead_creature_takes_no_further_damage_and_keeps_zero_hp()
+    {
+        var (_, fighter, monster) = MeleeFight();
+
+        monster.ReduceCurrentHp(9999, fighter, null);
+        monster.CurrentHp.Should().Be(0);
+        monster.ReduceCurrentHp(9999, fighter, null);
+
+        monster.CurrentHp.Should().Be(0, "the reference returns at once for a dead creature, so a second blow cannot push a corpse below zero");
+        monster.IsDead.Should().BeTrue();
+    }
+
+    [Fact]
+    public void A_creature_dies_below_half_a_point_of_hp_and_not_above_it()
+    {
+        var (_, fighter, monster) = MeleeFight();
+
+        monster.ReduceCurrentHp(monster.CurrentHp - 0.6, fighter, null);
+        monster.IsDead.Should().BeFalse("the reference kills only when less than 0.5 HP is left, and 0.6 is alive");
+        monster.CurrentHp.Should().BeApproximately(0.6, 1e-9);
+
+        monster.ReduceCurrentHp(0.2, fighter, null);
+        monster.IsDead.Should().BeTrue();
+        monster.CurrentHp.Should().Be(0);
+    }
+
+    [Fact]
     public void A_bow_without_arrows_is_refused_and_the_range_is_checked_before_the_arrows()
     {
         var (_, archer, monster) = ArcherFight(ammunition: null);

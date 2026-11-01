@@ -158,8 +158,26 @@ public sealed class BridgeItemTests
         player.Effects.Passives.Select(buff => buff.Skill.Id).Should().NotContain(3530, "the set is no longer complete without its shield");
     }
 
+    [Fact]
+    public async Task A_created_agent_whose_items_raise_its_maximum_starts_at_full_vitals()
+    {
+        await using var bridge = await BridgeHarness.StartAsync();
+        var client = bridge.Client;
+        var instance = await client.CreateInstanceAsync(new CreateInstanceRequest { X = ArenaX, Y = ArenaY, Z = ArenaZ });
+
+        var bare = (await client.CreateAgentAsync(Tanker("Bare", instance.InstanceId, []))).Obs.Self;
+        var plated = (await client.CreateAgentAsync(Tanker("Plated", instance.InstanceId,
+            FullPlateSet.Select(itemId => new ItemGrant { ItemId = itemId, Count = 1, Equip = true })))).Obs.Self;
+
+        plated.MaxHp.Should().BeGreaterThan(bare.MaxHp, "the full plate set of the datapack adds its HP bonus");
+        plated.Hp.Should().Be(plated.MaxHp, "the reference hands out the items before it raises the level, so a new agent is at full vitals");
+    }
+
     /// <summary>The pieces of the heavy dark crystal set of the datapack: a chest, legs, a head, gloves, feet and a shield.</summary>
     private static readonly int[] DarkCrystalSet = [365, 388, 512, 5765, 5777, 641];
+
+    /// <summary>The chest, head and shield of the full plate set (23) of the datapack, which give the set's HP bonus together.</summary>
+    private static readonly int[] FullPlateSet = [356, 2414, 2497];
 
     /// <summary>The skills of the set, the set's own and the one of its shield.</summary>
     private static readonly int[] DarkCrystalSkills = [3006, 3530, 3550];
@@ -170,6 +188,14 @@ public sealed class BridgeItemTests
     private const int WeaponGradePenaltySkillId = 6209;
 
     private const int WeightPenaltySkillId = 4270;
+
+    /// <summary>A human knight at level 40, whose class template gives the HP the full plate set raises.</summary>
+    private static CreateAgentRequest Tanker(string name, int instanceId, IEnumerable<ItemGrant> grants)
+    {
+        var request = Armed(name, instanceId, grants);
+        request.ClassId = 4;
+        return request;
+    }
 
     private static CreateAgentRequest Armed(string name, int instanceId, IEnumerable<ItemGrant> grants)
     {

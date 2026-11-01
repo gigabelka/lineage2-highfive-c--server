@@ -28,7 +28,7 @@ public sealed class RestartAndKickTests
         CharacterPackets.ReadRestartResponse(await client.ReceiveAsync()).Should().BeTrue("the character may return to the selection");
         CharacterPackets.ReadCharacterList(await client.ReceiveAsync()).Characters.Should().ContainSingle(character => character.Name == "Worn");
         game.World.FindPlayer(1).Should().BeNull("the character left the world");
-        store.Saved.Should().ContainSingle().Which.Should().Be(new CharacterState(1, 1000, 2000, -100, CurrentHp: 90, CurrentMp: 40, CurrentCp: 60));
+        store.Saved.Should().ContainSingle().Which.Should().Be(new CharacterState(1, 1000, 2000, -100, CurrentHp: 90, CurrentMp: 40, CurrentCp: 60, MaxHp: 151, MaxMp: 73, MaxCp: 90));
         game.Link.InGame.Should().Equal(["alice"], because: "the login half still holds the account as in game");
         game.Link.Logouts.Should().BeEmpty();
     }
@@ -78,7 +78,7 @@ public sealed class RestartAndKickTests
 
         (await client.TryReceiveAsync()).Should().BeNull("the server closes the connection");
         await Wait.UntilAsync(() => game.World.FindPlayer(1) is null && store.Saved.Count == 1, "the kicked character to leave the world and be saved");
-        store.Saved.Single().Should().Be(new CharacterState(1, 1000, 2000, -100, CurrentHp: 90, CurrentMp: 40, CurrentCp: 60));
+        store.Saved.Single().Should().Be(new CharacterState(1, 1000, 2000, -100, CurrentHp: 90, CurrentMp: 40, CurrentCp: 60, MaxHp: 151, MaxMp: 73, MaxCp: 90));
         game.Link.Logouts.Should().Equal(["alice"], because: "the logout is sent once, by the kick");
         game.Link.InGame.Should().BeEmpty();
     }

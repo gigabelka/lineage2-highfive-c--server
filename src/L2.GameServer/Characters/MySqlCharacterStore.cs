@@ -79,9 +79,11 @@ public sealed class MySqlCharacterStore(IDbConnectionFactory connections) : ICha
         VALUES (@OwnerId, @ObjectId, @ItemId, @Count, @EnchantLevel, @Location, @Slot, 0, 0, -1, 0)
         """;
 
-    // The place and the vitals a character leaves the world with. The position and the counters are the reference's storeCharBase columns.
+    // The place and the vitals a character leaves the world with. The position and the counters are the reference's storeCharBase columns, the maxima
+    // included: the reference writes them with the current values, since they change with the level and the worn items.
     private const string SaveStateSql = """
         UPDATE characters SET x = @X, y = @Y, z = @Z, curHp = @CurrentHp, curMp = @CurrentMp, curCp = @CurrentCp,
+            maxHp = @MaxHp, maxMp = @MaxMp, maxCp = @MaxCp,
             level = @Level, exp = @Exp, sp = @Sp, accesslevel = @AccessLevel, karma = @Karma, pkkills = @PkKills,
             pvpkills = @PvpKills, title = @Title, classid = @ClassId, base_class = @BaseClassId, nobless = @IsNoble
         WHERE charId = @ObjectId
@@ -151,6 +153,9 @@ public sealed class MySqlCharacterStore(IDbConnectionFactory connections) : ICha
             CurrentHp = (int)Math.Round(state.CurrentHp),
             CurrentMp = (int)Math.Round(state.CurrentMp),
             CurrentCp = (int)Math.Round(state.CurrentCp),
+            MaxHp = state.MaxHp,
+            MaxMp = state.MaxMp,
+            MaxCp = state.MaxCp,
             Level = state.Level,
             Exp = state.Exp,
             Sp = state.Sp,

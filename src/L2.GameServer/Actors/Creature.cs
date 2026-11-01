@@ -177,18 +177,29 @@ public abstract class Creature(WorldRegistry registry, int objectId, string name
     }
 
     /// <summary>
-    /// Lowers the current HP by the damage, and kills the creature when no HP is left. The attacker and the skill are the source of the damage; the
-    /// reference uses them for the kill messages and the reflection, which come with the packet layer and the skill of M6.
+    /// Lowers the current HP by the damage, and kills the creature when less than half a point is left, as the reference's <c>reduceHp</c> does. A dead
+    /// creature takes no further damage and its HP never goes below zero, so a corpse that a second blow reaches keeps a zero it is read with. The
+    /// attacker and the skill are the source of the damage; the reference uses them for the kill messages and the reflection, which come with the packet
+    /// layer and the skill of M6.
     /// </summary>
     public void ReduceCurrentHp(double damage, Creature? attacker, IFormulaSkill? skill)
     {
-        CurrentHp -= damage;
+        if (IsDead)
+        {
+            return;
+        }
+
+        if (damage > 0)
+        {
+            CurrentHp = Math.Max(CurrentHp - damage, 0);
+        }
+
         if (attacker is not null && !ReferenceEquals(attacker, this))
         {
             OnAttackedBy(attacker);
         }
 
-        if (CurrentHp < 1)
+        if (CurrentHp < 0.5)
         {
             Die(ReferenceEquals(attacker, this) ? null : attacker);
         }

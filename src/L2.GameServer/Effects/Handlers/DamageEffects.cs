@@ -360,7 +360,7 @@ public sealed class CpDamPercent(EffectTemplate template) : Effect(template)
 
         if (damage > 0)
         {
-            effected.CurrentCp -= damage;
+            effected.CurrentCp = Math.Max(effected.CurrentCp - damage, 0);
         }
     }
 }

@@ -75,11 +75,20 @@ public sealed class AgentFactory(
             logger.LogWarning("RlBridge: character {Name} is class {Actual}, not the requested {Requested}; use a new name.", name, player.ClassId, request.ClassId);
         }
 
-        RaiseLevel(player, request.Level);
+        var raised = RaiseLevel(player, request.Level);
         ClassSkillLearning.LearnClassSkills(player, data.Registries.ClassSkillTrees, world.SkillTable);
         if (created)
         {
             HandOut(player, request.Items);
+
+            // The reference hands the items out and only then raises the level, which fills the vitals at the maximum the items make. The port raises the
+            // level first, so a set that adds HP would leave the new character below its new maximum; the vitals are filled again here to match.
+            if (raised)
+            {
+                player.CurrentHp = player.MaxHp;
+                player.CurrentMp = player.MaxMp;
+                player.CurrentCp = player.MaxCp;
+            }
         }
 
         var agent = Spawn(player, instanceId, request.X, request.Y, request.Z);
@@ -195,11 +204,12 @@ public sealed class AgentFactory(
     /// Raises the character to the requested level, with its experience set to the level's amount and its vitals full. A level is never lowered, so a
     /// character that went past it while it trained keeps its progress.
     /// </summary>
-    private void RaiseLevel(Player player, int level)
+    /// <returns>True when the level was raised, which is when the vitals are filled.</returns>
+    private bool RaiseLevel(Player player, int level)
     {
         if (level <= player.Level)
         {
-            return;
+            return false;
         }
 
         var target = Math.Min(level, data.Experience.MaxLevel - 1);
@@ -207,6 +217,7 @@ public sealed class AgentFactory(
         player.CurrentHp = player.MaxHp;
         player.CurrentMp = player.MaxMp;
         player.CurrentCp = player.MaxCp;
+        return true;
     }
 
     /// <summary>

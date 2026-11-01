@@ -72,7 +72,7 @@ public sealed class EnterWorldTests
         await client.DisposeAsync();
 
         await Wait.UntilAsync(() => game.World.FindPlayer(1) is null && store.Saved.Count == 1, "the character to leave the world and be saved");
-        store.Saved.Single().Should().Be(new CharacterState(1, 1000, 2000, -100, CurrentHp: 90, CurrentMp: 40, CurrentCp: 60));
+        store.Saved.Single().Should().Be(new CharacterState(1, 1000, 2000, -100, CurrentHp: 90, CurrentMp: 40, CurrentCp: 60, MaxHp: 151, MaxMp: 73, MaxCp: 90));
     }
 
     [Fact]
