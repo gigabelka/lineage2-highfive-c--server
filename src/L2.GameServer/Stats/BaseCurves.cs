@@ -12,8 +12,8 @@ namespace L2.GameServer.Stats;
 /// </summary>
 /// <remarks>
 /// The reference's physical and magical defence curves subtract the armour the character wears from its base, through the paperdoll. The paperdoll
-/// comes with the items of M9a, so until then a character's defence is the body's alone and the worn parts are not taken away. The henna and the
-/// armour-set curves come with M9b and M9a for the same reason.
+/// comes with the items of M9a, so until then a character's defence is the body's alone and the worn parts are not taken away. The henna curves of M9b
+/// are here; the armour-set curves still wait for the attribute bonuses of a set.
 /// </remarks>
 public static class BaseCurves
 {
@@ -36,6 +36,12 @@ public static class BaseCurves
         PAtkSpeed(),
         MAtkSpeed(),
         MoveSpeed(),
+        new HennaFunc(Stat.StatStr, BaseStat.Strength),
+        new HennaFunc(Stat.StatDex, BaseStat.Dexterity),
+        new HennaFunc(Stat.StatCon, BaseStat.Constitution),
+        new HennaFunc(Stat.StatInt, BaseStat.Intelligence),
+        new HennaFunc(Stat.StatWit, BaseStat.Wittiness),
+        new HennaFunc(Stat.StatMen, BaseStat.Mentality),
     ];
 
     /// <summary>The curves of a summon: the same as a player's, without CP, henna and armour set.</summary>

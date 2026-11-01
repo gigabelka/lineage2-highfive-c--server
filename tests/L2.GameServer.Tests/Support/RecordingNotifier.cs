@@ -56,6 +56,11 @@ internal sealed class RecordingNotifier : IPlayerNotifier
 
     public void SendItemChanges(IReadOnlyList<ItemUpdate> changes) => ItemChanges.Add(changes);
 
+    /// <summary>The hennas of each equip list the client was sent.</summary>
+    public List<IReadOnlyList<L2.GameServer.Data.Henna>> HennaEquipLists { get; } = [];
+
+    public void SendHennaEquipList(IReadOnlyList<L2.GameServer.Data.Henna> hennas) => HennaEquipLists.Add(hennas);
+
     public void SendTeleport(int x, int y, int z, int heading) => Teleports.Add((x, y, z, heading));
 
     public void SendRevive() => RevivesSent++;

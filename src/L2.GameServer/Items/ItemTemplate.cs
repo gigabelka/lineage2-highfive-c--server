@@ -51,7 +51,9 @@ public sealed record ItemTemplate(
     /// <summary>The second type the item list writes: everything else.</summary>
     public const int Type2Other = 5;
 
-    private const int AdenaId = 57;
+    /// <summary>The item id of Adena, the money the client shows and the hennas and other services cost.</summary>
+    public const int AdenaId = 57;
+
     private const int AncientAdenaId = 5575;
 
     /// <summary>The stat functions of the item, which the item applies while it is worn. Empty for an item with none.</summary>

@@ -38,6 +38,81 @@ internal static class ItemPackets
         writer.Write(enchantObjectId);
     });
 
+    /// <summary>The client asks to draw a henna: its dye id.</summary>
+    public static byte[] RequestHennaEquip(int dyeId) => Build(0x6F, writer => writer.Write(dyeId));
+
+    /// <summary>The client asks to remove a worn henna: its dye id.</summary>
+    public static byte[] RequestHennaRemove(int dyeId) => Build(0x72, writer => writer.Write(dyeId));
+
+    /// <summary>The client opened the henna window. The value it carries is unused.</summary>
+    public static byte[] RequestHennaItemList() => Build(0xC3, writer => writer.Write(0));
+
+    /// <summary>One change of an <c>InventoryUpdate</c>: its kind, the item and the count after the change.</summary>
+    public sealed record InventoryChange(short Kind, int ObjectId, int ItemId, long Count, short Enchant);
+
+    /// <summary>The changes of an <c>InventoryUpdate</c>.</summary>
+    public static IReadOnlyList<InventoryChange> ReadInventoryUpdate(byte[] payload)
+    {
+        var reader = new PayloadReader(payload);
+        reader.ExpectOpcode(0x21, "InventoryUpdate");
+        var count = reader.Int16();
+        var changes = new List<InventoryChange>(count);
+        for (var index = 0; index < count; index++)
+        {
+            var kind = reader.Int16();
+            var objectId = reader.Int32();
+            var itemId = reader.Int32();
+            reader.Int32(); // the place
+            var quantity = reader.Int64();
+            reader.Int16(); // the second type
+            reader.Int16(); // the custom type 1
+            reader.Int16(); // whether the item is worn
+            reader.Int32(); // the body part
+            var enchant = reader.Int16();
+            reader.Int16(); // the custom type 2
+            reader.Int32(); // the augmentation
+            reader.Int32(); // the mana
+            reader.Int32(); // the time
+            reader.Int16(); // the attack element
+            reader.Int16(); // the attack element power
+            for (var element = 0; element < 6; element++)
+            {
+                reader.Int16();
+            }
+
+            for (var option = 0; option < 3; option++)
+            {
+                reader.Int16();
+            }
+
+            changes.Add(new InventoryChange(kind, objectId, itemId, quantity, enchant));
+        }
+
+        reader.ExpectEnd();
+        return changes;
+    }
+
+    /// <summary>One henna of the <c>HennaEquipList</c>: its dye, the dye item, the count and the fee it costs, and whether the class may wear it.</summary>
+    public sealed record HennaEquipEntry(int DyeId, int DyeItemId, long WearCount, long WearFee, int Allowed);
+
+    /// <summary>The Adena, the slots and the hennas of a <c>HennaEquipList</c>.</summary>
+    public static (long Adena, int Slots, IReadOnlyList<HennaEquipEntry> Entries) ReadHennaEquipList(byte[] payload)
+    {
+        var reader = new PayloadReader(payload);
+        reader.ExpectOpcode(0xEE, "HennaEquipList");
+        var adena = reader.Int64();
+        var slots = reader.Int32();
+        var count = reader.Int32();
+        var entries = new List<HennaEquipEntry>(count);
+        for (var index = 0; index < count; index++)
+        {
+            entries.Add(new HennaEquipEntry(reader.Int32(), reader.Int32(), reader.Int64(), reader.Int64(), reader.Int32()));
+        }
+
+        reader.ExpectEnd();
+        return (adena, slots, entries);
+    }
+
     /// <summary>The scroll id of a <c>ChooseInventoryItem</c>.</summary>
     public static int ReadChooseInventoryItem(byte[] payload)
     {

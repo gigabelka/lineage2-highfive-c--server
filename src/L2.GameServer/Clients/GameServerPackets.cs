@@ -40,6 +40,21 @@ internal static class GameServerOpcodes
     /// <summary>The result of an enchant attempt.</summary>
     public const byte EnchantResult = 0x87;
 
+    /// <summary>The hennas the character wears and the bonuses they give.</summary>
+    public const byte HennaInfo = 0xE5;
+
+    /// <summary>The information about one henna the character may draw.</summary>
+    public const byte HennaItemDrawInfo = 0xE4;
+
+    /// <summary>The hennas the character may draw, with their cost.</summary>
+    public const byte HennaEquipList = 0xEE;
+
+    /// <summary>The hennas the character wears, as the list of the ones it may remove.</summary>
+    public const byte HennaRemoveList = 0xE6;
+
+    /// <summary>The information about removing one worn henna.</summary>
+    public const byte HennaItemRemoveInfo = 0xE7;
+
     /// <summary>The HTML page a character's window shows, which the administrative commands use for their menus and their messages.</summary>
     public const byte NpcHtmlMessage = 0x19;
 

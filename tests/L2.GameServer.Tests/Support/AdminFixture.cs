@@ -104,6 +104,7 @@ internal sealed class AdminFixture : IDisposable
             new AdminLevel(data),
             new AdminCreateItem(data, html),
             new AdminEnchant(html),
+            new AdminHenna(data),
             new AdminTarget(world.Registry),
             new AdminGm(adminData, NullLogger<AdminGm>.Instance),
             new AdminShutdown(shutdown, NullLogger<AdminShutdown>.Instance),

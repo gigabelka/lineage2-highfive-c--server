@@ -262,6 +262,7 @@ public sealed partial class GameClient : Client<GameClient>, IFloodProtectedClie
         _state = GameClientState.InGame;
         WritePacket(new UserInfoPacket(player, _services.Data.Experience));
         WritePacket(new ItemListPacket(player.Inventory.Items, showWindow: false));
+        WritePacket(new HennaInfoPacket(player));
 
         // A character that left the world with no HP enters dead. The client is told after its items, as the reference tells it.
         player.Died += OnDied;

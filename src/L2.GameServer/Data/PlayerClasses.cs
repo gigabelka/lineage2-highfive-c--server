@@ -113,6 +113,23 @@ public static class PlayerClasses
     /// <summary>The class with this id, or null when the id is not a class of this port.</summary>
     public static PlayerClassInfo? Find(int id) => ById.GetValueOrDefault(id);
 
+    /// <summary>
+    /// How far a class is from its base class: zero for a base class, one for a first profession, two for a second and three for a third, which is the
+    /// reference's <c>PlayerClass.level</c>. The henna slots are counted by it.
+    /// </summary>
+    public static int LevelOf(int classId)
+    {
+        var level = 0;
+        var current = Find(classId);
+        while (current?.ParentId is { } parent)
+        {
+            level++;
+            current = Find(parent);
+        }
+
+        return level;
+    }
+
     /// <summary>The class with this id.</summary>
     /// <exception cref="KeyNotFoundException">The id is not a class of this port.</exception>
     public static PlayerClassInfo Get(int id) => Find(id) ?? throw new KeyNotFoundException($"Player class {id} is not part of this port.");

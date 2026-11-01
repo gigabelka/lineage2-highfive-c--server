@@ -73,6 +73,9 @@
 	<admin command="setbe" description="Sets enchant level for belt." accessLevel="100" />
 	<admin command="enchant" description="Opens the enchant menu." accessLevel="100" />
 
+	<!-- ADMIN HENNA -->
+	<admin command="henna" description="Opens the henna (symbol) window; the sandbox has no symbol maker NPC." accessLevel="100" />
+
 	<!-- ADMIN TARGET -->
 	<admin command="target" description="Targets a player by name." accessLevel="100" />
 

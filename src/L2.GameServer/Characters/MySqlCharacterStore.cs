@@ -103,6 +103,21 @@ public sealed class MySqlCharacterStore(IDbConnectionFactory connections) : ICha
         VALUES (@OwnerId, @SummonSkillId, @CurHp, @CurMp, @LifeTimeMs)
         """;
 
+    // The worn hennas of a character. The reference reads and writes them per class index; the port has one class, so the index is zero.
+    private const string ListHennasSql = """
+        SELECT slot AS Slot, symbol_id AS SymbolId
+        FROM character_hennas
+        WHERE charId = @OwnerId AND class_index = 0
+        ORDER BY slot
+        """;
+
+    private const string DeleteHennasSql = "DELETE FROM character_hennas WHERE charId = @OwnerId AND class_index = 0";
+
+    private const string InsertHennaSql = """
+        INSERT INTO character_hennas (charId, symbol_id, slot, class_index)
+        VALUES (@OwnerId, @SymbolId, @Slot, 0)
+        """;
+
     private const string PaperdollLocation = "PAPERDOLL";
     private const string InventoryLocation = "INVENTORY";
 
@@ -196,6 +211,28 @@ public sealed class MySqlCharacterStore(IDbConnectionFactory connections) : ICha
         transaction.Commit();
     }
 
+    public IReadOnlyList<StoredHenna> ListHennas(int ownerId)
+    {
+        using var connection = connections.Open();
+        return connection.Query<HennaRow>(ListHennasSql, new { OwnerId = ownerId })
+            .Select(row => new StoredHenna(row.Slot, row.SymbolId))
+            .ToList();
+    }
+
+    /// <summary>Replaces the worn hennas of a character, in one transaction, as the items are replaced.</summary>
+    public void SaveHennas(int ownerId, IReadOnlyList<StoredHenna> hennas)
+    {
+        using var connection = connections.Open();
+        using var transaction = connection.BeginTransaction();
+        connection.Execute(DeleteHennasSql, new { OwnerId = ownerId }, transaction);
+        foreach (var henna in hennas)
+        {
+            connection.Execute(InsertHennaSql, new { OwnerId = ownerId, henna.SymbolId, henna.Slot }, transaction);
+        }
+
+        transaction.Commit();
+    }
+
     /// <summary>The row and the items of a new character, in one transaction: a failed item leaves no row behind.</summary>
     public void Create(NewCharacter character)
     {
@@ -251,6 +288,7 @@ public sealed class MySqlCharacterStore(IDbConnectionFactory connections) : ICha
         using var connection = connections.Open();
         using var transaction = connection.BeginTransaction();
         connection.Execute(DeleteItemsSql, new { ObjectId = objectId }, transaction);
+        connection.Execute(DeleteHennasSql, new { OwnerId = objectId }, transaction);
         connection.Execute(DeleteSummonSql, new { OwnerId = objectId }, transaction);
         connection.Execute(DeleteCharacterSql, new { ObjectId = objectId }, transaction);
         transaction.Commit();
@@ -438,6 +476,14 @@ public sealed class MySqlCharacterStore(IDbConnectionFactory connections) : ICha
         public string? Location { get; set; }
 
         public int? Slot { get; set; }
+    }
+
+    /// <summary>One worn henna of the character's <c>character_hennas</c> rows.</summary>
+    private sealed class HennaRow
+    {
+        public int Slot { get; set; }
+
+        public int SymbolId { get; set; }
     }
 
     /// <summary>The stored servitor of a character: its skill, its vitals and its time.</summary>

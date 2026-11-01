@@ -28,6 +28,7 @@ internal static class TestDatapack
         File.WriteAllText(Path.Combine(root, "data", "stats", "enchantHPBonus.xml"), EnchantHpBonusXml);
         File.WriteAllText(Path.Combine(root, "data", "EnchantItemData.xml"), EmptyListXml);
         File.WriteAllText(Path.Combine(root, "data", "EnchantItemGroups.xml"), EmptyListXml);
+        File.WriteAllText(Path.Combine(root, "data", "stats", "hennaList.xml"), HennasXml);
         File.WriteAllText(Path.Combine(templates, "Fighter.xml"), Template(0, con: 33, men: 30));
         File.WriteAllText(Path.Combine(templates, "Warrior.xml"), Template(1, con: 33, men: 30));
         File.WriteAllText(Path.Combine(templates, "DarkFighter.xml"), Template(31, con: 32, men: 26));
@@ -48,6 +49,7 @@ internal static class TestDatapack
         File.WriteAllText(Path.Combine(directory, "00000-00099.xml"), ItemFile(
             ("10", "Weapon", "Dagger", "rhand"),
             ("57", "EtcItem", "Adena", "none")));
+        File.WriteAllText(Path.Combine(directory, "04400-04499.xml"), ItemFile(("4445", "EtcItem", "Dye", "none")));
         File.WriteAllText(Path.Combine(directory, "01100-01199.xml"), ItemFile(
             ("1146", "Armor", "Squire's Shirt", "chest"),
             ("1147", "Armor", "Squire's Pants", "legs")));
@@ -158,6 +160,21 @@ internal static class TestDatapack
 
     /// <summary>An empty datapack list, for the enchant tables the tests do not use.</summary>
     private const string EmptyListXml = """<?xml version="1.0" encoding="UTF-8"?><list />""";
+
+    /// <summary>
+    /// The reference's first henna, which a level-one profession may draw: it gives one strength and takes three constitution. The dye is item 4445.
+    /// </summary>
+    private const string HennasXml = """
+        <?xml version="1.0" encoding="UTF-8"?>
+        <list>
+          <henna dyeId="1" dyeName="dye_s1c3_d" dyeItemId="4445" dyeLevel="28">
+            <stats str="1" con="-3" dex="0" int="0" men="0" wit="0" />
+            <wear count="10" fee="37000" />
+            <cancel count="5" fee="7400" />
+            <classId>1</classId>
+          </henna>
+        </list>
+        """;
 
     /// <summary>A small enchant HP table: a D-grade row with the reference's first levels, and a row without a grade.</summary>
     private const string EnchantHpBonusXml = """

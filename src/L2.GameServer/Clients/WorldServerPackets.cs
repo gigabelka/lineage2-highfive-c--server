@@ -44,12 +44,13 @@ internal sealed class UserInfoPacket(Player player, ExperienceTable experience) 
         writer.WriteInt32(player.Level);
         writer.WriteInt64(player.Exp);
         writer.WriteDouble(experience.ProgressOf(player.Exp, player.Level));
-        writer.WriteInt32(template.Strength);
-        writer.WriteInt32(template.Dexterity);
-        writer.WriteInt32(template.Constitution);
-        writer.WriteInt32(template.Intelligence);
-        writer.WriteInt32(template.Wittiness);
-        writer.WriteInt32(template.Mentality);
+        // The reference sends the character's attributes, not the class template's: the hennas of M9b change them.
+        writer.WriteInt32(player.Strength);
+        writer.WriteInt32(player.Dexterity);
+        writer.WriteInt32(player.Constitution);
+        writer.WriteInt32(player.Intelligence);
+        writer.WriteInt32(player.Wittiness);
+        writer.WriteInt32(player.Mentality);
         writer.WriteInt32(player.MaxHp);
         writer.WriteInt32((int)Math.Round(player.CurrentHp));
         writer.WriteInt32(player.MaxMp);

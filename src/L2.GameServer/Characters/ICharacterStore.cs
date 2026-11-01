@@ -24,6 +24,12 @@ public interface ICharacterStore
     /// </summary>
     void SaveItems(int ownerId, IReadOnlyList<StoredItem> items);
 
+    /// <summary>The worn hennas of a character, in slot order.</summary>
+    IReadOnlyList<StoredHenna> ListHennas(int ownerId);
+
+    /// <summary>Replaces the worn hennas of a character. The reference writes each change at once; the port writes them with the rest of the character.</summary>
+    void SaveHennas(int ownerId, IReadOnlyList<StoredHenna> hennas);
+
     /// <summary>The servitor a character had out when it was last saved, or null when it had none.</summary>
     StoredSummon? FindSummon(int ownerId);
 

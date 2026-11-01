@@ -49,6 +49,7 @@ public static class AdministrationRegistration
         services.AddSingleton<AdminCreateItem>();
         services.AddSingleton<IAdminCommandHandler>(provider => provider.GetRequiredService<AdminCreateItem>());
         services.AddSingleton<IAdminCommandHandler, AdminEnchant>();
+        services.AddSingleton<IAdminCommandHandler, AdminHenna>();
         services.AddSingleton<IAdminCommandHandler, AdminTarget>();
         services.AddSingleton<IAdminCommandHandler, AdminGm>();
         services.AddSingleton<IAdminCommandHandler, AdminShutdown>();

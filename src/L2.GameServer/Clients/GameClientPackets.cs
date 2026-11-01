@@ -20,7 +20,13 @@ internal static class GameClientOpcodes
     public const byte MoveToLocation = 0x0F;
     public const byte UseItem = 0x19;
     public const byte RequestEnchantItem = 0x5F;
+    public const byte RequestHennaEquip = 0x6F;
+    public const byte RequestHennaRemoveList = 0x70;
+    public const byte RequestHennaItemRemoveInfo = 0x71;
+    public const byte RequestHennaRemove = 0x72;
     public const byte ValidatePosition = 0x59;
+    public const byte RequestHennaItemList = 0xC3;
+    public const byte RequestHennaItemInfo = 0xC4;
     public const byte NewCharacter = 0x13;
     public const byte AuthLogin = 0x2B;
     public const byte RequestBypassToServer = 0x23;
@@ -52,6 +58,12 @@ internal static class GameClientPackets
         [GameClientOpcodes.MoveToLocation] = new(GameClientState.InGame, () => new MoveToLocationPacket()),
         [GameClientOpcodes.UseItem] = new(GameClientState.InGame, () => new UseItemPacket()),
         [GameClientOpcodes.RequestEnchantItem] = new(GameClientState.InGame, () => new RequestEnchantItemPacket()),
+        [GameClientOpcodes.RequestHennaEquip] = new(GameClientState.InGame, () => new RequestHennaEquipPacket()),
+        [GameClientOpcodes.RequestHennaRemoveList] = new(GameClientState.InGame, () => new RequestHennaRemoveListPacket()),
+        [GameClientOpcodes.RequestHennaItemRemoveInfo] = new(GameClientState.InGame, () => new RequestHennaItemRemoveInfoPacket()),
+        [GameClientOpcodes.RequestHennaRemove] = new(GameClientState.InGame, () => new RequestHennaRemovePacket()),
+        [GameClientOpcodes.RequestHennaItemList] = new(GameClientState.InGame, () => new RequestHennaItemListPacket()),
+        [GameClientOpcodes.RequestHennaItemInfo] = new(GameClientState.InGame, () => new RequestHennaItemInfoPacket()),
         [GameClientOpcodes.ValidatePosition] = new(GameClientState.InGame, () => new ValidatePositionPacket()),
         [GameClientOpcodes.SendBypassBuildCmd] = new(GameClientState.InGame, () => new SendBypassBuildCmdPacket()),
         [GameClientOpcodes.RequestBypassToServer] = new(GameClientState.InGame, () => new BypassToServerPacket()),

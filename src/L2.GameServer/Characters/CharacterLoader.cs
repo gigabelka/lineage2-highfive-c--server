@@ -13,7 +13,8 @@ namespace L2.GameServer.Characters;
 /// <summary>
 /// Turns a selected character into a <see cref="Player"/>, and writes it back when it leaves the world. The load reads the character's items and
 /// resolves each one's template. A class with no template, or an item that the datapack does not hold, fails the load with a message that names it;
-/// the client is then disconnected rather than entered with a partial character. A character's items and its servitor are written back with its place and vitals.
+/// the client is then disconnected rather than entered with a partial character. A character's items, hennas and servitor are written back with its place
+/// and vitals.
 /// </summary>
 /// <param name="nextObjectId">The source of object ids for the items a character is given while it plays, such as an agent's grants. Null when none is needed.</param>
 public sealed class CharacterLoader(ICharacterStore store, GameData data, WorldRegistry world, Func<int>? nextObjectId = null)
@@ -30,12 +31,17 @@ public sealed class CharacterLoader(ICharacterStore store, GameData data, WorldR
             ArmorSets = data.Registries.ArmorSets.All.Select(ArmorSetRules.From).ToList(),
             EnchantHpBonuses = data.EnchantHpBonuses,
         };
-        return new Player(world, record, template, data.LevelUps, inventory);
+        var player = new Player(world, record, template, data.LevelUps, inventory);
+        player.RestoreHennas(store.ListHennas(record.ObjectId)
+            .Select(stored => (stored.Slot, Henna: data.Registries.Hennas.Find(stored.SymbolId)))
+            .Where(pair => pair.Henna is not null)
+            .Select(pair => (pair.Slot, pair.Henna!)));
+        return player;
     }
 
     /// <summary>
-    /// Writes the place, the vitals, the items and the servitor of a player that leaves the world. A servitor that is alive and has time left is stored,
-    /// so that it comes back with the character; otherwise the store keeps nothing for the character.
+    /// Writes the place, the vitals, the items, the hennas and the servitor of a player that leaves the world. A servitor that is alive and has time left is
+    /// stored, so that it comes back with the character; otherwise the store keeps nothing for the character.
     /// </summary>
     public void Save(Player player)
     {
@@ -65,6 +71,12 @@ public sealed class CharacterLoader(ICharacterStore store, GameData data, WorldR
             player.ObjectId,
             player.Inventory.Items
                 .Select(item => new StoredItem(item.ObjectId, item.ItemId, item.Count, item.EnchantLevel, item.Location, item.Slot))
+                .ToList());
+        store.SaveHennas(
+            player.ObjectId,
+            player.HennaSlots
+                .Select((henna, index) => henna is null ? null : new StoredHenna(index + 1, henna.DyeId))
+                .OfType<StoredHenna>()
                 .ToList());
         if (player.Summon is Servitor { IsDead: false, LifeTimeRemainingMs: > 0 } servitor)
         {

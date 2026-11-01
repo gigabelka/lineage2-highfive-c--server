@@ -45,6 +45,12 @@ public interface IPlayerNotifier
     /// <summary>Tells the client what changed in the inventory, as the reference's <c>InventoryUpdate</c> does.</summary>
     void SendItemChanges(IReadOnlyList<ItemUpdate> changes);
 
+    /// <summary>
+    /// Opens the window of the hennas the character may draw, as the reference's <c>HennaEquipList</c> does. A client opens it from a symbol maker NPC; the
+    /// sandbox has none, so the administrative command opens it.
+    /// </summary>
+    void SendHennaEquipList(IReadOnlyList<Data.Henna> hennas);
+
     /// <summary>Moves the character on the client to the point the server has for it.</summary>
     void SendTeleport(int x, int y, int z, int heading);
 

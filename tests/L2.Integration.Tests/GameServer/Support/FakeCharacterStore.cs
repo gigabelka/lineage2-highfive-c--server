@@ -18,6 +18,7 @@ internal sealed class FakeCharacterStore(params CharacterRecord[] characters) : 
     private readonly Dictionary<int, List<StoredItem>> _items = [];
     private readonly List<CharacterState> _saved = [];
     private readonly Dictionary<int, StoredSummon> _summons = [];
+    private readonly Dictionary<int, List<StoredHenna>> _hennas = [];
 
     /// <summary>When set, every read of the items throws, as a table that cannot be read does. Set it before the client asks.</summary>
     public bool FailItemReads { get; set; }
@@ -73,6 +74,17 @@ internal sealed class FakeCharacterStore(params CharacterRecord[] characters) : 
         }
     }
 
+    /// <summary>The worn hennas the given character starts with, keyed by owner.</summary>
+    public FakeCharacterStore WithHennas(int ownerId, params StoredHenna[] hennas)
+    {
+        lock (_lock)
+        {
+            _hennas[ownerId] = [.. hennas];
+        }
+
+        return this;
+    }
+
     /// <summary>The servitor a character has stored, keyed by owner. A test stores one before it runs, to see what the bridge does with it.</summary>
     public FakeCharacterStore WithSummon(int ownerId, StoredSummon summon)
     {
@@ -90,6 +102,27 @@ internal sealed class FakeCharacterStore(params CharacterRecord[] characters) : 
         lock (_lock)
         {
             return _summons.GetValueOrDefault(ownerId);
+        }
+    }
+
+    public IReadOnlyList<StoredHenna> ListHennas(int ownerId)
+    {
+        lock (_lock)
+        {
+            if (FailItemReads)
+            {
+                throw new InvalidOperationException("The hennas cannot be read.");
+            }
+
+            return _hennas.GetValueOrDefault(ownerId) ?? [];
+        }
+    }
+
+    public void SaveHennas(int ownerId, IReadOnlyList<StoredHenna> hennas)
+    {
+        lock (_lock)
+        {
+            _hennas[ownerId] = [.. hennas];
         }
     }
 
@@ -190,6 +223,7 @@ internal sealed class FakeCharacterStore(params CharacterRecord[] characters) : 
         lock (_lock)
         {
             _deleted.Add(objectId);
+            _hennas.Remove(objectId);
             _rows.RemoveAll(row => row.ObjectId == objectId);
         }
     }
@@ -208,6 +242,12 @@ internal sealed class FailingCharacterStore : ICharacterStore
         throw new InvalidOperationException("The database is not reachable.");
 
     public void SaveItems(int ownerId, IReadOnlyList<StoredItem> items) =>
+        throw new InvalidOperationException("The database is not reachable.");
+
+    public IReadOnlyList<StoredHenna> ListHennas(int ownerId) =>
+        throw new InvalidOperationException("The database is not reachable.");
+
+    public void SaveHennas(int ownerId, IReadOnlyList<StoredHenna> hennas) =>
         throw new InvalidOperationException("The database is not reachable.");
 
     public StoredSummon? FindSummon(int ownerId) =>

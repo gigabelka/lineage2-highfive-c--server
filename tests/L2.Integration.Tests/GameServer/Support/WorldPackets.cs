@@ -25,6 +25,44 @@ internal static class WorldPackets
     /// <summary>The opcode of <c>ItemList</c>, from the reference's <c>ServerPackets</c> table.</summary>
     public const byte ItemListOpcode = 0x11;
 
+    /// <summary>The opcode of <c>HennaInfo</c>, from the reference's <c>ServerPackets</c> table.</summary>
+    public const byte HennaInfoOpcode = 0xE5;
+
+    /// <summary>The fields of a <c>HennaInfo</c>: the six bonuses, the slot count and the worn dye ids.</summary>
+    public sealed record HennaInfo(
+        int Intelligence,
+        int Strength,
+        int Constitution,
+        int Mentality,
+        int Dexterity,
+        int Wittiness,
+        int Slots,
+        IReadOnlyList<int> DyeIds);
+
+    /// <summary>Reads a <c>HennaInfo</c>.</summary>
+    public static HennaInfo ReadHennaInfo(byte[] payload)
+    {
+        var reader = new PayloadReader(payload);
+        reader.ExpectOpcode(HennaInfoOpcode, "HennaInfo");
+        var intelligence = reader.Byte();
+        var strength = reader.Byte();
+        var constitution = reader.Byte();
+        var mentality = reader.Byte();
+        var dexterity = reader.Byte();
+        var wittiness = reader.Byte();
+        var slots = reader.Int32();
+        var count = reader.Int32();
+        var dyes = new List<int>(count);
+        for (var i = 0; i < count; i++)
+        {
+            dyes.Add(reader.Int32());
+            reader.Int32(); // the value the reference always writes as one
+        }
+
+        reader.ExpectEnd();
+        return new HennaInfo(intelligence, strength, constitution, mentality, dexterity, wittiness, slots, dyes);
+    }
+
     /// <summary>The client's enter-world packet. The reference's packet carries 104 bytes of values the server does not read; the test sends zeros.</summary>
     public static byte[] EnterWorld()
     {

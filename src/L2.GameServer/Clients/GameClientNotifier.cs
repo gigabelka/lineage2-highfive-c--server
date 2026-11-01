@@ -45,6 +45,8 @@ internal sealed class GameClientNotifier(GameClient client, Player player, Exper
         }
     }
 
+    public void SendHennaEquipList(IReadOnlyList<Data.Henna> hennas) => client.WritePacket(new HennaEquipListPacket(player, hennas));
+
     public void SendTeleport(int x, int y, int z, int heading) =>
         client.WritePacket(new TeleportToLocationPacket(player.ObjectId, x, y, z, heading));
 

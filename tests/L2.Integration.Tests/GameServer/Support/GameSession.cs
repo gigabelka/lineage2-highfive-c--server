@@ -31,13 +31,14 @@ internal static class GameSession
         CharacterPackets.ReadCharacterSelected(await client.ReceiveAsync());
     }
 
-    /// <summary>Selects the character in a slot and enters the world with it. Returns the info and the items the server sends.</summary>
+    /// <summary>Selects the character in a slot and enters the world with it. Returns the info and the items the server sends, and reads the hennas' info too.</summary>
     public static async Task<(WorldPackets.UserInfo Info, IReadOnlyList<WorldPackets.ItemEntry> Items)> EnterAsync(GameClientSimulator client, int slot)
     {
         await SelectAsync(client, slot);
         await client.SendAsync(WorldPackets.EnterWorld());
         var info = WorldPackets.ReadUserInfo(await client.ReceiveAsync());
         var items = WorldPackets.ReadItemList(await client.ReceiveAsync(), out _);
+        WorldPackets.ReadHennaInfo(await client.ReceiveAsync());
         return (info, items);
     }
 

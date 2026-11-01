@@ -8,6 +8,7 @@ internal sealed class RecordingCharacterStore(params CharacterRecord[] character
 {
     private readonly List<CharacterRecord> _rows = [.. characters];
     private readonly Dictionary<int, List<StoredItem>> _items = [];
+    private readonly Dictionary<int, List<StoredHenna>> _hennas = [];
 
     public Dictionary<int, StoredSummon> Summons { get; } = [];
 
@@ -40,6 +41,14 @@ internal sealed class RecordingCharacterStore(params CharacterRecord[] character
     public void SaveState(CharacterState state) => Saved.Add(state);
 
     public void SaveItems(int ownerId, IReadOnlyList<StoredItem> items) => _items[ownerId] = [.. items];
+
+    public IReadOnlyList<StoredHenna> ListHennas(int ownerId)
+    {
+        ThrowIfReadsFail();
+        return _hennas.GetValueOrDefault(ownerId) ?? [];
+    }
+
+    public void SaveHennas(int ownerId, IReadOnlyList<StoredHenna> hennas) => _hennas[ownerId] = [.. hennas];
 
     public StoredSummon? FindSummon(int ownerId) => Summons.GetValueOrDefault(ownerId);
 
@@ -89,6 +98,7 @@ internal sealed class RecordingCharacterStore(params CharacterRecord[] character
     {
         Deleted.Add(objectId);
         Summons.Remove(objectId);
+        _hennas.Remove(objectId);
         _rows.RemoveAll(row => row.ObjectId == objectId);
     }
 }

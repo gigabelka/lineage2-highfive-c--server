@@ -10,7 +10,8 @@ namespace L2.Integration.Tests.GameServer.Support;
 /// </summary>
 internal static class DatapackFixture
 {
-    public static readonly int[] StartingClassIds = [0, 10, 18, 25, 31, 38, 44, 49, 53];
+    /// <summary>The classes the fixture has templates for: the nine starting classes and the Human Wizard, whose first profession may wear hennas.</summary>
+    public static readonly int[] StartingClassIds = [0, 10, 11, 18, 25, 31, 38, 44, 49, 53];
 
     private static readonly Lazy<string> RootDirectory = new(Write);
 
@@ -31,6 +32,7 @@ internal static class DatapackFixture
         File.WriteAllText(Path.Combine(root, "data", "stats", "statBonus.xml"), StatBonusXml());
         File.WriteAllText(Path.Combine(root, "data", "stats", "hitConditionBonus.xml"), HitConditionXml);
         File.WriteAllText(Path.Combine(root, "data", "stats", "enchantHPBonus.xml"), EnchantHpBonusXml);
+        File.WriteAllText(Path.Combine(root, "data", "stats", "hennaList.xml"), HennasXml);
         File.WriteAllText(Path.Combine(root, "data", "EnchantItemData.xml"), """<?xml version="1.0" encoding="UTF-8"?><list><enchant id="955" targetGrade="D" maxEnchant="16" /></list>""");
         File.WriteAllText(Path.Combine(root, "data", "EnchantItemGroups.xml"), """<?xml version="1.0" encoding="UTF-8"?><list><enchantRateGroup name="FIGHTER_WEAPON_GROUP"><current enchant="0-2" chance="100" /><current enchant="3-15" chance="66" /><current enchant="16-65535" chance="0" /></enchantRateGroup><enchantScrollGroup id="0"><enchantRate group="FIGHTER_WEAPON_GROUP"><item slot="rhand" magicWeapon="false" /><item slot="lrhand" magicWeapon="false" /></enchantRate></enchantScrollGroup></list>""");
         foreach (var classId in StartingClassIds)
@@ -60,6 +62,21 @@ internal static class DatapackFixture
             ("1147", "Armor", "Squire's Pants", "legs")));
         File.WriteAllText(Path.Combine(directory, "02300-02399.xml"), ItemFile(("2369", "Weapon", "Squire's Sword", "rhand")));
         File.WriteAllText(Path.Combine(directory, "05500-05599.xml"), ItemFile(("5588", "EtcItem", "Tutorial Guide", "none")));
+
+        // The items of the henna path: Adena and a dye.
+        File.WriteAllText(Path.Combine(directory, "00057-04445.xml"), """
+            <?xml version="1.0" encoding="UTF-8"?>
+            <list>
+              <item id="57" type="EtcItem" name="Adena">
+                <set name="bodypart" val="none" />
+                <set name="is_stackable" val="true" />
+              </item>
+              <item id="4445" type="EtcItem" name="Dye">
+                <set name="bodypart" val="none" />
+                <set name="is_stackable" val="true" />
+              </item>
+            </list>
+            """);
 
         // The pair the enchant path of M9b needs: a D-grade sword the D scroll fits, and the scroll itself.
         File.WriteAllText(Path.Combine(directory, "00069-00955.xml"), """
@@ -121,6 +138,19 @@ internal static class DatapackFixture
           <rain val="-3" />
           <side val="5" />
         </hitConditionBonus>
+        """;
+
+    /// <summary>The reference's first henna, which the Human Wizard (class 11) may draw: one strength for three constitution.</summary>
+    private const string HennasXml = """
+        <?xml version="1.0" encoding="UTF-8"?>
+        <list>
+          <henna dyeId="1" dyeName="dye_s1c3_d" dyeItemId="4445" dyeLevel="28">
+            <stats str="1" con="-3" dex="0" int="0" men="0" wit="0" />
+            <wear count="10" fee="37000" />
+            <cancel count="5" fee="7400" />
+            <classId>11</classId>
+          </henna>
+        </list>
         """;
 
     /// <summary>The enchant HP table, with the reference's first D-grade levels.</summary>

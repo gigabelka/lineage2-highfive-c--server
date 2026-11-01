@@ -133,6 +133,15 @@ public sealed partial class Player : IEquipListener
     /// <summary>The items the character carries changed, so the weight penalty is recomputed.</summary>
     void IEquipListener.OnInventoryChanged() => RefreshPenalties();
 
+    /// <summary>The Adena the character carries, over every stack.</summary>
+    public long Adena => Inventory.GetItemCount(ItemTemplate.AdenaId);
+
+    /// <summary>
+    /// Spends Adena. Nothing is spent when the character does not carry enough, so a caller that needs the price to be paid checks the result.
+    /// </summary>
+    /// <returns>Whether the amount was spent.</returns>
+    public bool ReduceAdena(long amount) => amount <= 0 || Inventory.ConsumeItem(ItemTemplate.AdenaId, amount);
+
     /// <summary>
     /// Uses a shot: its matching kind is charged for the character's next attack, and the shots the weapon takes are spent. A shot needs a weapon of its
     /// grade, and the kind must not be charged already. A fishing shot is not a shot for a weapon, so it is refused.
