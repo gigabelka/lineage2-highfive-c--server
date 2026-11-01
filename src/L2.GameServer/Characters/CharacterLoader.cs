@@ -92,6 +92,17 @@ public sealed class CharacterLoader(ICharacterStore store, GameData data, WorldR
     }
 
     /// <summary>
+    /// The freight of a character that is not in the world, as the rows the store holds. A package the character sends to an offline character of its
+    /// account is moved into this container and written back with <see cref="SaveFreight"/>.
+    /// </summary>
+    public IReadOnlyList<ItemInstance> LoadFreight(int ownerId) =>
+        store.ListContainerItems(ownerId, ItemLocation.Freight).Select(stored => ToInstance(ownerId, stored)).ToList();
+
+    /// <summary>Replaces the freight rows of a character that is not in the world, after a package was moved into its container.</summary>
+    public void SaveFreight(int ownerId, IReadOnlyList<ItemInstance> items) =>
+        store.SaveContainerItems(ownerId, ItemLocation.Freight, ToStored(items));
+
+    /// <summary>
     /// Brings back the servitor a character had out when it was saved, and puts it beside the character. The character must be in the world already. The
     /// servitor comes back with the vitals and the time it had; a stored servitor whose skill the character no longer knows is forgotten.
     /// </summary>

@@ -76,6 +76,27 @@ internal sealed class RecordingNotifier : IPlayerNotifier
 
     public void SendWarehouseWithdrawalList(int warehouseType, IReadOnlyList<ItemInstance> items) => WarehouseWithdrawals.Add((warehouseType, items));
 
+    /// <summary>The recipient lists the client was sent: the account's characters a package may go to.</summary>
+    public List<IReadOnlyList<(int ObjectId, string Name)>> PackageRecipients { get; } = [];
+
+    /// <summary>The package windows the client was sent: the recipient, the Adena and the items.</summary>
+    public List<(int Recipient, long Adena, IReadOnlyList<ItemInstance> Items)> PackageSendableLists { get; } = [];
+
+    public void SendPackageRecipientList(IReadOnlyList<(int ObjectId, string Name)> recipients) => PackageRecipients.Add(recipients);
+
+    public void SendPackageSendableList(int recipientObjectId, long adena, IReadOnlyList<ItemInstance> items) =>
+        PackageSendableLists.Add((recipientObjectId, adena, items));
+
+    /// <summary>The items of each attribute release window the client was sent.</summary>
+    public List<IReadOnlyList<ItemInstance>> AttributeReleaseWindows { get; } = [];
+
+    /// <summary>The releases the client was told about: the item's object id and the element.</summary>
+    public List<(int ObjectId, int Element)> AttributeReleaseResults { get; } = [];
+
+    public void SendAttributeReleaseWindow(IReadOnlyList<ItemInstance> items) => AttributeReleaseWindows.Add(items);
+
+    public void SendAttributeReleaseResult(int objectId, int element) => AttributeReleaseResults.Add((objectId, element));
+
     /// <summary>The hennas of each equip list the client was sent.</summary>
     public List<IReadOnlyList<L2.GameServer.Data.Henna>> HennaEquipLists { get; } = [];
 

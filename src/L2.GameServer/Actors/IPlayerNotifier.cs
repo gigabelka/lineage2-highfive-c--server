@@ -66,6 +66,24 @@ public interface IPlayerNotifier
     void SendWarehouseWithdrawalList(int warehouseType, IReadOnlyList<ItemInstance> items);
 
     /// <summary>
+    /// Opens the list of the account's characters a freight package may be sent to, as the reference's <c>PackageToList</c> does. The sandbox has no
+    /// freight keeper, so the administrative command opens it.
+    /// </summary>
+    void SendPackageRecipientList(IReadOnlyList<(int ObjectId, string Name)> recipients);
+
+    /// <summary>Opens the list of the items a package may carry to a recipient, as the reference's <c>PackageSendableList</c> does.</summary>
+    void SendPackageSendableList(int recipientObjectId, long adena, IReadOnlyList<ItemInstance> items);
+
+    /// <summary>
+    /// Opens the window of the items whose elemental attribute may be released, with the price of each, as the reference's
+    /// <c>ExShowBaseAttributeCancelWindow</c> does. The sandbox has no merchant with the reference's release bypass, so the administrative command opens it.
+    /// </summary>
+    void SendAttributeReleaseWindow(IReadOnlyList<ItemInstance> items);
+
+    /// <summary>Tells the client that an attribute was taken off an item, as the reference's <c>ExBaseAttributeCancelResult</c> does.</summary>
+    void SendAttributeReleaseResult(int objectId, int element);
+
+    /// <summary>
     /// Opens the window of the hennas the character may draw, as the reference's <c>HennaEquipList</c> does. A client opens it from a symbol maker NPC; the
     /// sandbox has none, so the administrative command opens it.
     /// </summary>

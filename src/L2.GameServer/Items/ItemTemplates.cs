@@ -138,7 +138,9 @@ public sealed class ItemTemplates
             ExtractableCountMin: set.GetInt("extractableCountMin", 0),
             ExtractableCountMax: set.GetInt("extractableCountMax", 0),
             ElementEnabled: set.GetBool("element_enabled", false),
-            BaseElements: BaseElementsOf(definition.Funcs));
+            BaseElements: BaseElementsOf(definition.Funcs),
+            CrystalType: set.Get("crystal_type") ?? string.Empty,
+            Freightable: set.GetBool("is_freightable", false));
     }
 
     /// <summary>

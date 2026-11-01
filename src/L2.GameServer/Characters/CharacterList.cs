@@ -31,6 +31,10 @@ public sealed class CharacterList(ICharacterStore store, TimeProvider time, int 
         return kept;
     }
 
+    /// <summary>The characters of the account except one, which a freight package may be sent to; the others are in the store's order.</summary>
+    public IReadOnlyList<CharacterRecord> LoadOthers(string accountName, int objectId) =>
+        Load(accountName).Where(record => record.ObjectId != objectId).ToList();
+
     /// <summary>Marks a character for deletion, or removes it when the configuration asks for no delay.</summary>
     public void Delete(CharacterRecord record)
     {

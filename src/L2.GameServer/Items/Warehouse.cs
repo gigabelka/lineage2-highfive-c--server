@@ -79,6 +79,24 @@ public sealed class PlayerFreight(Player owner, IEnumerable<ItemInstance> items,
 }
 
 /// <summary>
+/// The freight of a character that is not in the world, as the reference's <c>PlayerFreight(int objectId)</c>: the rows the store read and the shipped
+/// number of places, since an offline character has no worn items to raise the limit. A package is deposited into this container and the rows are written
+/// back under the recipient's id.
+/// </summary>
+public sealed class StoredFreight(int limit, IEnumerable<ItemInstance> items, Func<int>? nextObjectId = null)
+    : ItemContainer(items, nextObjectId)
+{
+    /// <summary>The number of places the freight has.</summary>
+    public int Limit { get; } = limit;
+
+    /// <inheritdoc />
+    public override ItemLocation BaseLocation => ItemLocation.Freight;
+
+    /// <summary>Whether the container has room for the given number of new places.</summary>
+    public bool ValidateCapacity(long slots) => Items.Count + slots <= Limit;
+}
+
+/// <summary>
 /// The refund container: the last items a character bought from a merchant, so that it may sell them back. The reference keeps the newest twelve and
 /// destroys the oldest beyond them. The port has no merchant yet, so nothing fills it; the container is here for the merchant that comes with the
 /// trading milestone.

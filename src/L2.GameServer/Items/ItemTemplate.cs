@@ -50,7 +50,13 @@ public sealed record ItemTemplate(
     int ExtractableCountMin = 0,
     int ExtractableCountMax = 0,
     bool ElementEnabled = false,
-    IReadOnlyList<Elemental>? BaseElements = null)
+    IReadOnlyList<Elemental>? BaseElements = null,
+    // The grade as the datapack writes it, such as S80. The release of an elemental attribute prices S, S80 and S84 apart, which Grade folds
+    // together for the expertise penalty.
+    string CrystalType = "",
+
+    // Whether another character of the account may receive the item as a freight package, as is_freightable says.
+    bool Freightable = false)
 {
     /// <summary>The second type the item list writes: weapon.</summary>
     public const int Type2Weapon = 0;
@@ -111,6 +117,9 @@ public sealed record ItemTemplate(
     /// also needs, as <c>is_tradable</c> says. A worn item is never deposited, which the containers check.
     /// </summary>
     public bool CanBeDeposited(bool privateWarehouse) => Depositable && (privateWarehouse || Tradable);
+
+    /// <summary>Whether another character of the account may receive the item as a freight package, as <c>is_freightable</c> says.</summary>
+    public bool IsFreightable => Freightable;
 
     /// <summary>Whether the item is a weapon that shoots: a bow or a crossbow.</summary>
     public bool IsRangedWeapon => Kind == ItemKind.Weapon && WeaponType.IsRanged();

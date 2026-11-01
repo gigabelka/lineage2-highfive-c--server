@@ -21,6 +21,8 @@ internal static class GameClientOpcodes
     public const byte UseItem = 0x19;
     public const byte SendWareHouseDepositList = 0x3B;
     public const byte SendWareHouseWithDrawList = 0x3C;
+    public const byte RequestPackageSendableItemList = 0xA7;
+    public const byte RequestPackageSend = 0xA8;
     public const byte RequestEnchantItem = 0x5F;
     public const byte RequestHennaEquip = 0x6F;
     public const byte RequestHennaRemoveList = 0x70;
@@ -61,6 +63,8 @@ internal static class GameClientPackets
         [GameClientOpcodes.UseItem] = new(GameClientState.InGame, () => new UseItemPacket()),
         [GameClientOpcodes.SendWareHouseDepositList] = new(GameClientState.InGame, () => new SendWareHouseDepositListPacket()),
         [GameClientOpcodes.SendWareHouseWithDrawList] = new(GameClientState.InGame, () => new SendWareHouseWithDrawListPacket()),
+        [GameClientOpcodes.RequestPackageSendableItemList] = new(GameClientState.InGame, () => new RequestPackageSendableItemListPacket()),
+        [GameClientOpcodes.RequestPackageSend] = new(GameClientState.InGame, () => new RequestPackageSendPacket()),
         [GameClientOpcodes.RequestEnchantItem] = new(GameClientState.InGame, () => new RequestEnchantItemPacket()),
         [GameClientOpcodes.RequestHennaEquip] = new(GameClientState.InGame, () => new RequestHennaEquipPacket()),
         [GameClientOpcodes.RequestHennaRemoveList] = new(GameClientState.InGame, () => new RequestHennaRemoveListPacket()),
@@ -84,6 +88,7 @@ internal static class GameClientPackets
         [ExtendedGameClientOpcodes.RequestExTryToPutEnchantSupportItem] = new(GameClientState.InGame, () => new RequestExTryToPutEnchantSupportItemPacket()),
         [ExtendedGameClientOpcodes.RequestExCancelEnchantItem] = new(GameClientState.InGame, () => new RequestExCancelEnchantItemPacket()),
         [ExtendedGameClientOpcodes.RequestExEnchantItemAttribute] = new(GameClientState.InGame, () => new RequestExEnchantItemAttributePacket()),
+        [ExtendedGameClientOpcodes.RequestExRemoveItemAttribute] = new(GameClientState.InGame, () => new RequestExRemoveItemAttributePacket()),
     };
 }
 

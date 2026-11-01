@@ -77,7 +77,10 @@
 	<admin command="henna" description="Opens the henna (symbol) window; the sandbox has no symbol maker NPC." accessLevel="100" />
 
 	<!-- ADMIN WAREHOUSE -->
-	<admin command="warehouse" description="Opens a warehouse window: deposit, withdraw or freight; the sandbox has no warehouse keeper NPC." accessLevel="100" />
+	<admin command="warehouse" description="Opens a warehouse window: deposit, withdraw, freight or package; the sandbox has no warehouse keeper NPC." accessLevel="100" />
+
+	<!-- ADMIN ATTRIBUTE -->
+	<admin command="releaseattribute" description="Opens the window that releases an elemental attribute of an item; the sandbox has no merchant with the reference's bypass." accessLevel="100" />
 
 	<!-- ADMIN TARGET -->
 	<admin command="target" description="Targets a player by name." accessLevel="100" />

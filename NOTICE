@@ -82,6 +82,13 @@ The refund container (src/L2.GameServer/Items/Warehouse.cs) follows entity/itemc
 carries the GNU General Public License header; the other containers in that file follow MIT files. The port's file
 carries the MIT header, pending the same licensing decision; see PLAN.md (Licensing).
 
+The freight package (src/L2.GameServer/Clients/GameClientFreight.cs, PackageClientPackets.cs and PackageServerPackets.cs) follows reference files that
+carry the GNU General Public License header: network/clientpackets/RequestPackageSendableItemList.java and RequestPackageSend.java,
+network/serverpackets/PackageToList.java and PackageSendableList.java, and the package_deposit half of
+dist/game/data/scripts/handlers/bypass/npc/Freight.java. The attribute release's result packet
+(src/L2.GameServer/Clients/AttributeReleasePackets.cs) follows network/serverpackets/ExBaseAttributeCancelResult.java, which carries the same header;
+the window and the request are MIT. The port's files carry the MIT header, pending the same licensing decision; see PLAN.md (Licensing).
+
 The second password (src/L2.GameServer/Security/SecondaryAuthConfig.cs, SecondaryAuthStore.cs and SecondaryPasswordAuth.cs, and
 src/L2.GameServer/Clients/SecondaryAuthPackets.cs) follows reference files that carry the GNU General Public License header:
 data/xml/SecondaryAuthData.java, security/SecondaryPasswordAuth.java, the network/clientpackets/RequestEx2ndPassword*.java and the

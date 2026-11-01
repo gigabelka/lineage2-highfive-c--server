@@ -14,10 +14,9 @@ namespace L2.GameServer.Actors;
 /// </summary>
 public sealed partial class Player
 {
-    /// <summary>The shipped warehouse places of a dwarf, of any other race, and the shipped freight places, from <c>Player.ini</c>.</summary>
+    /// <summary>The shipped warehouse places of a dwarf and of any other race, from <c>Player.ini</c>.</summary>
     private const int WarehouseSlotsDwarf = 120;
     private const int WarehouseSlotsNoDwarf = 100;
-    private const int FreightSlots = 200;
 
     private PlayerWarehouse? _warehouse;
     private PlayerFreight? _freight;
@@ -41,8 +40,8 @@ public sealed partial class Player
     /// <summary>The number of places in the private warehouse: the shipped slots of the race plus the <c>whLimit</c> statistic.</summary>
     public int WarehouseLimit => (Race == Data.Race.Dwarf ? WarehouseSlotsDwarf : WarehouseSlotsNoDwarf) + (int)CalcStat(Stat.WhLim, 0, null, null);
 
-    /// <summary>The number of places in the freight: the shipped slots plus the <c>freightLimit</c> statistic.</summary>
-    public int FreightLimit => FreightSlots + (int)CalcStat(Stat.FreightLim, 0, null, null);
+    /// <summary>The number of places in the freight: the shipped slots of <c>Player.ini</c> plus the <c>freightLimit</c> statistic.</summary>
+    public int FreightLimit => Registry.ItemSettings.FreightSlots + (int)CalcStat(Stat.FreightLim, 0, null, null);
 
     /// <summary>
     /// Gives the containers the rows the store read when the character was loaded. A container that already has its items is not replaced, so a second

@@ -59,6 +59,18 @@ internal sealed class GameClientNotifier(GameClient client, Player player, Exper
     public void SendWarehouseWithdrawalList(int warehouseType, IReadOnlyList<ItemInstance> items) =>
         client.WritePacket(new WarehouseListPacket(isDeposit: false, warehouseType, player.Adena, items));
 
+    public void SendPackageRecipientList(IReadOnlyList<(int ObjectId, string Name)> recipients) =>
+        client.WritePacket(new PackageToListPacket(recipients));
+
+    public void SendPackageSendableList(int recipientObjectId, long adena, IReadOnlyList<ItemInstance> items) =>
+        client.WritePacket(new PackageSendableListPacket(recipientObjectId, adena, items));
+
+    public void SendAttributeReleaseWindow(IReadOnlyList<ItemInstance> items) =>
+        client.WritePacket(new ExShowBaseAttributeCancelWindowPacket(items));
+
+    public void SendAttributeReleaseResult(int objectId, int element) =>
+        client.WritePacket(new ExBaseAttributeCancelResultPacket(objectId, element));
+
     public void SendHennaEquipList(IReadOnlyList<Data.Henna> hennas) => client.WritePacket(new HennaEquipListPacket(player, hennas));
 
     public void SendTeleport(int x, int y, int z, int heading) =>

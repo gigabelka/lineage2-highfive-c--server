@@ -37,6 +37,12 @@ internal static class GameServerOpcodes
     /// <summary>The items of the warehouse the character has open.</summary>
     public const byte WareHouseWithdrawalList = 0x42;
 
+    /// <summary>The characters of the account a freight package may be sent to.</summary>
+    public const byte PackageToList = 0xC8;
+
+    /// <summary>The items of the character that may be sent as a package, with the Adena it carries.</summary>
+    public const byte PackageSendableList = 0xD2;
+
     /// <summary>A change to the character's items, after an enchant or another use of an item.</summary>
     public const byte InventoryUpdate = 0x21;
 

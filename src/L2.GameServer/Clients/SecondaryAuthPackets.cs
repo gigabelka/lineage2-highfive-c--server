@@ -25,6 +25,9 @@ internal static class ExtendedGameClientOpcodes
 
     /// <summary>The client asks for the elemental attribute of the item it chose with a stone.</summary>
     public const ushort RequestExEnchantItemAttribute = 0x35;
+
+    /// <summary>The client asks to take an elemental attribute off an item, paying the window's price.</summary>
+    public const ushort RequestExRemoveItemAttribute = 0x23;
 }
 
 /// <summary>The second-level ids of the extended server packets the port writes.</summary>
@@ -45,6 +48,12 @@ internal static class ExtendedGameServerOpcodes
 
     /// <summary>The elemental stone's element and level, shown while the client chooses the item to raise.</summary>
     public const ushort ExChooseInventoryAttributeItem = 0x62;
+
+    /// <summary>The items whose elemental attribute the character may release, with the price of each.</summary>
+    public const ushort ExShowBaseAttributeCancelWindow = 0x74;
+
+    /// <summary>The answer to the release of one attribute of an item.</summary>
+    public const ushort ExBaseAttributeCancelResult = 0x75;
 }
 
 /// <summary>

@@ -138,6 +138,24 @@ internal static class DatapackFixture
               </item>
             </list>
             """);
+
+        // The freight and attribute release paths of M9b: an S84 weapon whose release costs the reference's price, and a freightable scroll.
+        File.WriteAllText(Path.Combine(directory, "00052-13016.xml"), """
+            <?xml version="1.0" encoding="UTF-8"?>
+            <list>
+              <item id="52" type="Weapon" name="Vesper Dual Sword">
+                <set name="bodypart" val="lrhand" />
+                <set name="weapon_type" val="DUAL" />
+                <set name="crystal_type" val="S84" />
+                <set name="element_enabled" val="true" />
+              </item>
+              <item id="13016" type="EtcItem" name="My Teleport Scroll">
+                <set name="bodypart" val="none" />
+                <set name="is_freightable" val="true" />
+                <set name="is_stackable" val="true" />
+              </item>
+            </list>
+            """);
     }
 
     /// <summary>

@@ -6,13 +6,18 @@ using L2.Commons.Config;
 
 namespace L2.GameServer.Items;
 
-/// <summary>The item settings of <c>Rates.ini</c>: the multiplier of the items an extractable item or a restoration gives.</summary>
-public sealed record ItemSettings(double RateExtractable)
+/// <summary>
+/// The item settings: the multiplier of the items an extractable item or a restoration gives, from <c>Rates.ini</c>, and the price of a freight place and
+/// the number of places a freight has, from <c>Player.ini</c>.
+/// </summary>
+public sealed record ItemSettings(double RateExtractable, int FreightPrice = 1000, int FreightSlots = 200)
 {
     /// <summary>The settings the shipped configuration gives.</summary>
     public static ItemSettings Shipped { get; } = new(RateExtractable: 1);
 
     /// <summary>Reads the settings. The defaults are the reference's.</summary>
-    public static ItemSettings From(IniConfigReader rates) =>
-        new(rates.GetDouble("RateExtractable", 1));
+    public static ItemSettings From(IniConfigReader rates, IniConfigReader? player = null) => new(
+        rates.GetDouble("RateExtractable", 1),
+        player?.GetInt("FreightPrice", 1000) ?? 1000,
+        player?.GetInt("MaximumFreightSlots", 200) ?? 200);
 }
