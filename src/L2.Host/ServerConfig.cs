@@ -4,6 +4,7 @@ using L2.GameServer.Clients;
 using L2.GameServer.Data;
 using L2.GameServer.Link;
 using L2.GameServer.Sandbox;
+using L2.GameServer.Skills;
 using L2.GameServer.Stats;
 using L2.GameServer.World;
 using L2.LoginServer;
@@ -35,7 +36,8 @@ public sealed record ServerConfig(
     CharacterCreationConfig? GameCreation,
     SandboxConfig? GameSandbox,
     DatapackOptions? GameDatapack,
-    CombatSettings? GameCombat)
+    CombatSettings? GameCombat,
+    SkillSettings? GameSkills)
 {
     /// <summary>Reads the configuration files of <paramref name="configDirectory"/> for <paramref name="role"/>.</summary>
     public static ServerConfig Load(string configDirectory, ServerRole role, ILogger logger)
@@ -66,6 +68,7 @@ public sealed record ServerConfig(
         SandboxConfig? gameSandbox = null;
         DatapackOptions? gameDatapack = null;
         CombatSettings? gameCombat = null;
+        SkillSettings? gameSkills = null;
         if (role != ServerRole.Login)
         {
             var general = IniConfigReader.Load(Path.Combine(configDirectory, "General.ini"), logger: logger);
@@ -87,6 +90,7 @@ public sealed record ServerConfig(
                 IniConfigReader.Load(Path.Combine(configDirectory, "NPC.ini"), logger: logger),
                 general,
                 IniConfigReader.Load(Path.Combine(custom, "ClassBalance.ini"), logger: logger));
+            gameSkills = SkillSettings.From(player);
         }
 
         return new ServerConfig(
@@ -106,7 +110,8 @@ public sealed record ServerConfig(
             gameCreation,
             gameSandbox,
             gameDatapack,
-            gameCombat);
+            gameCombat,
+            gameSkills);
     }
 }
 

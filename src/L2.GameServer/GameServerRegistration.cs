@@ -4,10 +4,12 @@ using L2.GameServer.Bootstrap;
 using L2.GameServer.Characters;
 using L2.GameServer.Clients;
 using L2.GameServer.Data;
+using L2.GameServer.Effects;
 using L2.GameServer.Instances;
 using L2.GameServer.Link;
 using L2.GameServer.Movement;
 using L2.GameServer.Sandbox;
+using L2.GameServer.Skills;
 using L2.GameServer.Stats;
 using L2.GameServer.Time;
 using L2.GameServer.World;
@@ -28,14 +30,23 @@ public static class GameServerRegistration
     /// <param name="datapackRoot">The datapack root, which holds <c>data/</c>. The tables of the world are read from it once.</param>
     /// <param name="datapack">The custom-file switches of <c>General.ini</c>.</param>
     /// <param name="combat">The combat settings: the formula settings and the class multipliers.</param>
-    public static IServiceCollection AddGameWorld(this IServiceCollection services, WorldConfig config, string datapackRoot, DatapackOptions datapack, CombatSettings combat)
+    /// <param name="skills">The skill and effect settings: the buff limits, the effect tick, and the duration and reuse overrides.</param>
+    public static IServiceCollection AddGameWorld(
+        this IServiceCollection services,
+        WorldConfig config,
+        string datapackRoot,
+        DatapackOptions datapack,
+        CombatSettings combat,
+        SkillSettings skills)
     {
         services.AddSingleton(config);
         services.AddSingleton(_ => GameData.Load(datapackRoot, datapack));
         services.AddSingleton(provider => CombatTables.From(provider.GetRequiredService<GameData>(), combat.Rules, combat.ClassBalance));
+        services.AddSingleton(skills);
         services.AddSingleton<WorldRegionGrid>();
         services.AddSingleton<GameTimeTaskManager>();
         services.AddSingleton<MovementTaskManager>();
+        services.AddSingleton<EffectTaskManager>();
         services.AddSingleton<WorldRegistry>();
         services.AddSingleton<IInstanceManager, InstanceManager>();
         services.AddHostedService<GameWorldBootstrap>();

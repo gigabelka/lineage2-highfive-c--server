@@ -6,8 +6,10 @@ using L2.Commons.Scheduling;
 using L2.GameServer.Characters;
 using L2.GameServer.Clients;
 using L2.GameServer.Data;
+using L2.GameServer.Effects;
 using L2.GameServer.Movement;
 using L2.GameServer.Sandbox;
+using L2.GameServer.Skills;
 using L2.GameServer.Stats;
 using L2.GameServer.Time;
 using L2.GameServer.World;
@@ -72,7 +74,8 @@ internal sealed class GameStack : IAsyncDisposable
         var movement = new MovementTaskManager(scheduler, NullLogger<MovementTaskManager>.Instance);
         var grid = new WorldRegionGrid(scheduler, new WorldConfig(GridsAlwaysOn: false, NeighborTurnOnTime: TimeSpan.FromSeconds(1), NeighborTurnOffTime: TimeSpan.FromSeconds(90)));
         var combat = CombatTables.From(data, CombatRules.From(IniConfigReader.Parse(string.Empty), IniConfigReader.Parse(string.Empty), IniConfigReader.Parse(string.Empty)), ClassBalance.Neutral);
-        var world = new WorldRegistry(grid, clock, movement, combat);
+        var effects = new EffectTaskManager(scheduler, clock, NullLogger<EffectTaskManager>.Instance);
+        var world = new WorldRegistry(grid, clock, movement, combat, SkillSettings.From(IniConfigReader.Parse(string.Empty)), effects);
         var ids = new IdAllocator(new IdManagerConfig(false, 100_000, 200_000, 1_000, 0.8, 1.5), []);
         var sandbox = new SandboxConfig(new Location(82512, 148649, -3495));
         var creation = new CharacterCreation(

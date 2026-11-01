@@ -4,6 +4,7 @@
 using System.Xml;
 using System.Xml.Linq;
 using L2.Commons.Xml;
+using L2.GameServer.Documents;
 
 namespace L2.GameServer.Data;
 
@@ -16,6 +17,13 @@ public enum BaseStat
     Wittiness,
     Constitution,
     Mentality,
+}
+
+/// <summary>The datapack names of <see cref="BaseStat"/>: the attribute a skill's <c>basicProperty</c> names, which decides the resistance of its effects.</summary>
+public static class BaseStatNames
+{
+    /// <summary>The datapack names, in the reference's order.</summary>
+    public static readonly DatapackNames<BaseStat> Datapack = new(["STR", "INT", "DEX", "WIT", "CON", "MEN"]);
 }
 
 /// <summary>

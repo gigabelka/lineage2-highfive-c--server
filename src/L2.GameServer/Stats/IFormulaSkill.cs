@@ -5,7 +5,7 @@ using L2.GameServer.Data;
 namespace L2.GameServer.Stats;
 
 /// <summary>
-/// What the formulas read from a skill. The skill itself, with its 77 fields, comes with M6a; this is the part the combat formulas use, so the
+/// What the formulas read from a skill. The skill itself is `Skill` (M6a); this is the part the combat formulas use, so the
 /// formulas can be tested with a fake and the skill class implements the same members when it lands.
 /// </summary>
 /// <remarks>
@@ -81,6 +81,6 @@ public interface IFormulaSkill
     /// <summary>The trait the skill's attack has.</summary>
     TraitType TraitType { get; }
 
-    /// <summary>The duration of the effect, in milliseconds, or -1 for an effect that lasts for ever.</summary>
+    /// <summary>The abnormal time of the skill, in seconds as the datapack writes it, or -1 for an effect that lasts for ever.</summary>
     int AbnormalTime { get; }
 }

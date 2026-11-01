@@ -3,8 +3,10 @@
 // See NOTICE in the repository root.
 using System.Collections.Concurrent;
 using L2.GameServer.Actors;
+using L2.GameServer.Effects;
 using L2.GameServer.Instances;
 using L2.GameServer.Movement;
+using L2.GameServer.Skills;
 using L2.GameServer.Stats;
 using L2.GameServer.Time;
 
@@ -30,12 +32,20 @@ public sealed class WorldRegistry
     private readonly ConcurrentDictionary<int, Player> _players = new();
     private readonly ConcurrentDictionary<int, InstanceWorld> _instances = new();
 
-    public WorldRegistry(WorldRegionGrid grid, GameTimeTaskManager clock, MovementTaskManager movement, CombatTables combat)
+    public WorldRegistry(
+        WorldRegionGrid grid,
+        GameTimeTaskManager clock,
+        MovementTaskManager movement,
+        CombatTables combat,
+        SkillSettings skills,
+        EffectTaskManager effects)
     {
         Grid = grid;
         Clock = clock;
         Movement = movement;
         Combat = combat;
+        Skills = skills;
+        Effects = effects;
         _instances[MultiverseInstanceId] = new InstanceWorld(MultiverseInstanceId, pvp: false, exitLocation: null);
         _instances[UniverseInstanceId] = new InstanceWorld(UniverseInstanceId, pvp: false, exitLocation: null);
     }
@@ -50,6 +60,12 @@ public sealed class WorldRegistry
 
     /// <summary>The tables of the combat formulas: the characteristic multipliers, the position bonus, the class multipliers and the settings.</summary>
     public CombatTables Combat { get; }
+
+    /// <summary>The settings of the skills and the effects: the buff limits, the effect tick, and the duration and reuse overrides.</summary>
+    public SkillSettings Skills { get; }
+
+    /// <summary>The effect task. A creature's effect list registers with it when it holds a timed buff.</summary>
+    public EffectTaskManager Effects { get; }
 
     public IEnumerable<Player> Players => _players.Values;
 

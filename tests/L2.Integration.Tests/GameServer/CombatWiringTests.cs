@@ -3,6 +3,7 @@ using L2.Commons.Config;
 using L2.Commons.Scheduling;
 using L2.GameServer;
 using L2.GameServer.Data;
+using L2.GameServer.Skills;
 using L2.GameServer.Stats;
 using L2.GameServer.World;
 using L2.Integration.Tests.GameServer.Support;
@@ -50,7 +51,8 @@ public sealed class CombatWiringTests
             new WorldConfig(GridsAlwaysOn: false, NeighborTurnOnTime: TimeSpan.FromSeconds(1), NeighborTurnOffTime: TimeSpan.FromSeconds(90)),
             DatapackFixture.Root,
             DatapackOptions.Shipped,
-            combat);
+            combat,
+            SkillSettings.From(IniConfigReader.Parse(string.Empty)));
 
         using var provider = services.BuildServiceProvider();
         var world = provider.GetRequiredService<WorldRegistry>();

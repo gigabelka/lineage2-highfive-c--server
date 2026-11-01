@@ -1,4 +1,5 @@
 #nullable enable
+using L2.GameServer.Effects;
 using L2.GameServer.Movement;
 using L2.GameServer.Time;
 using L2.GameServer.World;
@@ -9,7 +10,7 @@ namespace L2.GameServer.Bootstrap;
 
 /// <summary>
 /// The World section of the game half's start-up, after the database and the object ids and before the link to the login half. The
-/// clock starts first, because the loaders and the movement read its tick. The region grid fills on first use, so this section reports
+/// clock starts first, because the loaders, the movement and the effects read its tick. The region grid fills on first use, so this section reports
 /// what the world is and starts its periodic tasks.
 /// </summary>
 internal sealed class GameWorldBootstrap(
@@ -17,12 +18,14 @@ internal sealed class GameWorldBootstrap(
     WorldConfig config,
     GameTimeTaskManager clock,
     MovementTaskManager movement,
+    EffectTaskManager effects,
     ILogger<GameWorldBootstrap> logger) : IHostedService
 {
     public Task StartAsync(CancellationToken cancellationToken)
     {
         clock.Start();
         movement.Start();
+        effects.Start();
         logger.LogInformation(
             "World: region grid {X} x {Y} x {Z}, 2048 x 2048 x 2000 units per region; grids always on: {AlwaysOn}; neighbours turn on after {TurnOn} and off after {TurnOff}.",
             WorldGeometry.RegionsX,
@@ -47,6 +50,7 @@ internal sealed class GameWorldBootstrap(
 
     public Task StopAsync(CancellationToken cancellationToken)
     {
+        effects.Stop();
         movement.Stop();
         clock.Stop();
         return Task.CompletedTask;

@@ -1,4 +1,6 @@
+using L2.GameServer.Effects;
 using L2.GameServer.Movement;
+using L2.GameServer.Skills;
 using L2.GameServer.Stats;
 using L2.GameServer.Time;
 using L2.GameServer.World;
@@ -34,25 +36,28 @@ internal sealed class WorldFixture
         NeighborTurnOnTime: TimeSpan.FromSeconds(1),
         NeighborTurnOffTime: TimeSpan.FromSeconds(90));
 
-    public static WorldFixture Create(WorldConfig? config = null, CombatTables? combat = null)
+    public static WorldFixture Create(WorldConfig? config = null, CombatTables? combat = null, SkillSettings? skills = null)
     {
         var scheduler = new ManualScheduler();
         var time = new FakeTimeProvider(LocalMidnight());
         var clock = new GameTimeTaskManager(scheduler, time, NullLogger<GameTimeTaskManager>.Instance);
         var movement = new MovementTaskManager(scheduler, NullLogger<MovementTaskManager>.Instance);
+        var effects = new EffectTaskManager(scheduler, clock, NullLogger<EffectTaskManager>.Instance);
         var grid = new WorldRegionGrid(scheduler, config ?? DefaultConfig);
-        return new WorldFixture(new WorldRegistry(grid, clock, movement, combat ?? TestCombat.Shared), scheduler, time);
+        var registry = new WorldRegistry(grid, clock, movement, combat ?? TestCombat.Shared, skills ?? TestSkills.Default, effects);
+        return new WorldFixture(registry, scheduler, time);
     }
 
     /// <summary>
-    /// Advances one game tick: the fake clock by 100 ms, the in-game clock, then every moving creature. The reference runs the clock and
-    /// the movement on their own schedules; a test runs them in a fixed order.
+    /// Advances one game tick: the fake clock by 100 ms, the in-game clock, then every moving creature and every effect list. The reference runs the clock,
+    /// the movement and the effects on their own schedules; a test runs them in a fixed order.
     /// </summary>
     public void Step()
     {
         Time.Advance(TimeSpan.FromMilliseconds(GameTimeTaskManager.MillisInTick));
         Registry.Clock.Tick();
         Registry.Movement.Tick();
+        Registry.Effects.Tick();
     }
 
     /// <summary>A fresh object id. Ids are unique for the whole test run, so a world never sees a collision between tests.</summary>

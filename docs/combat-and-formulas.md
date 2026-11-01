@@ -186,12 +186,12 @@ configuration and passes to the world, which holds the `CombatTables` (`WorldReg
 - **Sieges.** `FuncGatesPDefMod` and `FuncGatesMDefMod` read the seven signs, which are not ported.
 - **Champions.** `ChampionMonsters.ini` is not read. The sandbox spawns no champions, so no champion multiplier is applied.
 - **Residences and festivals.** The regeneration bonuses of clan halls, castles, forts and the festival are not ported.
-- **Casting.** The casting time formula is here, but no creature casts until M6a; `IsCastingNow` is false.
-- **Cancel and steal.** `calcCancelStealEffects` and `calcCancelSuccess` read the effect list, and come with M6a.
+- **Casting.** The casting time formula is here, but no creature casts until the casting part of M6, after the targets of M6c; `IsCastingNow` is false (see [skills-effects-conditions.md](skills-effects-conditions.md)).
+- **Cancel and steal.** `calcCancelStealEffects` and `calcCancelSuccess` read the effect list, which M6a has; their handlers are M6d.
 - **Cubics** are not ported; they are not in the sandbox.
 - **Messages.** The formulas do not send the system messages the reference sends with them.
 - **Time.** The attack times are game ticks of 100 ms. The reference keeps nanoseconds, so a hit can land a tick later than the reference's.
-- **Effect and abnormal state.** `EffectList` is not defined; the effect formulas read the skill through `IFormulaSkill`, which M6a's skill implements.
+- **Effect and abnormal state.** The effect formulas read the skill through `IFormulaSkill`, which `Skill` implements. The effect list is M6a's, see [skills-effects-conditions.md](skills-effects-conditions.md).
 - **Shared calculators.** `Creature.Stats` is per creature, and the standard set of a monster without skills is shared between the monsters that
   use it, as the reference shares its set; a change copies the calculator first.
 

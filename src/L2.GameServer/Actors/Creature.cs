@@ -4,8 +4,10 @@
 using L2.Commons.Util;
 using L2.GameServer.Combat;
 using L2.GameServer.Data;
+using L2.GameServer.Effects;
 using L2.GameServer.Items;
 using L2.GameServer.Movement;
+using L2.GameServer.Skills;
 using L2.GameServer.Stats;
 using L2.GameServer.Time;
 using L2.GameServer.World;
@@ -37,8 +39,13 @@ public abstract class Creature(WorldRegistry registry, int objectId, string name
     /// <summary>The height change, in units, that stops a creature which must stay on the ground.</summary>
     private const int GroundJumpHeight = 300;
 
+    /// <summary>The skill whose level adds one buff slot each, from the reference's <c>CommonSkill.DIVINE_INSPIRATION</c>.</summary>
+    private const int DivineInspirationSkillId = 1405;
+
     private readonly object _moveGate = new();
     private readonly bool[] _chargedShots = new bool[Enum.GetValues<ShotType>().Length];
+    private readonly Dictionary<int, Skill> _skills = [];
+    private EffectList? _effects;
     private MoveData? _move;
 
     /// <summary>The values the creature's statistics start from: the template of a monster, or the class of a character.</summary>
@@ -48,6 +55,9 @@ public abstract class Creature(WorldRegistry registry, int objectId, string name
 
     /// <summary>The calculators of the creature's statistics, which the functions of its items, skills and effects change.</summary>
     public CreatureStats Stats => _stats ??= new CreatureStats(this);
+
+    /// <summary>The effects on the creature: its buffs, its debuffs and its passives. The list is created when the first effect lands.</summary>
+    public EffectList Effects => _effects ??= new EffectList(this);
 
     /// <summary>The level. A character's level changes; a monster's is its template's.</summary>
     public int Level { get; protected set; } = level;
@@ -87,7 +97,8 @@ public abstract class Creature(WorldRegistry registry, int objectId, string name
     public event Action<Creature>? Died;
 
     /// <summary>
-    /// Kills the creature: its current HP is zero, it is dead, and <see cref="Died"/> is raised. A creature that is dead already is not killed again.
+    /// Kills the creature: its current HP is zero, it is dead, its effects that do not stay through a death end, and <see cref="Died"/> is raised. A
+    /// creature that is dead already is not killed again.
     /// </summary>
     public void Die()
     {
@@ -98,6 +109,7 @@ public abstract class Creature(WorldRegistry registry, int objectId, string name
 
         IsDead = true;
         CurrentHp = 0;
+        Effects.StopAllEffectsExceptThoseThatLastThroughDeath();
         Died?.Invoke(this);
     }
 
@@ -355,8 +367,26 @@ public abstract class Creature(WorldRegistry registry, int objectId, string name
     /// </summary>
     public int PhysicalAttackRange => (int)CalcStat(Stat.PowerAttackRange, HasActiveWeapon ? 0 : Base.AtkRange, null, null);
 
-    /// <summary>Whether the creature cannot be hurt. No creature is invulnerable until the effects of M6a.</summary>
-    public virtual bool IsInvul => false;
+    /// <summary>Whether the creature cannot be hurt: an effect with the invulnerability flag is on it.</summary>
+    public virtual bool IsInvul => Effects.IsAffected(EffectFlagKind.Invul);
+
+    /// <summary>
+    /// The buffs the creature can have: the configured limit, and one more for each level of Divine Inspiration it knows, as the reference's maximum buff
+    /// count does.
+    /// </summary>
+    public int MaxBuffCount => Registry.Skills.MaxBuffAmount + SkillLevel(DivineInspirationSkillId);
+
+    /// <summary>The level the creature knows of a skill, or 0 when it does not know it.</summary>
+    public int SkillLevel(int skillId) => _skills.TryGetValue(skillId, out var skill) ? skill.Level : 0;
+
+    /// <summary>The skill the creature knows under its id, or null when it does not know one.</summary>
+    public Skill? FindSkill(int skillId) => _skills.GetValueOrDefault(skillId);
+
+    /// <summary>Makes the creature know a skill. A level of the same skill that it knew is replaced.</summary>
+    public void AddSkill(Skill skill) => _skills[skill.Id] = skill;
+
+    /// <summary>Takes a skill away from the creature.</summary>
+    public void RemoveSkill(int skillId) => _skills.Remove(skillId);
 
     /// <summary>Whether the creature is a player.</summary>
     public bool IsPlayer => this is Player;

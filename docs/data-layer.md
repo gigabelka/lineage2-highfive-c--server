@@ -116,6 +116,8 @@ The reference's maps behave the same way: a later definition replaces an earlier
 handler map by name, case-sensitively, and drops an effect whose name it does not hold, with a warning. The datapack uses 161 of the names; the other
 four (`ApplySkillEffects`, `BlockAction`, `CpHealOverTime` and `EnlargeAbnormalSlot`) are used by no datapack file.
 
+`EffectCatalogue` (M6a) holds the static part of each of those handlers: its type, its flags, and whether it is instant. The handlers come with M6d; see [skills-effects-conditions.md](skills-effects-conditions.md).
+
 `ConditionRegistry` holds the 91 attribute names of the reference's condition switches, by element: 64 for `player`, 19 for `target`, 5 for `using` and
 3 for `game`. Matching is case-insensitive, as the reference's `toLowerCase` makes it.
 

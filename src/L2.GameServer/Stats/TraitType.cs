@@ -1,6 +1,7 @@
 #nullable enable
 // Ported from L2J Mobius CT 2.6, java/org/l2jmobius/gameserver/mechanics/stats/TraitType.java (the trait of each weapon class, weakness and resistance) (MIT, Copyright (c) 2013 L2jMobius).
 // See NOTICE in the repository root.
+using L2.GameServer.Documents;
 
 namespace L2.GameServer.Stats;
 
@@ -57,6 +58,15 @@ public enum TraitType
 /// <summary>The class of each trait, which decides how a trait combines with the other one.</summary>
 public static class TraitTypes
 {
+    /// <summary>The datapack names, in the reference's order. The reference's <c>UNK_8</c> is the member the port names <c>Unk8</c>.</summary>
+    public static readonly DatapackNames<TraitType> Datapack = new(
+    [
+        "NONE", "SWORD", "BLUNT", "DAGGER", "POLE", "FIST", "BOW", "ETC", "UNK_8", "POISON", "HOLD", "BLEED", "SLEEP", "SHOCK", "DERANGEMENT",
+        "BUG_WEAKNESS", "ANIMAL_WEAKNESS", "PLANT_WEAKNESS", "BEAST_WEAKNESS", "DRAGON_WEAKNESS", "PARALYZE", "DUAL", "DUALFIST", "BOSS",
+        "GIANT_WEAKNESS", "CONSTRUCT_WEAKNESS", "DEATH", "VALAKAS", "ANESTHESIA", "CRITICAL_POISON", "ROOT_PHYSICALLY", "ROOT_MAGICALLY", "RAPIER",
+        "CROSSBOW", "ANCIENTSWORD", "TURN_STONE", "GUST", "PHYSICAL_BLOCKADE", "TARGET", "PHYSICAL_WEAKNESS", "MAGICAL_WEAKNESS", "DUALDAGGER",
+    ]);
+
     /// <summary>The reference's <c>getType()</c>: 1 for a weapon class, 2 for a weakness, 3 for a resistance, and 0 for the traits that have no class.</summary>
     public static int Kind(this TraitType trait) => trait switch
     {

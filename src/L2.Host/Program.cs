@@ -68,9 +68,9 @@ static async Task<int> RunAsync(string[] args, StartupOptions options, ServerCon
         builder.Services.AddLoginServer(config.Login);
     }
 
-    if (config.GameWorld is not null && config.GameDatapack is not null && config.GameCombat is not null)
+    if (config.GameWorld is not null && config.GameDatapack is not null && config.GameCombat is not null && config.GameSkills is not null)
     {
-        builder.Services.AddGameWorld(config.GameWorld, config.DatapackRoot, config.GameDatapack, config.GameCombat);
+        builder.Services.AddGameWorld(config.GameWorld, config.DatapackRoot, config.GameDatapack, config.GameCombat, config.GameSkills);
     }
 
     if (config.GameLink is not null)

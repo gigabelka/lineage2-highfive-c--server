@@ -38,4 +38,28 @@ public sealed class StatSet
     /// <exception cref="KeyNotFoundException">No value is set under the name.</exception>
     /// <exception cref="FormatException">The value is not an integer.</exception>
     public int GetInt(string name) => int.Parse(GetString(name), NumberStyles.AllowLeadingSign, CultureInfo.InvariantCulture);
+
+    /// <summary>The value under the name read as an integer, or the default when none is set.</summary>
+    /// <exception cref="FormatException">The value is not an integer.</exception>
+    public int GetInt(string name, int defaultValue) => Contains(name) ? GetInt(name) : defaultValue;
+
+    /// <summary>
+    /// The value under the name read as a single-precision number, or the default when none is set. The reference reads its powers as <c>float</c>, so
+    /// a power of 1.3 is 1.2999999523162842 in the formulas; a <c>double</c> here would change the damage by that rounding.
+    /// </summary>
+    /// <exception cref="FormatException">The value is not a number.</exception>
+    public float GetFloat(string name, float defaultValue) =>
+        Contains(name) ? float.Parse(GetString(name), NumberStyles.Float, CultureInfo.InvariantCulture) : defaultValue;
+
+    /// <summary>The value under the name read as true or false, or the default when none is set. The datapack writes <c>true</c> and <c>false</c>.</summary>
+    public bool GetBool(string name, bool defaultValue) =>
+        Contains(name) ? string.Equals(GetString(name), "true", StringComparison.OrdinalIgnoreCase) : defaultValue;
+
+    /// <summary>
+    /// The value under the name read as a member of an enum, or the default when none is set.
+    /// </summary>
+    /// <exception cref="InvalidDataException">The value is not a datapack name of the enum.</exception>
+    public T GetEnum<T>(string name, DatapackNames<T> names, T defaultValue)
+        where T : struct, Enum =>
+        Contains(name) ? names.Parse(GetString(name)) : defaultValue;
 }
