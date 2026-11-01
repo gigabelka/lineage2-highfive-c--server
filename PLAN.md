@@ -341,8 +341,22 @@ twelve items with the oldest dropped. The client's path is `SendWareHouseDeposit
 freight deposit (and its 30-Adena fee) and the refund's merchant are not ported, and are recorded in `items-enchant-henna.md` and
 `game-network-protocol.md`. The tests are `WarehouseTests`, the two warehouse cases of `CharacterLoaderSaveTests`, the case of
 `MySqlCharacterStoreTests` and the loopback `WarehouseClientTests`.
-The elemental attributes, the `Book`/`Calculator`/`RollingDice`/`SummonItems`/`PetFood`/`EnchantAttribute` handlers and the enchant options and skills
-are not started.
+The elemental attributes are in code too: `Data.ElementalAttributeData` reads the 30 stones, rough ores, crystals, jewels and energies of
+`data/ElementalAttributeData.xml` (copied for M9b; an entry whose item is missing is skipped, as the reference skips it), and an item holds its attributes
+on its instance (`ItemInstance.SetElement`, `GetElemental`, `ClearElement`). A weapon's attack element is its template's first attribute, its own first or
+none; an armour has one resistance for each element. A worn item's attributes are added as the element's power or resistance at order `0x40`, owned by the
+attribute, and come off with the item; the character's attack element is the worn weapon's, as the reference reads it first. The item entry writes the real
+attack element, power and six resistances (and `UserInfo` the character's), where it wrote the reference's defaults before. The client's path is
+`EnchantAttribute` (`Items/Handlers/EnchantAttribute.cs`, which sends `ExChooseInventoryAttributeItem`), `RequestExEnchantItemAttribute` (`0xD0 0x35`) and
+`Items.AttributeEnchant` (a weapon gains 20 then 5, an armour 6 of the opposite element, the level of the stone's kind caps it, an armour holds three
+attributes and no opposites, the chance of the stone's kind comes from `Player.ini`), `ExAttributeEnchantResult` (`0xFE 0x61`) and
+`RequestExCancelEnchantItem` (`0xD0 0x4E`). The attributes are persisted as `item_elementals` rows read and written with the items; a row of an item
+destroyed in play is removed at the character's next save or by the start-up cleanup. The release of an attribute needs the merchant bypass the sandbox does
+not have, and is recorded in `items-enchant-henna.md`. The tests are `ElementalItemsTests`, `AttributeEnchantTests`, the two elemental cases of
+`CharacterLoaderSaveTests`, the case of `MySqlCharacterStoreTests` and the loopback `AttributeEnchantClientTests`.
+The enchant options are not started: they name entries of the augmentation option pool, which the trim drops with `augmentation/`, so `EnchantItemOptions.xml`
+is not read and `Item.getEnchantOptions` stays at the reference's defaults. The skill enchant (`EnchantSkillGroups`) waits for the skill-enchant packets of
+the skill layer. The `Book`, `Calculator`, `RollingDice`, `SummonItems` and `PetFood` handlers wait for the reasons `items-enchant-henna.md` gives.
 
 *Implementation notes (M10a):* The servitor is `L2.GameServer.Actors.Servitor`, a `Summon`: the abstract base, which holds the owner, the intelligence and
 the placement beside the owner. Kat the Cat is summoned through its skill's `Summon` effect (`Effects/Handlers/SummonEffects.cs`), which makes it

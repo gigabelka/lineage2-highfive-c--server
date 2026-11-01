@@ -2,14 +2,15 @@
 
 This page covers the item layer of M9. Its first part, M9a, is the contract minimum: the item templates, the inventory and the paperdoll, the penalties of
 weight and grade, the armour sets, the shots and the arrows, and the bridge's items. The second part, M9b, is the client-demo features: the warehouse, the
-enchanting, the hennas and the remaining item handlers. M9b is in progress: the enchant functions, the enchant process, the client's path to it, the hennas,
-the conditions of an item, the item skills, the extractable items and the private warehouse with its freight and refund containers are in code.
+enchanting, the elemental attributes, the hennas and the remaining item handlers. M9b is in progress: the enchant functions, the enchant process, the
+client's path to it, the hennas, the conditions of an item, the item skills, the extractable items, the private warehouse with its freight and refund
+containers, and the elemental attributes are in code.
 
 ## The item templates
 
 The templates are read from `data/stats/items` by the datapack's item reader (`ItemTemplates`, over `ItemDocument`). An item keeps its id, name, class
-(weapon, armour or other), body part and the attributes the item layer reads: the weight, the crystal grade, whether it stacks, the weapon, armour and
-other class, the handler, the shots of the weapon, and the stat functions.
+(weapon, armour or other), body part and the attributes the item layer reads: the weight, the crystal grade, whether it stacks, whether it may receive an
+elemental attribute, the weapon, armour and other class, the handler, the shots of the weapon, and the stat functions.
 
 - **Weapon class.** The datapack's 16 classes and the port's `None` (17 values), as the reference's `WeaponType`.
 - **Armour class.** Light, heavy, magic, sigil and shield, with `None` (six values), as the reference's `ArmorType`.
@@ -211,6 +212,39 @@ as automation. The reference's system messages about the enchant (the target pro
 HTML line, since the port has no system-message packet. The reference's `SkillList` after a +4 armour gains its skill is not sent: the port applies the
 skill's effects, but has no skill-list packet. The enchant log (`enchant.items`) is not written.
 
+## Elemental attributes
+
+`data/ElementalAttributeData.xml` gives the 30 items that bestow an attribute — six stones, six rough ores, six crystals, six jewels and six energies —
+each with its element and its kind. `Data.ElementalAttributeData` reads the file; an entry whose item the datapack lacks is skipped, as the reference
+skips it. The kind decides the highest value the item reaches (3, 3, 6, 9 and 12) and the chance of the attempt.
+
+An item holds its attributes on its instance (`ItemInstance.SetElement`, `GetElemental`, `ClearElement`). A weapon's attack element is its template's
+first attribute, or its own first, or none; an armour has no attack element and instead one resistance for each element. A template with any attribute of its
+own gives the client its values instead of the item's, as the reference's getters do; no item of the trimmed datapack has a template attribute.
+
+- **The statistics.** A worn item's attributes are added to the character: a weapon's as the element's power, an armour's as its resistance, at order `0x40`,
+  as the reference's `ElementalStatBonus` adds them. They are owned by the attribute, so they come off with the item, and a change of value while the item
+  is worn re-applies them. The character's attack element is the worn weapon's attribute when it has one, as the reference's `CreatureStat` reads it first.
+- **What the client sees.** The item entry of `ItemList`, `InventoryUpdate` and the warehouse windows writes the item's attack element and power and its
+  six resistances, where it wrote the reference's defaults before. `UserInfo` writes the character's own attack element and resistances.
+- **The stone.** `UseItem` on a stone reaches the `EnchantAttribute` handler, which makes it the character's active attribute item and sends
+  `ExChooseInventoryAttributeItem` (`0xFE 0x62`) with its element and the highest level of its kind. The client then sends
+  `RequestExEnchantItemAttribute` (`0xD0 0x35`) with the item's object id, or -1 for a cancel; `Items.AttributeEnchant` runs the reference's checks in its
+  order. A weapon gains 20 for its first attribute and 5 for each later one, an armour 6; the value stops at the highest level of the stone's kind. An armour
+  receives the element opposite to the stone's, may hold three attributes, and may not hold both of a pair of opposites. A stone whose target already sits
+  at the level's limit is refused without being spent. The roll uses the chance of the stone's kind from `Player.ini` (`EnchantChanceElementStone`,
+  `…Crystal`, `…Jewel`, `…Energy`); a failed roll still spends the stone. The attempt answers with `InventoryUpdate`, `ExAttributeEnchantResult`
+  (`0xFE 0x61`) with the power it added, and the character's info.
+- **The cancel.** `RequestExCancelEnchantItem` (`0xD0 0x4E`) closes a scroll enchant the client abandoned: the error result and the active scroll cleared.
+- **Persistence.** The attributes are rows of `item_elementals`, read with the items at enter world and replaced with them at the save. The port deletes the
+  rows of an item that loses its attributes or is destroyed in play at the character's next save; a row left by a character whose items were destroyed
+  between two saves is removed by the start-up orphan cleanup (`IdCleanupQueries`), where the reference deletes it at once.
+- **Not ported.** The release window (`ExShowBaseAttributeCancelWindow`, `RequestExRemoveItemAttribute`, `ExBaseAttributeCancelResult`) is opened by a
+  merchant bypass (`ReleaseAttribute`) and the sandbox has no such NPC, so an attribute cannot be taken off in the port yet.
+
+The tests are `ElementalItemsTests` for the table, the item's values and the statistics, `AttributeEnchantTests` for the process, the two elemental cases of
+`CharacterLoaderSaveTests`, the case of `MySqlCharacterStoreTests`, and the loopback `AttributeEnchantClientTests`.
+
 ## Hennas
 
 The hennas are the High Five symbols: up to three dyes drawn on a character, each giving some attributes and taking others. `Data.Hennas` reads the 180
@@ -257,17 +291,19 @@ statements are not run against a database in this milestone's checks.
 
 - The system-message packet, the enchant log and the crystals of a destroyed item (M9b). The enchant's own packets are in code; the lines that answer it
   are HTML pages, and a destroyed item gives no crystals.
-- The enchant skills (`enchant6skill` of a set, the skill enchant of `EnchantSkillGroups`) and the enchant options (`EnchantItemOptions.xml`).
+- The enchant skills (`enchant6skill` of a set, the skill enchant of `EnchantSkillGroups`) and the enchant options (`EnchantItemOptions.xml`). The skill
+  enchant waits for the skill-enchant packets of the skill layer. The enchant options name entries of the augmentation option pool
+  (`data/stats/augmentation/options`), which the datapack trim drops with the rest of `augmentation/`; without that pool an option names no skill and no
+  statistic, so the file is not read.
+- The release of an elemental attribute, which the reference opens from a merchant bypass (see *Elemental attributes*).
 - The attribute bonuses of the armour sets, which need the attribute functions.
 - The fishing shot: the port has no fishing, so the handler is refused.
 - The clan warehouse and the package flow of a freight deposit, which need clans and the account's packages; and the refund, which waits for a merchant.
   The private warehouse and the freight's withdrawal are in code (M9b).
-- The elemental attributes (M9b).
 - The remaining item handlers, each with the reason it waits: `Book` (the `data/html/help` pages are not in the trimmed datapack), `Calculator`
-  and `RollingDice` (their packets are not ported), `SummonItems` and `PetFood` (the pets are M10b), `EnchantAttribute` (the elemental
-  attributes), and the handlers of the unported systems (`Bypass`, `Maps`, `Recipes`, `MercTicket`, `Seed`, `Harvester`, `Disguise`,
-  `NicknameColor`, `CharmOfCourage`, `TeleportBookmark`, `SpecialXMas`, `SevenSignsRecord`, `EventItem`). An item that names one of them is
-  logged once and its use does nothing.
+  and `RollingDice` (their packets are not ported), `SummonItems` and `PetFood` (the pets are M10b), and the handlers of the unported systems (`Bypass`,
+  `Maps`, `Recipes`, `MercTicket`, `Seed`, `Harvester`, `Disguise`, `NicknameColor`, `CharmOfCourage`, `TeleportBookmark`, `SpecialXMas`, `SevenSignsRecord`,
+  `EventItem`). An item that names one of them is logged once and its use does nothing.
 - The item's own reuse delay and the extractable rate of the reference's chance roll (see above).
 - The client check: no client has equipped an item, fired a shot or enchanted anything in the port.
 - The shot count per attack is the weapon's datapack attribute, as the port reads it. The reference's handler is the source to confirm it against when a

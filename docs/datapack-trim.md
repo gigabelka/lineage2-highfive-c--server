@@ -41,7 +41,10 @@ to be committed yet.
 
 Not copied: `spawns/`, `scripts/`, `lang/`, `instances/`, `multisell/`, `buylists/`, `teleporters/`, `augmentation/`,
 `transformations/`, `cubics/`, `fishing/`, `geodata/`, `Doors.xml`, `Routes.xml`, `Recipes.xml`, `karmaLoss.xml`, and the
-top-level XML files that `PLAN.md` does not list (among them `ElementalAttributeData.xml`, which items may need in M4).
+top-level XML files that `PLAN.md` does not list.
+
+Copied for M9b: `ElementalAttributeData.xml`, the 30 items that bestow an elemental attribute, which the elemental attributes of the
+item layer read. Its XSD was already in `data/xsd/`.
 
 ## Counts
 
@@ -66,5 +69,5 @@ top-level XML files that `PLAN.md` does not list (among them `ElementalAttribute
 
 - The trim was done by a one-off script outside the repository. Before the data is committed, the script should be kept in the
   repository or ported, so the trim can be run again when the reference changes.
-- The rules here are the ones applied. A loader that expects a different set (for example `ElementalAttributeData.xml`, or
-  the Kamael entries of other files) will show up as a test failure in M4.
+- The rules here are the ones applied. A loader that expects a different set (for example a Kamael entry of another file) will show up as
+  a test failure in M4.

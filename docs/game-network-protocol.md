@@ -272,15 +272,24 @@ and after the kick the account can play again.
 | server to client | `0xFE 0x82` | `ExPutEnchantSupportItemResult` | `ExPutEnchantSupportItemResultPacket` | |
 | client to server | `0x5F` | `RequestEnchantItem` | `RequestEnchantItemPacket` | InGame |
 | server to client | `0x87` | `EnchantResult` | `EnchantResultPacket` | |
+| client to server | `0xD0 0x4E` | `RequestExCancelEnchantItem` | `RequestExCancelEnchantItemPacket` | InGame |
+| client to server | `0xD0 0x35` | `RequestExEnchantItemAttribute` | `RequestExEnchantItemAttributePacket` | InGame |
+| server to client | `0xFE 0x61` | `ExAttributeEnchantResult` | `ExAttributeEnchantResultPacket` | |
+| server to client | `0xFE 0x62` | `ExChooseInventoryAttributeItem` | `ExChooseInventoryAttributeItemPacket` | |
 | server to client | `0x21` | `InventoryUpdate` | `InventoryUpdatePacket` | |
 
 - **A use.** `UseItem` names the item by its object id and says whether the use was forced. A carried item's conditions are checked first, as the
   reference's packet checks them. A wearable item is then put on or taken off. Any other item goes to the handler its template's `handler` name gives: the
-  item table holds `EnchantScrolls`, which starts the enchant, `ItemSkills`/`ItemSkillsTemplate`/`Elixir`, which apply the item's skills, `Shots`, and
-  `ExtractableItems`, which gives the products. An item whose handler the port does not have is logged and nothing else happens. The packet's own flood
-  protector is the `UseItem` row of `FloodProtector.ini`.
+  item table holds `EnchantScrolls`, which starts the enchant, `EnchantAttribute`, which starts the attribute enchant, `ItemSkills`/`ItemSkillsTemplate`/
+  `Elixir`, which apply the item's skills, `Shots`, and `ExtractableItems`, which gives the products. An item whose handler the port does not have is logged
+  and nothing else happens. The packet's own flood protector is the `UseItem` row of `FloodProtector.ini`.
 - **The four steps of an enchant** are in [items-enchant-henna.md](items-enchant-henna.md): the scroll (`UseItem`), the target and the support item
   (the two extended packets), and the attempt (`RequestEnchantItem`). The scroll's `ChooseInventoryItem` asks the client for the target.
+  `RequestExCancelEnchantItem` closes a scroll enchant that the client abandoned, with the error result.
+- **The attribute enchant** is three steps: `UseItem` on a stone, which makes it the active attribute item and answers with
+  `ExChooseInventoryAttributeItem` (the stone's element and the highest level its kind reaches), and `RequestExEnchantItemAttribute` with the item's
+  object id, or -1 for a cancel. The attempt answers with `InventoryUpdate`, `ExAttributeEnchantResult` (the power it added, whether or not the roll
+  succeeded) and the character's info.
 - **The inventory update.** `InventoryUpdate` carries the number of changes and, for each, its kind (one added, two modified, three removed) and the
   item in the item list's layout. The client is also sent `UserInfo` again, and on a successful enchant of a worn item the whole item list.
 
