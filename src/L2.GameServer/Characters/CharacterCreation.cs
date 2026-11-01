@@ -80,7 +80,11 @@ public sealed class CharacterCreation
     /// character was written. The character starts at the sandbox point, with full HP and MP and the starting vitality, as the reference's
     /// <c>initNewChar</c> sets it; the starting items, shortcuts and skills come with the milestones that add them.
     /// </summary>
-    public CharacterCreationRefusal? Create(string account, CharacterCreationRequest request)
+    /// <param name="forAgent">
+    /// Whether the character is made for a bridge agent. An agent is made of any class of the datapack, a second profession included, and is not counted
+    /// against the characters an account may have, as the reference's agents are made directly. The name, the face and the race are checked all the same.
+    /// </param>
+    public CharacterCreationRefusal? Create(string account, CharacterCreationRequest request, bool forAgent = false)
     {
         var refusal = _names.Check(request.Name);
         if (refusal is not null)
@@ -108,7 +112,7 @@ public sealed class CharacterCreation
         {
             try
             {
-                return CheckAndInsert(account, request);
+                return CheckAndInsert(account, request, forAgent);
             }
             catch (Exception exception) when (exception is not OperationCanceledException)
             {
@@ -120,9 +124,9 @@ public sealed class CharacterCreation
     }
 
     /// <summary>The checks that need the store, in the reference's order, and then the insert. Runs under the lock of <see cref="Create"/>.</summary>
-    private CharacterCreationRefusal? CheckAndInsert(string account, CharacterCreationRequest request)
+    private CharacterCreationRefusal? CheckAndInsert(string account, CharacterCreationRequest request, bool forAgent)
     {
-        if (_maxCharactersPerAccount != 0 && _store.ListByAccount(account).Count >= _maxCharactersPerAccount)
+        if (!forAgent && _maxCharactersPerAccount != 0 && _store.ListByAccount(account).Count >= _maxCharactersPerAccount)
         {
             return CharacterCreationRefusal.TooManyCharacters;
         }
@@ -134,7 +138,7 @@ public sealed class CharacterCreation
 
         var info = PlayerClasses.Find(request.ClassId);
         var template = _data.Templates.Find(request.ClassId);
-        if (info is null || template is null || info.ParentId is not null)
+        if (info is null || template is null || (info.ParentId is not null && !forAgent))
         {
             return CharacterCreationRefusal.CreationFailed;
         }

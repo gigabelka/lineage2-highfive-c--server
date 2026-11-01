@@ -145,7 +145,7 @@ Each item is named with the milestone that owns it, or with the reason it has no
 - **The item and the adena into the inventory** of the looter: `addItem` and `addAdena` need the inventory (M9a).
 - **The experience and the level-up** of a member: `addExpAndSp`, the level, and the experience table of the player templates. PLAN.md gives
   them no milestone of their own.
-- **The servitor's penalty** on the experience share: the servitor comes with M10a. Until then every member's penalty is 1.
+- **The servitor's penalty** on the experience share is the servitor's `expMultiplier`, which the member's share is scaled by (M10a). A member with no servitor has one.
 - **The vitality** of the members, and the party damage that the vitality reads (`getVitalityPoints`, `updateVitalityPoints`). The vitality
   system is not in PLAN.md.
 - **The premium rates.** The shipped `Custom/PremiumSystem.ini` disables the premium system, so no member has the premium status; the port

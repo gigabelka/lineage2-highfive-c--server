@@ -11,7 +11,7 @@ namespace L2.GameServer.Effects;
 
 /// <summary>
 /// A resurrection by a character: it offers the dead target a resurrection, which the target answers. The offer is made on the target, and the answer is a
-/// packet, not ported yet. A monster's resurrection needs the decay of M7, and a summon's needs M10a, so both are refused for now.
+/// packet, not ported yet. A monster's resurrection needs the decay of M7, and a summon's is not ported, so both are refused for now.
 /// </summary>
 /// <exception cref="NotSupportedException">The caster is not a character, or the target is not one.</exception>
 public sealed class Resurrection(EffectTemplate template) : Effect(template)
@@ -28,7 +28,7 @@ public sealed class Resurrection(EffectTemplate template) : Effect(template)
 
         if (effected is not Player player)
         {
-            throw new NotSupportedException("The resurrection of a summon needs its owner and comes with M10a.");
+            throw new NotSupportedException("The resurrection of a summon is not ported; a dead servitor decays and is summoned again.");
         }
 
         player.RequestRevive(effector, _power);

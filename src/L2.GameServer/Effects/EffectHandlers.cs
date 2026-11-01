@@ -64,6 +64,7 @@ public static class EffectHandlers
         ["SilentMove"] = template => new SilentMove(template),
         ["Sleep"] = template => new Sleep(template),
         ["StaticDamage"] = template => new StaticDamage(template),
+        ["Summon"] = template => new SummonEffect(template),
         ["Stun"] = template => new Stun(template),
         ["TriggerSkillByAvoid"] = template => new TriggerSkillByAvoid(template),
         ["TriggerSkillByDamageDealt"] = template => new TriggerSkillByDamageDealt(template),

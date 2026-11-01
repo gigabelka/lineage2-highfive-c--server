@@ -101,7 +101,7 @@ public sealed partial class Player : Playable
     /// <summary>True while the character is in a party.</summary>
     public bool IsInParty => Party is not null;
 
-    /// <summary>The summon that is out: a servitor or a pet. The summons come with M10a and M10b; until then a character has none.</summary>
+    /// <summary>The summon that is out: a servitor, and a pet once the pets are ported. A character has at most one, and it is null while none is out.</summary>
     public Summon? Summon { get; internal set; }
 
     /// <summary>

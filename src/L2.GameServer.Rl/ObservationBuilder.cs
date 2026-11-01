@@ -11,7 +11,7 @@ namespace L2.GameServer.Rl;
 
 /// <summary>
 /// Turns an agent's place in the world into the observation the trainer consumes: its items and the weapon in its hand (M9a), and its vitals, place, effects,
-/// neighbours and skills. The servitor's fields keep their defaults until the summons (M10a).
+/// neighbours, skills and the servitor, whose fields are zero while none is out.
 /// </summary>
 public sealed class ObservationBuilder(AgentRegistry agents, RlBridgeConfig config)
 {
@@ -75,6 +75,17 @@ public sealed class ObservationBuilder(AgentRegistry agents, RlBridgeConfig conf
         }
 
         self.WeaponItemId = player.Inventory.Weapon?.ItemId ?? 0;
+
+        // The servitor of the character, which is absent while none is out. A dead servitor is still reported, with its zero HP, until it decays.
+        if (player.Summon is Servitor servitor)
+        {
+            self.ServitorObjectId = servitor.ObjectId;
+            self.ServitorHp = servitor.CurrentHp;
+            self.ServitorMaxHp = servitor.MaxHp;
+            self.ServitorMp = servitor.CurrentMp;
+            self.ServitorMaxMp = servitor.MaxMp;
+        }
+
         return self;
     }
 

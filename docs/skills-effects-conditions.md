@@ -118,7 +118,7 @@ owned by the effect, so the effect list takes them back by the effect when it en
 
 `IEffectFactory` creates an effect from its datapack template when the effect is first applied, not when the skill is loaded. The
 production factory, `DatapackEffectFactory`, makes the 53 effects of the first three waves through the table `EffectHandlers`, and names any
-other effect it cannot make: those 108 are stubs until their waves (the M7 wave has been done since). So the datapack loads in full, and a skill whose effect has no handler
+other effect it cannot make: those 107 are stubs until their waves (the M7 wave and the M10a `Summon` have been done since). So the datapack loads in full, and a skill whose effect has no handler
 fails when the effect is created, which a cast does before it spends anything (see [Casting](#casting)).
 
 ### Scopes
@@ -199,7 +199,7 @@ effect; the port has one, because the game tick is the only clock the port has.
 finalizer do, without the packets. `Start` checks, in the reference's order:
 
 1. The caster is alive (`Dead`), and the skill is not a passive (`Passive`).
-2. A channelled skill, and a skill that spends an item, are refused with `NotSupportedException`: the channelling loop and the inventory come later.
+2. A channelled skill is refused with `NotSupportedException`: the channelling loop comes later. A skill that spends an item is refused with `ItemMissing` when the caster does not hold the count, and otherwise the count is taken from its inventory when the cast starts (M10a).
 3. The effects of the skill are created now. A stub effect throws here, before the caster changes anything.
 4. A toggle that is running is stopped, and the result says so (`Toggled`).
 5. The caster is not casting (`Busy`), not in the reuse delay of the skill (`Reuse`), and, for a magic skill that is not static, not muted (`Muted`).
@@ -279,7 +279,7 @@ What is not in the wave, and the milestone that brings each:
 
 - `GetAgro`, `TargetMe` and `DeleteHate` (the trainers' Aggression and Peace) need the hate list of the AI: done in M7 (see [ai-and-sandbox.md](ai-and-sandbox.md)).
 - `ConsumeBody` (Corpse Life Drain) needs the decay of a corpse: done in M7.
-- `Summon`, `SummonPet`, `SummonNpc` and the servitor effects (Summon Kat the Cat, and the servitor heal and recharge) need the servitor of M10a.
+- `Summon` (Summon Kat the Cat) is done in M10a, as [pets-and-summons.md](pets-and-summons.md) describes. `SummonPet` needs the pets of M10b. The servitor's heal and recharge are ordinary heal and mana effects, which the first wave has.
 - The other handlers are stubs until their waves, listed under [The second effect wave](#the-second-effect-wave). The counter is
   `EffectRegistry.Count` less `EffectHandlers.Count`, which is 119 after the second wave, and the datapack test asserts it.
 
@@ -337,7 +337,7 @@ Rules and differences of this wave:
 What is still a stub, and where it goes. The reasons are the state each one needs:
 
 - `Restoration` (70 uses) and `RestorationRandom` (324): they give items to the character, which needs the inventory of M9a.
-- `Summon` (54), `SummonNpc` (53) and `SummonTrap` (18): the servitor and the trap need M10a. `SummonAgathion` (117) and `SummonCubic` (29) are not in
+- `SummonNpc` (53) and `SummonTrap` (18): a trap and a decoy are summoned NPCs of their own, and no milestone of PLAN.md brings them yet. `SummonAgathion` (117) and `SummonCubic` (29) are not in
   a milestone of PLAN.md yet; the cubic data is dropped with `cubics/`.
 - `TriggerSkillByDamageReceived` (145), `TriggerSkillByDamageDealt` (49), `TriggerSkillBySkill` and `TriggerSkillByAvoid`: a skill that a hit
   starts needs the hit events of the damage path, which is a later part of M6d.
@@ -403,7 +403,7 @@ Differences from the reference:
 
 What is still a stub after this wave: the stubs of [The second effect wave](#the-second-effect-wave), less the seven above. Their
 milestones are the ones the second wave gives, and the hate effects, `ConsumeBody` and the teleport effects, which need M7, the servitor and
-the trap effects, which need M10a, and the item effects, which need M9a.
+the trap effects, which no milestone of PLAN.md brings yet, and the item effects, which need M9a.
 
 ## Conditions
 
@@ -460,8 +460,8 @@ What the reference reads and the port does not have yet, with the milestone that
   no-geodata mode of M3c.
 - **Messages.** The reference sends the caster a system message when the target is wrong. The port has no system-message layer and sends
   none.
-- **Summons.** `Player.Summon` is null until M10a and M10b, so the handlers that select a servitor or a pet select nothing for now. The
-  tests give the summons of their own (`TestServitor` and `TestPet`).
+- **Summons.** `Player.Summon` holds the servitor a summon skill makes (M10a); a pet comes with M10b. The servitor target handler selects it, and
+  the tests that need a summon with no template give their own (`TestServitor` and `TestPet`).
 - **Monsters and guards.** The `Monster` and `Guard` classes exist since M7, both `Attackable`. The handlers still take every attackable NPC
   as a monster, through `IsAttackable`, as they did before M7.
 - **Corpse age.** The reference's `isOldCorpse` check, which stops an HP-draining skill on a corpse that is too old, needs the decay timer,
@@ -501,7 +501,7 @@ Two differences of the port from the reference's code:
 - **Party-scoped affect scope.** `PARTY` is resolved by `PartyScope` (M6b, see [party.md](party.md)). The reference declares `PARTY_PLEDGE`
   and reads it nowhere, so the port has no code for it. The target type `PARTY_CLAN` covers what the name suggests: the caster's party and
   clan in range.
-- **Effect handlers.** The first three waves are in; the other 112 are stubs until their waves, listed under
+- **Effect handlers.** The first three waves are in, with the M7 wave and the M10a `Summon`; the other 107 are stubs until their waves, listed under
   [The third effect wave](#the-third-effect-wave).
 - **Conditions.** Four checks are evaluated, and the rest throw `NotSupportedException`; see [Conditions](#conditions).
 - **Channelling.** The fields are read (`ChannelingSkillId` and the tick times), and the operate types CA1 and CA5 are channelling. A cast of a

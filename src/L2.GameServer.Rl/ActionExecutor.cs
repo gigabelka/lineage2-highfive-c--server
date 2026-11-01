@@ -1,7 +1,8 @@
 #nullable enable
-// Ported from L2J Mobius CT 2.6, java/org/l2jmobius/gameserver/rl/ActionExecutor.java (the translation of one action of the contract into the calls on the character) (MIT, Copyright (c) 2013 L2jMobius).
+// Ported from L2J Mobius CT 2.6, java/org/l2jmobius/gameserver/rl/ActionExecutor.java (the translation of one action of the contract into the calls on the character, the reagent top-up before a cast, and the command that sends the servitor after the same target) (MIT, Copyright (c) 2013 L2jMobius).
 // See NOTICE in the repository root.
 using L2.GameServer.Actors;
+using L2.GameServer.Data;
 using L2.GameServer.Skills;
 using L2.GameServer.World;
 using L2Env.V1;
@@ -16,9 +17,10 @@ namespace L2.GameServer.Rl;
 /// </summary>
 /// <remarks>
 /// An accepted move or attack is not a move or an attack that has started: the walk and the blows run on the ticks, and a refusal that comes later, such as
-/// a peace zone, is not reported to the trainer.
+/// a peace zone, is not reported to the trainer. A servitor is not commanded by the trainer; it is sent after the target of the agent's attack or cast, as
+/// the reference's bridge does, because a servitor follows its owner unless it is commanded.
 /// </remarks>
-public sealed class ActionExecutor(WorldRegistry world)
+public sealed class ActionExecutor(WorldRegistry world, GameData data, RlBridgeConfig config)
 {
     /// <summary>Applies the action to the agent.</summary>
     /// <returns>Whether the action was accepted. A refused action is counted on the agent.</returns>
@@ -58,7 +60,7 @@ public sealed class ActionExecutor(WorldRegistry world)
         return player.MoveToLocation(x, y, z);
     }
 
-    /// <summary>Fights the target: the character walks into reach of it and strikes it until it is dead or gone.</summary>
+    /// <summary>Fights the target: the character walks into reach of it and strikes it until it is dead or gone. The servitor is sent after the same target.</summary>
     private bool AttackTarget(Player player, int targetObjectId)
     {
         if (player.IsDead)
@@ -74,12 +76,13 @@ public sealed class ActionExecutor(WorldRegistry world)
 
         player.Target = target;
         player.Ai.SetIntentionAttack(target);
+        CommandServitorAttack(player, target);
         return true;
     }
 
     /// <summary>
-    /// Casts a skill at the target, or on the character when the target is zero. The skill must be known and out of its reuse delay. A skill the port cannot
-    /// cast yet (one that spends an item, until M9a) is refused.
+    /// Casts a skill at the target, or on the character when the target is zero. The skill must be known and out of its reuse delay. The reagent of the skill
+    /// is topped up before the cast, and a cast that lands sends the servitor after the target. A skill the port cannot cast yet (a channelled one) is refused.
     /// </summary>
     private bool UseSkill(Player player, int skillId, int targetObjectId)
     {
@@ -101,9 +104,16 @@ public sealed class ActionExecutor(WorldRegistry world)
         }
 
         player.Target = target;
+        TopUpReagent(player, skill);
         try
         {
-            return SkillCastFlow.Start(player, skill, target).Refusal is null;
+            var started = SkillCastFlow.Start(player, skill, target).Refusal is null;
+            if (started)
+            {
+                CommandServitorAttack(player, target);
+            }
+
+            return started;
         }
         catch (NotSupportedException)
         {
@@ -134,6 +144,53 @@ public sealed class ActionExecutor(WorldRegistry world)
 
         return player.Inventory.Items.FirstOrDefault(item => item.ItemId == itemId) is { } item && player.Inventory.Equip(item);
     }
+
+    /// <summary>
+    /// Keeps a skill's reagent in the agent's inventory, so that a cast never dies on the item check. Agents train for hours and nobody buys them supplies:
+    /// the reference's mage ran out of Spirit Ore, and Summon Kat the Cat then failed after the cast had already counted as a success. The reagent is topped
+    /// up right before the cast, and only for agents.
+    /// </summary>
+    private void TopUpReagent(Player player, Skill skill)
+    {
+        if (skill.ItemConsumeCount <= 0 || data.Items.Find(skill.ItemConsumeId) is not { } template)
+        {
+            return;
+        }
+
+        var missing = skill.ItemConsumeCount - player.Inventory.GetItemCount(skill.ItemConsumeId);
+        if (missing > 0)
+        {
+            player.Inventory.AddItem(template, missing);
+        }
+    }
+
+    /// <summary>
+    /// Sends the character's servitor after what is attacking the character, or else after the monster the cast or the attack aims at. A servitor that
+    /// cannot attack the target, or a character with no servitor, gets nothing.
+    /// </summary>
+    private void CommandServitorAttack(Player player, WorldObject? castTarget)
+    {
+        if (player.Summon is not { } summon)
+        {
+            return;
+        }
+
+        Creature? enemy = AttackerOf(player);
+        if (enemy is null && castTarget is Attackable { IsDead: false } monster)
+        {
+            enemy = monster;
+        }
+
+        if (enemy is not null && summon.CanAttack(enemy))
+        {
+            summon.DoSummonAttack(enemy);
+        }
+    }
+
+    /// <summary>The living monster in the observation radius that is attacking the character, if one is.</summary>
+    private Attackable? AttackerOf(Player player) =>
+        WorldRegistry.GetVisibleObjectsInRange<Attackable>(player, config.ObservationRadius)
+            .FirstOrDefault(monster => !monster.IsDead && monster.Ai.Target == player);
 
     /// <summary>
     /// The creature with the object id, when it is in the world and in the instance of the character. Anything else is not a target.

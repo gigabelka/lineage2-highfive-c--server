@@ -14,6 +14,7 @@ using L2.GameServer.Movement;
 using L2.GameServer.Sandbox;
 using L2.GameServer.Skills;
 using L2.GameServer.Stats;
+using L2.GameServer.Summons;
 using L2.GameServer.Time;
 using L2.GameServer.World;
 using L2.GameServer.Zones;
@@ -39,6 +40,7 @@ public static class GameServerRegistration
     /// <param name="zones">The zone settings: the peace mode.</param>
     /// <param name="sandbox">The sandbox point, which a boss's lair sends a character to when it refuses it.</param>
     /// <param name="ai">The monster settings: the drift from the spawn, the corpse's time, and the aggro rules of the peace zones.</param>
+    /// <param name="objectIds">The object id allocator, which the world takes the ids of the servitors it summons from. The host fills it at start-up.</param>
     public static IServiceCollection AddGameWorld(
         this IServiceCollection services,
         WorldConfig config,
@@ -49,7 +51,8 @@ public static class GameServerRegistration
         PartySettings parties,
         ZoneSettings zones,
         SandboxConfig sandbox,
-        AiSettings ai)
+        AiSettings ai,
+        Func<IdAllocator?> objectIds)
     {
         services.AddSingleton(config);
         services.AddSingleton(_ => GameData.Load(datapackRoot, datapack));
@@ -75,6 +78,9 @@ public static class GameServerRegistration
         services.AddSingleton<AttackableTaskManager>();
         services.AddSingleton<HitTaskManager>();
         services.AddSingleton<PlayerAiTaskManager>();
+        services.AddSingleton<SummonTaskManager>();
+        services.AddSingleton(provider => provider.GetRequiredService<GameData>().Registries.Npcs);
+        services.AddSingleton(new ObjectIdSource(() => (objectIds() ?? throw new InvalidOperationException("The object id allocator is not ready.")).GetNextId()));
         services.AddSingleton<WorldRegistry>();
         services.AddSingleton<IInstanceManager, InstanceManager>();
         services.AddHostedService<GameWorldBootstrap>();

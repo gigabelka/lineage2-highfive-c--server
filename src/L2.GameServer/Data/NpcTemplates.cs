@@ -47,6 +47,9 @@ public sealed class NpcTemplates
     /// <summary>Every template, in no particular order.</summary>
     public IEnumerable<NpcTemplate> All => _templates.Values;
 
+    /// <summary>A table with no templates, for a world that is built without a datapack of NPCs.</summary>
+    public static NpcTemplates Empty { get; } = new(new Dictionary<int, NpcTemplate>());
+
     /// <summary>The template with the id, or null when the datapack has none.</summary>
     public NpcTemplate? Find(int id) => _templates.GetValueOrDefault(id);
 

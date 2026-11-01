@@ -115,8 +115,9 @@ public static class PartyRewards
                 continue;
             }
 
-            // The servitor's experience penalty comes with the servitors of M10a. Until then every member's penalty is 1.
-            var preCalculation = (double)(member.Level * member.Level) / sqLevelSum;
+            // The servitor's multiplier scales the member's share, as the reference's penalty does; a member with no servitor has the multiplier 1.
+            var penalty = member.Summon is Servitor servitor ? servitor.ExpMultiplier : 1;
+            var preCalculation = (double)(member.Level * member.Level) / sqLevelSum * penalty;
             var addExp = Geometry.JavaRound(member.CalcStat(Stat.ExpSpRate, xp * preCalculation, null, null));
             var addSp = member.CalcStat(Stat.ExpSpRate, sp * preCalculation, null, null);
             shares.Add(Cutoff(member, topLevel, addExp, addSp, settings));

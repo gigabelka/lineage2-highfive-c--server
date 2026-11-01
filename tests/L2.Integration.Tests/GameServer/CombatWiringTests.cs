@@ -1,5 +1,6 @@
 using FluentAssertions;
 using L2.Commons.Config;
+using L2.Commons.Ids;
 using L2.Commons.Scheduling;
 using L2.GameServer;
 using L2.GameServer.AI;
@@ -60,7 +61,8 @@ public sealed class CombatWiringTests
             PartySettings.From(IniConfigReader.Parse(string.Empty), IniConfigReader.Parse(string.Empty)),
             ZoneSettings.From(IniConfigReader.Parse(string.Empty)),
             new SandboxConfig(new Location(82512, 148649, -3495)),
-            AiSettings.From(IniConfigReader.Parse(string.Empty)));
+            AiSettings.From(IniConfigReader.Parse(string.Empty)),
+            () => new IdAllocator(new IdManagerConfig(false, 100_000, 200_000, 1_000, 0.8, 1.5), []));
 
         using var provider = services.BuildServiceProvider();
         var world = provider.GetRequiredService<WorldRegistry>();

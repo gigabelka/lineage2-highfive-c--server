@@ -57,6 +57,21 @@ public sealed class PartyRewardsTests
     }
 
     [Fact]
+    public void A_member_with_a_servitor_takes_the_servitor_s_multiplier_of_its_share()
+    {
+        var first = NewPlayer("First", level: 20);
+        var second = NewPlayer("Second", level: 20);
+        var servitor = new Servitor(first.Registry, WorldFixture.NextObjectId(), NpcFixtures.Template(14114, level: 37, type: "Pet"), first, 1111, 1_200_000);
+        servitor.SetExpMultiplier(0.5f);
+        first.Summon = servitor;
+
+        var shares = PartyRewards.SplitExpAndSp(1000, 100, [first, second], topLevel: 20, instanceId: 0, Settings());
+
+        shares.Single(share => share.Member == first).Exp.Should().Be(275, "the reference's share of 550 is halved by the servitor's multiplier");
+        shares.Single(share => share.Member == second).Exp.Should().Be(550, "a member with no servitor has the multiplier one");
+    }
+
+    [Fact]
     public void A_dead_member_gets_nothing_but_still_counts_in_the_sum_of_the_squared_levels()
     {
         var first = NewPlayer("First", level: 20);

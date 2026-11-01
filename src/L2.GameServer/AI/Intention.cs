@@ -5,8 +5,8 @@ namespace L2.GameServer.AI;
 
 /// <summary>
 /// What a creature's intelligence is doing. A monster is <see cref="Idle"/> when no one is near it, <see cref="Active"/> when it watches for a character to
-/// attack, <see cref="Attack"/> when it has a target, and <see cref="Cast"/> while it starts a skill. The other states of the reference (rest, follow, pick up
-/// and interact) belong to the characters and the folk, which the port does not have yet.
+/// attack, <see cref="Attack"/> when it has a target, and <see cref="Cast"/> while it starts a skill. A summon is <see cref="Follow"/> when no attack is
+/// commanded. The other states of the reference (rest, pick up and interact) belong to the characters and the folk, which the port does not have yet.
 /// </summary>
 public enum Intention
 {
@@ -21,4 +21,7 @@ public enum Intention
 
     /// <summary>Starting a skill.</summary>
     Cast,
+
+    /// <summary>Walking after the owner of a summon, and staying within reach of it.</summary>
+    Follow,
 }

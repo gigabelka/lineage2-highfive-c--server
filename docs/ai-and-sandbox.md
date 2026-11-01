@@ -129,7 +129,8 @@ not read yet (see below).
   experience is not ported.
 - The spoil and the sweeping of a corpse.
 - The packets that show a monster's movement, attack and death to the client. The client layer is not written.
-- The `SummonAI`. The servitor's intelligence comes with M10a. The `PlayerAI` exists from M8, for a character with no client: `PlayerAi` walks to its attack target, strikes it again each time its attack ends, and gives the attack up when the target is gone. The reference's other character intentions (follow, pick up, interact, rest) are not ported.
+- The `SummonAI` (`src/L2.GameServer/AI/SummonAi.cs`) is the servitor's intelligence: it follows its owner, and fights the target it is commanded to,
+  as [pets-and-summons.md](pets-and-summons.md) describes, with the summon task (`Summons/SummonTaskManager.cs`) running it once per game tick. The `PlayerAI` exists from M8, for a character with no client: `PlayerAi` walks to its attack target, strikes it again each time its attack ends, and gives the attack up when the target is gone. The reference's other character intentions (follow, pick up, interact, rest) are not ported.
 
 ## Licensing
 

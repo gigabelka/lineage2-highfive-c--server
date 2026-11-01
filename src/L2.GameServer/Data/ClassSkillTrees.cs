@@ -6,10 +6,10 @@ using L2.Commons.Xml;
 namespace L2.GameServer.Data;
 
 /// <summary>
-/// One skill of a class skill tree: the skill and its level, the character level it is open at, and whether the character learns it by itself at that level
-/// (<c>autoGet</c>) instead of from a trainer.
+/// One skill of a class skill tree: the skill and its level, the character level it is open at, whether the character learns it by itself at that level
+/// (<c>autoGet</c>), and whether a trainer teaches it (<c>learnedByNpc</c>). The learning of a class takes both kinds, as the reference does.
 /// </summary>
-public sealed record ClassSkillEntry(int SkillId, int SkillLevel, int GetLevel, bool AutoGet);
+public sealed record ClassSkillEntry(int SkillId, int SkillLevel, int GetLevel, bool AutoGet, bool LearnedByNpc);
 
 /// <summary>
 /// The class skill trees of the datapack, keyed by the class id. A class has one tree; the trees of the classes it descends from are read through the class
@@ -58,7 +58,8 @@ public sealed class ClassSkillTrees
                         skill.IntAttribute("skillId"),
                         skill.IntAttribute("skillLevel"),
                         skill.IntAttribute("getLevel"),
-                        skill.BoolAttribute("autoGet", defaultValue: false));
+                        skill.BoolAttribute("autoGet", defaultValue: false),
+                        skill.BoolAttribute("learnedByNpc", defaultValue: false));
                     // The datapack lists a skill of a class twice in places (the fortune seeker's 923 at level 1 is one). Both entries are kept: the
                     // learning takes the highest level each skill reaches, so a repeated entry changes nothing.
                     entries.Add(entry);

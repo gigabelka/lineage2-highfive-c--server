@@ -36,7 +36,7 @@ internal sealed class BridgeHarness : IAsyncDisposable
     private readonly IHostedService[] _hosted;
     private readonly GrpcChannel _channel;
 
-    private BridgeHarness(ServiceProvider provider, ThreadedScheduler scheduler, IHostedService[] hosted, GrpcChannel channel)
+    private BridgeHarness(ServiceProvider provider, ThreadedScheduler scheduler, IHostedService[] hosted, GrpcChannel channel, FakeCharacterStore store)
     {
         _provider = provider;
         _scheduler = scheduler;
@@ -44,6 +44,8 @@ internal sealed class BridgeHarness : IAsyncDisposable
         _channel = channel;
         Client = new L2Env.V1.L2Env.L2EnvClient(channel);
         World = provider.GetRequiredService<WorldRegistry>();
+        Store = store;
+        Loader = provider.GetRequiredService<CharacterLoader>();
     }
 
     /// <summary>The client of the bridge, which is the trainer's side of the contract.</summary>
@@ -51,6 +53,12 @@ internal sealed class BridgeHarness : IAsyncDisposable
 
     /// <summary>The world the bridge's agents and monsters are in, for the checks that read it directly.</summary>
     public WorldRegistry World { get; }
+
+    /// <summary>The character table the bridge saves to, for the checks of what a character keeps between its agent sessions.</summary>
+    public FakeCharacterStore Store { get; }
+
+    /// <summary>The loader that turns a character row into a player, for the checks of what a saved character brings back.</summary>
+    public CharacterLoader Loader { get; }
 
     /// <summary>
     /// Starts the world and the bridge. The address and the port default to a free loopback port; a test can name others to check the refusals.
@@ -76,10 +84,12 @@ internal sealed class BridgeHarness : IAsyncDisposable
             PartySettings.From(ini, ini),
             ZoneSettings.From(ini),
             sandbox,
-            AiSettings.From(ini));
+            AiSettings.From(ini),
+            () => ids);
 
         // The character side, as the game's clients register it, over a store that keeps its rows in memory.
-        services.AddSingleton<ICharacterStore>(new FakeCharacterStore());
+        var store = new FakeCharacterStore();
+        services.AddSingleton<ICharacterStore>(store);
         services.AddSingleton(provider => new CharacterCreation(
             provider.GetRequiredService<ICharacterStore>(),
             0,
@@ -120,7 +130,7 @@ internal sealed class BridgeHarness : IAsyncDisposable
         }
 
         var channel = GrpcChannel.ForAddress($"http://127.0.0.1:{port}");
-        return new BridgeHarness(provider, scheduler, hosted, channel);
+        return new BridgeHarness(provider, scheduler, hosted, channel, store);
     }
 
     public async ValueTask DisposeAsync()

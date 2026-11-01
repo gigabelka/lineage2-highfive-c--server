@@ -85,6 +85,20 @@ public sealed class MySqlCharacterStore(IDbConnectionFactory connections) : ICha
         WHERE charId = @ObjectId
         """;
 
+    private const string FindSummonSql = """
+        SELECT summonSkillId AS SummonSkillId, curHp AS CurHp, curMp AS CurMp, `time` AS LifeTimeMs
+        FROM character_summons
+        WHERE ownerId = @OwnerId
+        LIMIT 1
+        """;
+
+    private const string DeleteSummonSql = "DELETE FROM character_summons WHERE ownerId = @OwnerId";
+
+    private const string InsertSummonSql = """
+        INSERT INTO character_summons (ownerId, summonSkillId, curHp, curMp, `time`)
+        VALUES (@OwnerId, @SummonSkillId, @CurHp, @CurMp, @LifeTimeMs)
+        """;
+
     private const string PaperdollLocation = "PAPERDOLL";
     private const string InventoryLocation = "INVENTORY";
 
@@ -219,8 +233,39 @@ public sealed class MySqlCharacterStore(IDbConnectionFactory connections) : ICha
         using var connection = connections.Open();
         using var transaction = connection.BeginTransaction();
         connection.Execute(DeleteItemsSql, new { ObjectId = objectId }, transaction);
+        connection.Execute(DeleteSummonSql, new { OwnerId = objectId }, transaction);
         connection.Execute(DeleteCharacterSql, new { ObjectId = objectId }, transaction);
         transaction.Commit();
+    }
+
+    public StoredSummon? FindSummon(int ownerId)
+    {
+        using var connection = connections.Open();
+        var row = connection.QueryFirstOrDefault<SummonRow>(FindSummonSql, new { OwnerId = ownerId });
+        return row is null ? null : new StoredSummon(row.SummonSkillId, row.CurHp ?? 0, row.CurMp ?? 0, row.LifeTimeMs);
+    }
+
+    /// <summary>The stored servitor of a character is replaced in one transaction, so a failed insert leaves the row it had.</summary>
+    public void SaveSummon(int ownerId, StoredSummon summon)
+    {
+        using var connection = connections.Open();
+        using var transaction = connection.BeginTransaction();
+        connection.Execute(DeleteSummonSql, new { OwnerId = ownerId }, transaction);
+        connection.Execute(InsertSummonSql, new
+        {
+            OwnerId = ownerId,
+            summon.SummonSkillId,
+            summon.CurHp,
+            summon.CurMp,
+            summon.LifeTimeMs,
+        }, transaction);
+        transaction.Commit();
+    }
+
+    public void RemoveSummon(int ownerId)
+    {
+        using var connection = connections.Open();
+        connection.Execute(DeleteSummonSql, new { OwnerId = ownerId });
     }
 
     private static CharacterRecord ToRecord(CharacterRow row, IReadOnlyList<PaperdollRow> worn)
@@ -372,5 +417,17 @@ public sealed class MySqlCharacterStore(IDbConnectionFactory connections) : ICha
         public string? Location { get; set; }
 
         public int? Slot { get; set; }
+    }
+
+    /// <summary>The stored servitor of a character: its skill, its vitals and its time.</summary>
+    private sealed class SummonRow
+    {
+        public int SummonSkillId { get; set; }
+
+        public int? CurHp { get; set; }
+
+        public int? CurMp { get; set; }
+
+        public int LifeTimeMs { get; set; }
     }
 }

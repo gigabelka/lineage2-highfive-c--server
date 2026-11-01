@@ -56,3 +56,9 @@ The contract file proto/l2env.proto is a verbatim copy of the reference's rl/pro
 and it carries that file's GNU General Public License, version 3, header. It is therefore not
 covered by the MIT notice. The licensing decision for the GPL-marked files is open; see PLAN.md
 (Licensing).
+
+The servitor (src/L2.GameServer/Actors/Servitor.cs), the storage of a summon (the summon methods of
+src/L2.GameServer/Characters/MySqlCharacterStore.cs and the summon methods of src/L2.GameServer/Characters/CharacterLoader.cs) and the Summon
+effect (src/L2.GameServer/Effects/Handlers/SummonEffects.cs) follow reference files that carry the GNU General Public License header:
+entity/actor/instance/Servitor.java, data/sql/CharSummonTable.java and the Summon effect script. They carry the MIT header of the port,
+pending the same licensing decision; see PLAN.md (Licensing).

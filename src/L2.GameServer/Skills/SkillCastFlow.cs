@@ -36,6 +36,9 @@ public enum SkillCastRefusal
     /// <summary>The caster has too little HP for the skill.</summary>
     NotEnoughHp,
 
+    /// <summary>The caster does not hold the items the skill spends, such as the Spirit Ore of a summon.</summary>
+    ItemMissing,
+
     /// <summary>A precondition of the skill's level does not hold for the caster and the target.</summary>
     Conditions,
 
@@ -69,8 +72,9 @@ public sealed record SkillCastOutcome(Skill Skill, bool Landed, IReadOnlyList<Wo
 /// </summary>
 /// <remarks>
 /// Channelled skills are not cast yet: their loop comes later, and a skill that channels is refused with <see cref="NotSupportedException"/> rather than cast
-/// as a single hit. The item a skill spends is taken from the inventory, which comes with M9a; a skill that spends one is refused the same way. The cast range of
-/// a ground skill is checked against its point. The line of sight is not checked, because the port has no geodata.
+/// as a single hit. The item a skill spends is checked and taken from the inventory of a character when the cast starts, as the reference does it, and a
+/// character without it is refused. The cast range of a ground skill is checked against its point. The line of sight is not checked, because the port has
+/// no geodata.
 /// </remarks>
 public static class SkillCastFlow
 {
@@ -82,7 +86,7 @@ public static class SkillCastFlow
     /// <param name="skill">The skill, at the level the caster knows.</param>
     /// <param name="target">The creature the caster has chosen, or null.</param>
     /// <param name="groundPoint">The point a ground skill is cast at, or null.</param>
-    /// <exception cref="NotSupportedException">The skill channels, spends an item, or has an effect with no handler yet.</exception>
+    /// <exception cref="NotSupportedException">The skill channels, or has an effect with no handler yet.</exception>
     public static SkillCastStart Start(Creature caster, Skill skill, Creature? target, Location? groundPoint = null)
     {
         if (caster.IsDead)
@@ -98,11 +102,6 @@ public static class SkillCastFlow
         if (skill.IsChanneling)
         {
             throw new NotSupportedException($"The skill {skill.Id} channels, and the channelling loop is not ported yet.");
-        }
-
-        if (skill.ItemConsumeCount > 0)
-        {
-            throw new NotSupportedException($"The skill {skill.Id} spends an item, which is taken from the inventory with M9a.");
         }
 
         skill.EnsureEffects();
@@ -137,6 +136,12 @@ public static class SkillCastFlow
             return Refused(SkillCastRefusal.NotEnoughHp);
         }
 
+        // A character spends the item the skill names, and a creature with no inventory spends nothing, as the reference's checks read it.
+        if (skill.ItemConsumeCount > 0 && caster is Player spender && spender.Inventory.GetItemCount(skill.ItemConsumeId) < skill.ItemConsumeCount)
+        {
+            return Refused(SkillCastRefusal.ItemMissing);
+        }
+
         if (!skill.CheckConditions(caster, target))
         {
             return Refused(SkillCastRefusal.Conditions);
@@ -165,6 +170,11 @@ public static class SkillCastFlow
         if (initialMp > 0)
         {
             caster.ReduceCurrentMp(initialMp);
+        }
+
+        if (skill.ItemConsumeCount > 0 && caster is Player payer)
+        {
+            payer.Inventory.ConsumeItem(skill.ItemConsumeId, skill.ItemConsumeCount);
         }
 
         StartReuse(caster, skill);

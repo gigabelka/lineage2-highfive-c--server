@@ -24,6 +24,15 @@ public interface ICharacterStore
     /// </summary>
     void SaveItems(int ownerId, IReadOnlyList<StoredItem> items);
 
+    /// <summary>The servitor a character had out when it was last saved, or null when it had none.</summary>
+    StoredSummon? FindSummon(int ownerId);
+
+    /// <summary>Replaces the servitor a character has stored. A character has at most one stored servitor.</summary>
+    void SaveSummon(int ownerId, StoredSummon summon);
+
+    /// <summary>Forgets the servitor a character has stored, if it has one.</summary>
+    void RemoveSummon(int ownerId);
+
     /// <summary>Whether a character of that name exists. The comparison is the database's, which ignores case.</summary>
     bool NameExists(string name);
 

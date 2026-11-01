@@ -17,6 +17,7 @@ internal sealed class FakeCharacterStore(params CharacterRecord[] characters) : 
     private readonly List<NewCharacter> _created = [];
     private readonly Dictionary<int, List<StoredItem>> _items = [];
     private readonly List<CharacterState> _saved = [];
+    private readonly Dictionary<int, StoredSummon> _summons = [];
 
     /// <summary>When set, every read of the items throws, as a table that cannot be read does. Set it before the client asks.</summary>
     public bool FailItemReads { get; set; }
@@ -69,6 +70,44 @@ internal sealed class FakeCharacterStore(params CharacterRecord[] characters) : 
         lock (_lock)
         {
             _items[ownerId] = [.. items];
+        }
+    }
+
+    /// <summary>The servitor a character has stored, keyed by owner. A test stores one before it runs, to see what the bridge does with it.</summary>
+    public FakeCharacterStore WithSummon(int ownerId, StoredSummon summon)
+    {
+        lock (_lock)
+        {
+            _summons[ownerId] = summon;
+        }
+
+        return this;
+    }
+
+    /// <summary>The servitor the store holds for a character, or null when it holds none.</summary>
+    public StoredSummon? SummonOf(int ownerId)
+    {
+        lock (_lock)
+        {
+            return _summons.GetValueOrDefault(ownerId);
+        }
+    }
+
+    public StoredSummon? FindSummon(int ownerId) => SummonOf(ownerId);
+
+    public void SaveSummon(int ownerId, StoredSummon summon)
+    {
+        lock (_lock)
+        {
+            _summons[ownerId] = summon;
+        }
+    }
+
+    public void RemoveSummon(int ownerId)
+    {
+        lock (_lock)
+        {
+            _summons.Remove(ownerId);
         }
     }
 
@@ -169,6 +208,15 @@ internal sealed class FailingCharacterStore : ICharacterStore
         throw new InvalidOperationException("The database is not reachable.");
 
     public void SaveItems(int ownerId, IReadOnlyList<StoredItem> items) =>
+        throw new InvalidOperationException("The database is not reachable.");
+
+    public StoredSummon? FindSummon(int ownerId) =>
+        throw new InvalidOperationException("The database is not reachable.");
+
+    public void SaveSummon(int ownerId, StoredSummon summon) =>
+        throw new InvalidOperationException("The database is not reachable.");
+
+    public void RemoveSummon(int ownerId) =>
         throw new InvalidOperationException("The database is not reachable.");
 
     public bool NameExists(string name) =>

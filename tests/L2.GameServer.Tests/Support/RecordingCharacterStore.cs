@@ -9,6 +9,8 @@ internal sealed class RecordingCharacterStore(params CharacterRecord[] character
     private readonly List<CharacterRecord> _rows = [.. characters];
     private readonly Dictionary<int, List<StoredItem>> _items = [];
 
+    public Dictionary<int, StoredSummon> Summons { get; } = [];
+
     public List<int> Deleted { get; } = [];
 
     public Dictionary<int, long> DeleteTimes { get; } = [];
@@ -38,6 +40,12 @@ internal sealed class RecordingCharacterStore(params CharacterRecord[] character
     public void SaveState(CharacterState state) => Saved.Add(state);
 
     public void SaveItems(int ownerId, IReadOnlyList<StoredItem> items) => _items[ownerId] = [.. items];
+
+    public StoredSummon? FindSummon(int ownerId) => Summons.GetValueOrDefault(ownerId);
+
+    public void SaveSummon(int ownerId, StoredSummon summon) => Summons[ownerId] = summon;
+
+    public void RemoveSummon(int ownerId) => Summons.Remove(ownerId);
 
     public bool NameExists(string name)
     {
@@ -80,6 +88,7 @@ internal sealed class RecordingCharacterStore(params CharacterRecord[] character
     public void Delete(int objectId)
     {
         Deleted.Add(objectId);
+        Summons.Remove(objectId);
         _rows.RemoveAll(row => row.ObjectId == objectId);
     }
 }

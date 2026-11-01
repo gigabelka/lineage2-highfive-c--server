@@ -22,7 +22,7 @@ internal sealed class PetTarget : ITargetTypeHandler
     }
 }
 
-/// <summary>The servitor of a player. A player with no servitor reaches nothing. Servitors come with M10a.</summary>
+/// <summary>The servitor of a player. A player with no servitor reaches nothing.</summary>
 internal sealed class ServitorTarget : ITargetTypeHandler
 {
     public TargetType TargetType => TargetType.Servitor;

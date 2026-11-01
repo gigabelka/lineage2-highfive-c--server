@@ -5,6 +5,7 @@ using System.Collections.Concurrent;
 using L2.GameServer.Actors;
 using L2.GameServer.AI;
 using L2.GameServer.Combat;
+using L2.GameServer.Data;
 using L2.GameServer.Effects;
 using L2.GameServer.Groups;
 using L2.GameServer.Instances;
@@ -50,9 +51,13 @@ public sealed class WorldRegistry
         ZoneTaskManager zoneTasks,
         AiSettings aiSettings,
         AttackableTaskManager attackableTasks,
-        HitTaskManager hits)
+        HitTaskManager hits,
+        NpcTemplates npcs,
+        ObjectIdSource objectIds)
     {
         Grid = grid;
+        Npcs = npcs;
+        ObjectIds = objectIds;
         SkillTable = skillTable;
         Clock = clock;
         Movement = movement;
@@ -110,6 +115,12 @@ public sealed class WorldRegistry
 
     /// <summary>The landing of the physical hits. A creature that starts an attack asks the task to land its hit.</summary>
     public HitTaskManager Hits { get; }
+
+    /// <summary>The NPC templates of the datapack. A skill that summons a servitor reads its template from here.</summary>
+    public NpcTemplates Npcs { get; }
+
+    /// <summary>The source of the object ids of the objects the world makes on its own, such as a summoned servitor.</summary>
+    public ObjectIdSource ObjectIds { get; }
 
     /// <summary>The notices of every creature: the damage that landed and the deaths. The bridge's event log listens here.</summary>
     public WorldNotices Notices { get; } = new();
@@ -197,12 +208,18 @@ public sealed class WorldRegistry
         }
     }
 
-    /// <summary>Removes an object from the world and from its region. An NPC also leaves its instance; a player keeps its occupancy until it is moved.</summary>
+    /// <summary>Removes an object from the world and from its region. An NPC and a summon also leave their instance; a player keeps its occupancy until it is moved, and its summon leaves with it.</summary>
     internal void Decay(WorldObject obj)
     {
         if (!obj.IsSpawned)
         {
             return;
+        }
+
+        // A character takes its summon out of the world with it, as the reference's deleteMe does. The summon keeps its reference to the character.
+        if (obj is Player { Summon: { IsSpawned: true } summon })
+        {
+            Decay(summon);
         }
 
         obj.IsSpawned = false;
@@ -219,7 +236,7 @@ public sealed class WorldRegistry
         }
 
         RemoveObject(obj);
-        if (obj is Npc && _instances.TryGetValue(obj.InstanceId, out var instance))
+        if (obj is Npc or Summon && _instances.TryGetValue(obj.InstanceId, out var instance))
         {
             Leave(obj, instance);
         }
@@ -273,6 +290,11 @@ public sealed class WorldRegistry
 
         obj.SetInstanceIdUnchecked(instanceId);
         Enter(obj, target);
+        if (obj is Player { Summon: { IsSpawned: true } summon })
+        {
+            SetInstanceId(summon, instanceId);
+        }
+
         return true;
     }
 
@@ -293,6 +315,14 @@ public sealed class WorldRegistry
         }
 
         Relocate(obj, x, y, z);
+
+        // A summon goes where its owner goes, a little to the side of it, as the reference's teleport of a summon does.
+        if (obj is Player { Summon: { IsSpawned: true } summon } owner)
+        {
+            var (summonX, summonY, summonZ) = Summon.PlaceNear(owner);
+            Relocate(summon, summonX, summonY, summonZ);
+        }
+
         return true;
     }
 

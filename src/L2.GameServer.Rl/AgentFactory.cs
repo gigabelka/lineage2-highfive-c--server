@@ -19,7 +19,7 @@ namespace L2.GameServer.Rl;
 /// <remarks>
 /// Creation uses the port's own character creation, with its starting values; the items a request grants are added to that starting equipment, where the
 /// reference replaces it. The consumables and the automatic shots of a request are topped up on every load and reset; the rest are handed out at creation.
-/// The reference's second job here, the summon left in the store by a previous session, has no meaning before the summons of M10a.
+/// A servitor a previous session stored for the character is dropped, not restored: an agent never enters the world as a client does, so nothing would bring it back.
 /// </remarks>
 public sealed class AgentFactory(
     AgentRegistry registry,
@@ -69,13 +69,14 @@ public sealed class AgentFactory(
         }
 
         var player = loader.Load(record);
+        DropStoredSummon(record.ObjectId, name);
         if (request.ClassId > 0 && player.ClassId != request.ClassId)
         {
             logger.LogWarning("RlBridge: character {Name} is class {Actual}, not the requested {Requested}; use a new name.", name, player.ClassId, request.ClassId);
         }
 
         RaiseLevel(player, request.Level);
-        ClassSkillLearning.LearnAutoGet(player, data.Registries.ClassSkillTrees, world.SkillTable);
+        ClassSkillLearning.LearnClassSkills(player, data.Registries.ClassSkillTrees, world.SkillTable);
         if (created)
         {
             HandOut(player, request.Items);
@@ -85,6 +86,23 @@ public sealed class AgentFactory(
         agent.Supplies = request.Items.Where(grant => grant.Consumable || grant.AutoShot).ToList();
         Resupply(agent);
         return agent;
+    }
+
+    /// <summary>
+    /// Forgets the servitor that a previous session stored for the character, as the reference's <c>dropStoredSummons</c> does. The reference needs it because
+    /// its summon condition refuses every summon while a stored row exists, and the row of a clientless agent is never removed by the enter-world code. The
+    /// port's summon condition reads only the servitor out in the world, so no summon is blocked either way; the row is dropped so that the store holds only
+    /// what is out, and an agent is never given a servitor it did not summon this session.
+    /// </summary>
+    private void DropStoredSummon(int objectId, string name)
+    {
+        if (store.FindSummon(objectId) is null)
+        {
+            return;
+        }
+
+        store.RemoveSummon(objectId);
+        logger.LogInformation("RlBridge: dropped the stored servitor of {Name} so that it is not restored.", name);
     }
 
     /// <summary>
@@ -163,7 +181,8 @@ public sealed class AgentFactory(
     /// <summary>Creates the row of a new character under the agent account, with the starting values of the port, and reads it back.</summary>
     private CharacterRecord CreateRecord(string name, CreateAgentRequest request)
     {
-        var refusal = creation.Create(config.AgentAccount, new CharacterCreationRequest(name, request.Female, request.ClassId, 0, 0, 0));
+        // An agent is made of any class of the datapack, a second profession included, as the reference makes it; a client's creation keeps the base classes.
+        var refusal = creation.Create(config.AgentAccount, new CharacterCreationRequest(name, request.Female, request.ClassId, 0, 0, 0), forAgent: true);
         if (refusal is not null)
         {
             throw new ArgumentException($"The character {name} could not be created: {refusal}.");

@@ -81,7 +81,8 @@ static async Task<int> RunAsync(string[] args, StartupOptions options, ServerCon
             config.GameParty,
             config.GameZones,
             config.GameSandbox,
-            config.GameAi);
+            config.GameAi,
+            () => state.ObjectIds);
     }
 
     if (config.GameLink is not null)

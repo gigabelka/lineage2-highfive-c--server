@@ -81,6 +81,7 @@ internal sealed class GameStack : IAsyncDisposable
         var effects = new EffectTaskManager(scheduler, clock, NullLogger<EffectTaskManager>.Instance);
         var casts = new SkillCastTaskManager(scheduler, clock, NullLogger<SkillCastTaskManager>.Instance);
         var zoneTasks = new ZoneTaskManager(scheduler, clock, NullLogger<ZoneTaskManager>.Instance);
+        var ids = new IdAllocator(new IdManagerConfig(false, 100_000, 200_000, 1_000, 0.8, 1.5), []);
         var world = new WorldRegistry(
             grid,
             clock,
@@ -95,8 +96,9 @@ internal sealed class GameStack : IAsyncDisposable
             zoneTasks,
             AiSettings.From(IniConfigReader.Parse(string.Empty)),
             new AttackableTaskManager(scheduler, clock, NullLogger<AttackableTaskManager>.Instance),
-            new HitTaskManager(scheduler, NullLogger<HitTaskManager>.Instance));
-        var ids = new IdAllocator(new IdManagerConfig(false, 100_000, 200_000, 1_000, 0.8, 1.5), []);
+            new HitTaskManager(scheduler, NullLogger<HitTaskManager>.Instance),
+            data.Registries.Npcs,
+            new ObjectIdSource(() => ids.GetNextId()));
         var sandbox = new SandboxConfig(new Location(82512, 148649, -3495));
         var creation = new CharacterCreation(
             store,

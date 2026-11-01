@@ -45,18 +45,21 @@ public sealed class EffectHandlersTests
         };
         // The M7 wave: the aggro of a skill, the lock of a character's target, the clearing of the hate, and the consumption of a corpse.
         var seventhWave = new[] { "ConsumeBody", "DeleteHate", "GetAgro", "TargetMe" };
+        // The M10a wave: the Summon effect, which makes the servitor of a summoning skill.
+        var tenthWave = new[] { "Summon" };
 
-        EffectHandlers.Count.Should().Be(firstWave.Length + secondWave.Length + thirdWave.Length + seventhWave.Length);
-        EffectHandlers.Names.Should().BeEquivalentTo(firstWave.Concat(secondWave).Concat(thirdWave).Concat(seventhWave));
+        EffectHandlers.Count.Should().Be(firstWave.Length + secondWave.Length + thirdWave.Length + seventhWave.Length + tenthWave.Length);
+        EffectHandlers.Names.Should().BeEquivalentTo(firstWave.Concat(secondWave).Concat(thirdWave).Concat(seventhWave).Concat(tenthWave));
     }
 
     [Fact]
     public void A_stub_refuses_to_be_created_and_names_itself()
     {
-        var act = () => EffectHandlers.Create(HandlerFixtures.Effect("Summon"));
+        var act = () => EffectHandlers.Create(HandlerFixtures.Effect("SummonTrap"));
 
-        act.Should().Throw<NotSupportedException>().WithMessage("*Summon*");
-        EffectHandlers.IsImplemented("Summon").Should().BeFalse("the servitor of M10a is not in the table");
+        act.Should().Throw<NotSupportedException>().WithMessage("*SummonTrap*");
+        EffectHandlers.IsImplemented("SummonTrap").Should().BeFalse("a summoned trap is not in the table");
+        EffectHandlers.IsImplemented("Summon").Should().BeTrue("the servitor of M10a is in the table");
     }
 
     [Fact]

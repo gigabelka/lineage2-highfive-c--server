@@ -3,6 +3,8 @@
 // See NOTICE in the repository root.
 using L2.GameServer.Actors;
 using L2.GameServer.Data;
+using L2.GameServer.Documents;
+using L2.GameServer.Effects;
 using L2.GameServer.Items;
 using L2.GameServer.World;
 
@@ -11,7 +13,7 @@ namespace L2.GameServer.Characters;
 /// <summary>
 /// Turns a selected character into a <see cref="Player"/>, and writes it back when it leaves the world. The load reads the character's items and
 /// resolves each one's template. A class with no template, or an item that the datapack does not hold, fails the load with a message that names it;
-/// the client is then disconnected rather than entered with a partial character. A character's items are written back with its place and vitals.
+/// the client is then disconnected rather than entered with a partial character. A character's items and its servitor are written back with its place and vitals.
 /// </summary>
 /// <param name="nextObjectId">The source of object ids for the items a character is given while it plays, such as an agent's grants. Null when none is needed.</param>
 public sealed class CharacterLoader(ICharacterStore store, GameData data, WorldRegistry world, Func<int>? nextObjectId = null)
@@ -30,7 +32,10 @@ public sealed class CharacterLoader(ICharacterStore store, GameData data, WorldR
         return new Player(world, record, template, data.LevelUps, inventory);
     }
 
-    /// <summary>Writes the place, the vitals and the items of a player that leaves the world.</summary>
+    /// <summary>
+    /// Writes the place, the vitals, the items and the servitor of a player that leaves the world. A servitor that is alive and has time left is stored,
+    /// so that it comes back with the character; otherwise the store keeps nothing for the character.
+    /// </summary>
     public void Save(Player player)
     {
         store.SaveState(new CharacterState(
@@ -46,6 +51,45 @@ public sealed class CharacterLoader(ICharacterStore store, GameData data, WorldR
             player.Inventory.Items
                 .Select(item => new StoredItem(item.ObjectId, item.ItemId, item.Count, item.EnchantLevel, item.Location, item.Slot))
                 .ToList());
+        if (player.Summon is Servitor { IsDead: false, LifeTimeRemainingMs: > 0 } servitor)
+        {
+            store.SaveSummon(
+                player.ObjectId,
+                new StoredSummon(servitor.ReferenceSkillId, (int)Math.Round(servitor.CurrentHp), (int)Math.Round(servitor.CurrentMp), servitor.LifeTimeRemainingMs));
+        }
+        else
+        {
+            store.RemoveSummon(player.ObjectId);
+        }
+    }
+
+    /// <summary>
+    /// Brings back the servitor a character had out when it was saved, and puts it beside the character. The character must be in the world already. The
+    /// servitor comes back with the vitals and the time it had; a stored servitor whose skill the character no longer knows is forgotten.
+    /// </summary>
+    public void RestoreSummon(Player player)
+    {
+        if (player.Summon is not null || store.FindSummon(player.ObjectId) is not { } stored)
+        {
+            return;
+        }
+
+        var skill = world.SkillTable.Find(stored.SummonSkillId, player.SkillLevel(stored.SummonSkillId));
+        skill?.EnsureEffects();
+        var effect = skill?.GetEffects(EffectScope.General).OfType<SummonEffect>().FirstOrDefault();
+        if (skill is null || effect is null || world.Npcs.Find(effect.NpcId) is not { } template)
+        {
+            store.RemoveSummon(player.ObjectId);
+            return;
+        }
+
+        var servitor = effect.MakeServitor(world, player, template, skill.Id);
+        servitor.Restore(stored.CurHp, stored.CurMp, stored.LifeTimeMs);
+        player.Summon = servitor;
+        var (x, y, z) = Summon.PlaceNear(player);
+        servitor.SetHeading(player.Heading);
+        servitor.SpawnMe(x, y, z, player.InstanceId);
+        servitor.FollowOwner();
     }
 
     private ItemInstance ToInstance(int ownerId, StoredItem stored)

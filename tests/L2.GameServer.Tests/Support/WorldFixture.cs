@@ -1,6 +1,7 @@
 using L2.Commons.Config;
 using L2.GameServer.AI;
 using L2.GameServer.Combat;
+using L2.GameServer.Data;
 using L2.GameServer.Effects;
 using L2.GameServer.Groups;
 using L2.GameServer.Movement;
@@ -41,7 +42,7 @@ internal sealed class WorldFixture
         NeighborTurnOnTime: TimeSpan.FromSeconds(1),
         NeighborTurnOffTime: TimeSpan.FromSeconds(90));
 
-    public static WorldFixture Create(WorldConfig? config = null, CombatTables? combat = null, SkillSettings? skills = null, PartySettings? parties = null, SkillTable? skillTable = null, ZoneManager? zones = null, AiSettings? ai = null)
+    public static WorldFixture Create(WorldConfig? config = null, CombatTables? combat = null, SkillSettings? skills = null, PartySettings? parties = null, SkillTable? skillTable = null, ZoneManager? zones = null, AiSettings? ai = null, NpcTemplates? npcs = null)
     {
         var scheduler = new ManualScheduler();
         var time = new FakeTimeProvider(LocalMidnight());
@@ -69,7 +70,9 @@ internal sealed class WorldFixture
             zoneTasks,
             ai ?? AiSettings.From(IniConfigReader.Parse(string.Empty)),
             attackableTasks,
-            hits);
+            hits,
+            npcs ?? NpcTemplates.Empty,
+            new ObjectIdSource(NextObjectId));
         return new WorldFixture(registry, scheduler, time);
     }
 

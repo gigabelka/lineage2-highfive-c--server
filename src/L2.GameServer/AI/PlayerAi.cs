@@ -40,31 +40,15 @@ public sealed class PlayerAi(Player actor) : CreatureAi(actor)
             return;
         }
 
-        var range = Actor.PhysicalAttackRange + (int)(Actor.CollisionRadius + target.CollisionRadius);
-        if (Actor.CalculateDistance2D(target) > range)
+        FightTarget(target);
+    }
+
+    /// <summary>The automatic shots are used before the blow, as the reference's client uses them on its attack.</summary>
+    protected override void BeforeStrike()
+    {
+        if (Actor is Player player)
         {
-            if (!Actor.IsMoving)
-            {
-                MoveToPawn(target, range);
-            }
-
-            return;
-        }
-
-        if (Actor.IsMoving)
-        {
-            Actor.StopMove();
-        }
-
-        if (!Actor.IsAttackingNow)
-        {
-            // The automatic shots are used before the blow, as the reference's client uses them on its attack.
-            if (Actor is Player player)
-            {
-                player.UseAutoShots();
-            }
-
-            Strike(target);
+            player.UseAutoShots();
         }
     }
 }

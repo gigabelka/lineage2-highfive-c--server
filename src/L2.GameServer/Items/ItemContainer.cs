@@ -54,6 +54,34 @@ public abstract class ItemContainer
     }
 
     /// <summary>
+    /// Destroys a count of an item by its id, taking it from the stacks the container holds. Nothing is destroyed when the container holds fewer than the
+    /// count, so a caller that needs the items to be there checks first, and a caller that spends them does not have to.
+    /// </summary>
+    /// <returns>Whether the count was destroyed.</returns>
+    public bool ConsumeItem(int itemId, long count)
+    {
+        ArgumentOutOfRangeException.ThrowIfNegativeOrZero(count);
+        if (GetItemCount(itemId) < count)
+        {
+            return false;
+        }
+
+        var remaining = count;
+        foreach (var stack in _items.Where(item => item.ItemId == itemId).ToList())
+        {
+            var taken = Math.Min(stack.Count, remaining);
+            DestroyItem(stack, taken);
+            remaining -= taken;
+            if (remaining == 0)
+            {
+                break;
+            }
+        }
+
+        return true;
+    }
+
+    /// <summary>
     /// Destroys a count of an item. A stack that reaches zero leaves the container. Destroying more than the stack holds destroys the stack.
     /// </summary>
     public void DestroyItem(ItemInstance item, long count = 1)

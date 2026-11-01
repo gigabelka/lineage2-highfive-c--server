@@ -46,7 +46,7 @@ The actions:
 | `NoOp` | Accepted, does nothing. |
 | `MoveTo`, `MoveRelative` | Give up the attack and walk. A walk the movement refuses (a root, a stun, a death) is refused. |
 | `Attack` | The agent walks into reach of the target and strikes again each time its attack ends, until the target is dead or gone. Its automatic shots are used first. |
-| `UseSkill` | Casts a skill the agent knows at a target in its instance, or on itself when the target is zero. A skill that spends an item is refused: the casting does not spend items yet. |
+| `UseSkill` | Casts a skill the agent knows at a target in its instance, or on itself when the target is zero. A skill that spends an item takes it from the agent's inventory when the cast starts, and the reagent is topped up first (see below). A cast that lands on a monster sends the servitor after it. |
 | `Stop` | Gives up the attack and the cast, stops the walk. |
 | `EquipItem` | Puts on the first carried item of the id. An item the agent does not carry, or one that cannot be worn, is refused and counted in `actions_failed`. |
 
@@ -62,7 +62,7 @@ is not listed among the effects, as the reference does not list its passives; th
 A neighbour is `agent`, `player`, `monster` or `npc`. A monster reports its aggro list (hate and damage per attacker), whether it is stunned and whether
 it is rooted.
 
-The servitor fields keep their proto defaults until the summons (M10a).
+The servitor fields are the summon of the agent when one is out, and zero while none is (`docs/pets-and-summons.md`).
 
 ## Events
 
@@ -84,8 +84,9 @@ An agent is an ordinary character under the account `AgentAccount` (`rl_agents` 
 - **Asking twice.** An agent that is already in the world is returned as it is. A call does not move it to another instance, so to move an agent the
   trainer removes it first and creates it again, as the reference's trainer does.
 - **Level.** The level is raised to the request's level and never lowered. The experience is set to the level's amount and the vitals are full.
-- **Skills.** The class skills that the class and its parents learn without a trainer (`autoGet` in `stats/players/skillTrees`) are taught at the highest
-  level the character's level allows. Skills learned on level-up are not taught yet.
+- **Skills.** The class skills of the class and its parents are taught at the highest level the character's level allows: the ones the tree gives as
+  `autoGet` and the ones a trainer teaches (`learnedByNpc`), as the reference does for an agent (`ClassSkillLearning.LearnClassSkills`). Skills learned on
+  level-up are not taught yet. An agent is made of any class of the datapack, a second profession included; a client's creation keeps the base classes.
 - **Items.** A request's items are checked first: one that the datapack does not hold is refused with `InvalidArgument`, and nothing is created. When the
   character is created, each granted item is added with its count, and the ones asked to be worn are put on. The consumables and the automatic shots are
   kept on the agent, to be topped up on every load and reset (see [Reset](#reset)).
@@ -137,7 +138,8 @@ possible and is the known risk of the threading model. Serialising the world is 
 - **No teleport completion.** The reference's teleport waits for the client's appearing packet, so a clientless agent needs the hook the bridge calls
   (`teleport completion`). The port's teleport is immediate, so the fix is not needed; the bridge's `TeleportHome` puts the agent in place in one step.
 - **`forceUse` is accepted and ignored.** The skill flow of the port has no force flag; the cast checks are the same for every cast.
-- **`UseSkill` for a skill that spends an item is refused**, not cast without its item. The casting does not spend items yet.
+- **The reagent of a skill is topped up before the cast.** An agent that lacks the item a skill spends (the Spirit Ore of Summon Kat the Cat) is given
+  it first, as the reference does, because agents train for hours and nobody buys them supplies. The item is then spent by the cast like any other.
 - **Grants add to the starting equipment.** The reference replaces the class's starting kit when a request names items; the port's creation has already
   given the kit, so the granted items are added to it and the ones worn take their slots.
 - **The first automatic shot is spent at creation and at every reset**, as the reference's recharge does. The count a charge takes is the weapon's
@@ -172,9 +174,9 @@ These tests run on the datapack in `data/` and a fake character store, so they n
 
 ## Not yet
 
-- The Python side has not been run against the bridge. The trainer's smoke test needs the summons (M10a).
-- The servitor fields are empty, and the summons come with M10a.
+- The Python side has not been run against the bridge. The trainer's smoke test needs Python on this machine, which is not installed; the summon path is run
+  through the wire by `BridgeSummonTests`.
 - The enchant functions of the items and the enchant skills wait for M9b.
-- The skills of the trainer roles that need summons wait for M10a. A resurrection offer to an agent is accepted by the bridge, as the healers of the
+- The servitor is not regenerated: the port has no HP or MP regeneration for any creature yet. A resurrection offer to an agent is accepted by the bridge, as the healers of the
   trainer need.
 - The contract's remaining behaviours that the trainer depends on are documented with M11.

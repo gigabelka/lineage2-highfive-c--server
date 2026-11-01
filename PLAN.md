@@ -74,6 +74,13 @@ keep MIT. The headers are not changed until this is decided.
 
 M8 adds one more file under the GPL header: `proto/l2env.proto`, the reference's contract, copied verbatim as the plan requires. The GPL header is kept in the copy, and the `NOTICE` file says so. It belongs to the same decision. Under option (a) it stays as it is. Under option (b) the question is whether a copy of the contract can be kept under the MIT licence at all; that is for the decision to answer, not for the port.
 
+M10a adds three more files that follow GPL reference files, under the same open decision: the servitor `src/L2.GameServer/Actors/Servitor.cs`
+(from `ref:java/.../entity/actor/instance/Servitor.java`, GPL), the summon's storage in `MySqlCharacterStore` and `CharacterLoader` (from
+`ref:java/.../data/sql/CharSummonTable.java`, GPL), and the Summon effect `src/L2.GameServer/Effects/Handlers/SummonEffects.cs` (from
+`ref:dist/game/data/scripts/handlers/skill/effects/Summon.java`, GPL). They carry the MIT header, as the effect files do. The summon
+(`Summon.java`), its intelligence (`SummonAI.java`) and the decay and the follow task managers are MIT in the reference, so their ports are
+MIT without a question.
+
 The reference sources are MIT (`Copyright (c) 2013 L2jMobius`; the notice is in 1014 of the 1994 `ref:java/**/*.java` files), so a C# port is permitted. MIT requires the copyright notice to travel with substantial portions, and this is a line-by-line port: at M0 add a root `NOTICE` reproducing the L2jMobius MIT notice, state the derivation in `README.md` and `LICENSE`, and keep an attribution header in ported files whose structure follows a specific Java class. Note separately that MIT covers the L2jMobius code only — the datapack content and the client protocol derive from NCSoft's game data, which is why this repository stays private and ships no client files.
 
 ## Configuration merge
@@ -276,6 +283,21 @@ the level gap, the occurrence limit and the rates.
 *Docs:* `items-enchant-henna`.
 
 *Implementation notes (M9a):* The item layer is `L2.GameServer.Items`: the templates read the datapack's weight, grade, stacking, weapon, armour and other classes, handler, shot counts and stat functions; `ItemContainer` adds, stacks and destroys; `PlayerInventory` puts items on the paperdoll by the rules of the reference (the two-handed weapon and the shield, the full armour and the legs, the rings and the earrings). A worn item's `<stat>` functions are applied to the character with the item as their owner. The weight and the grade penalties are the datapack's passive skills 4270, 6209 and 6213, applied through the effect list, so their values come from the datapack; the armour set skills are the same kind of passive, and a set is complete when each part it names has a worn piece. The six shot handlers are read; the fishing shot is refused, since the port has no fishing. The arrows and the bolts are taken from the inventory by the bow and the crossbow. The character's items are written back on save (`ICharacterStore.SaveItems`); the MySQL statement is not run against a database here. Three differences are recorded in `items-enchant-henna.md`: the item grants add to the starting kit, the attribute bonuses of a set and its enchant skill wait (M9b and the attributes), and the etc item classes number 33 in the reference, not 39. The M9a exit criterion through the bridge is `BridgeItemTests`. Not run: the client's equip and fire, which the exit criterion also names.
+
+*Implementation notes (M10a):* The servitor is `L2.GameServer.Actors.Servitor`, a `Summon`: the abstract base, which holds the owner, the intelligence and
+the placement beside the owner. Kat the Cat is summoned through its skill's `Summon` effect (`Effects/Handlers/SummonEffects.cs`), which makes it
+only when the caster has no summon out. The cast takes the reagent from the inventory when it starts, so the Spirit Ore of the summon is spent, and
+a cast without it is refused with `ItemMissing`; the item check that the first wave refused with `NotSupportedException` is done. The servitor's
+intelligence is `SummonAi` (follow at 50 to 100 units; the commanded attack through the attack that `PlayerAi` shares), and `SummonTaskManager` runs
+the lives, the item intervals and the corpses once per game tick. The store keeps one `character_summons` row per character: it is written when the
+character leaves with a live servitor, dropped for an agent when the agent is loaded, and restored when a client enters the world. The plan's
+"summon points" is read as the place beside the owner where the servitor appears, since the reference has no such term. The servitor's fields of the
+observation are filled, and the mage's summon, its heal and its commanded attack run through gRPC in `BridgeSummonTests`. Three gaps of M8 came up
+on the way and are fixed here: the class learning took the `autoGet` skills only, where the reference's `learnClassSkills` takes the trainer's skills
+too, so the mage did not know its summon; an agent could not be made of a second profession, which the reference allows and the mage (class 11) is;
+and the party's experience share had no servitor penalty. Deferred with their reasons in `docs/pets-and-summons.md`: the pets (M10b), the servitor's
+buffs (`character_summon_skills_save`), the regeneration of every creature, the servitor's experience and level, and the packets a client needs to see
+a summon. The real-client check and the trainer's `smoke_test` are not run: the trainer needs Python, which is not installed on the machine.
 
 **M10 — Pets and summons.** Two sub-steps:
 

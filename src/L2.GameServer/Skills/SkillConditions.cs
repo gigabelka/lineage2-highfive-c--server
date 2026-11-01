@@ -97,7 +97,7 @@ public static class SkillConditions
     }
 
     /// <summary>The race of a creature, as the reference's <c>getRace</c> gives it: a character's race, or a monster template's.</summary>
-    /// <exception cref="NotSupportedException">The creature is a summon, whose race comes with its template in M10a.</exception>
+    /// <exception cref="NotSupportedException">The creature is a pet, whose race comes with the pets of M10b.</exception>
     private static CreatureRace RaceOf(Creature creature) => creature switch
     {
         Player player => player.Race switch
@@ -110,7 +110,8 @@ public static class SkillConditions
             _ => CreatureRace.Kamael,
         },
         Npc npc => npc.Template.Race,
-        _ => throw new NotSupportedException("The race of a summon comes with its template in M10a."),
+        Servitor servitor => servitor.Template.Race,
+        _ => throw new NotSupportedException("The race of a pet comes with the pets of M10b."),
     };
 
     /// <summary>The check of a boolean attribute: it holds when the value the datapack writes equals the answer.</summary>

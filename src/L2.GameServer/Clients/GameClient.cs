@@ -237,6 +237,7 @@ public sealed class GameClient : Client<GameClient>
         }
 
         Player = player;
+        RestoreSummon(player);
         _state = GameClientState.InGame;
         WritePacket(new UserInfoPacket(player, _services.Data.Experience));
         WritePacket(new ItemListPacket(player.Inventory.Items, showWindow: false));
@@ -379,6 +380,22 @@ public sealed class GameClient : Client<GameClient>
 
     /// <summary>The character died while it is in the world. The dialog of the death is the reference's <c>Die</c> packet, which can teleport.</summary>
     private void OnDied(Creature creature) => WritePacket(new DiePacket(creature.ObjectId, canTeleport: true));
+
+    /// <summary>
+    /// Brings back the servitor the character had out when it left the world. A servitor that cannot be brought back is logged, and the character enters
+    /// the world without it.
+    /// </summary>
+    private void RestoreSummon(Player player)
+    {
+        try
+        {
+            _services.Loader.RestoreSummon(player);
+        }
+        catch (Exception exception) when (exception is not OperationCanceledException)
+        {
+            _logger.LogError(exception, "The servitor of the character {ObjectId} could not be restored; it enters the world without one.", player.ObjectId);
+        }
+    }
 
     private void SendCharacterList()
     {

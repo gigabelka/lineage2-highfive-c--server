@@ -26,6 +26,9 @@ public class CreatureAi(Creature actor) : AbstractAi(actor)
             case Intention.Cast:
                 ThinkCast();
                 break;
+            case Intention.Follow:
+                ThinkFollow();
+                break;
         }
     }
 
@@ -36,6 +39,45 @@ public class CreatureAi(Creature actor) : AbstractAi(actor)
 
     /// <summary>Fights the target. The base creature does not fight.</summary>
     protected virtual void ThinkAttack()
+    {
+    }
+
+    /// <summary>Walks after the creature's owner. The base creature follows no one.</summary>
+    protected virtual void ThinkFollow()
+    {
+    }
+
+    /// <summary>
+    /// The part of a fight that a character and a summon share: the creature walks into reach of the target, stops there, and strikes once its last blow
+    /// has ended. <see cref="BeforeStrike"/> runs just before a blow is started.
+    /// </summary>
+    protected void FightTarget(Creature target)
+    {
+        var range = Actor.PhysicalAttackRange + (int)(Actor.CollisionRadius + target.CollisionRadius);
+        if (Actor.CalculateDistance2D(target) > range)
+        {
+            if (!Actor.IsMoving)
+            {
+                MoveToPawn(target, range);
+            }
+
+            return;
+        }
+
+        if (Actor.IsMoving)
+        {
+            Actor.StopMove();
+        }
+
+        if (!Actor.IsAttackingNow)
+        {
+            BeforeStrike();
+            Strike(target);
+        }
+    }
+
+    /// <summary>Runs before a blow is started, when the creature is in reach. The base creature does nothing.</summary>
+    protected virtual void BeforeStrike()
     {
     }
 

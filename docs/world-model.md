@@ -13,7 +13,7 @@ is `ref:docs/10-game-world-model.md`; the reference code is `ref:java/.../entity
 | `Creature` | Ported: movement (see [movement.md](movement.md)). Stats, effects and skills come later. |
 | `Playable` | Ported as a marker: only playable objects activate regions. |
 | `Player` | Ported: object id, character id, account. The character record comes in M3d. |
-| `Summon` | Ported as an abstract class with its owner. Pets and servitors come in M10. |
+| `Summon` | Ported as an abstract class with its owner, its intelligence and its placement beside the owner. The servitor is `Servitor` (M10a, see [pets-and-summons.md](pets-and-summons.md)); the pets come in M10b. |
 | `Npc` | Ported: template id. The template comes from the datapack in M4. |
 | `Attackable` | Ported as an abstract class. It stops when its region goes inactive. Aggro comes in M7. |
 

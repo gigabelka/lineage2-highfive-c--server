@@ -5,8 +5,8 @@ using L2.GameServer.World;
 namespace L2.GameServer.Tests.Support;
 
 /// <summary>
-/// A servitor for the tests: a summon that says it is one, with the stats of a monster. The summons of the datapack come with M10a, and until then a test
-/// makes its own.
+/// A servitor for the target tests: a summon that says it is one, with the stats of a monster. The servitors of the game are <see cref="Servitor"/>; these stand-ins
+/// let the target tests place a summon without a template.
 /// </summary>
 internal sealed class TestServitor(WorldRegistry registry, int objectId, Player owner)
     : Summon(registry, objectId, $"Servitor of {owner.Name}", owner, NpcBaseStats.From(NpcFixtures.Template(objectId)), owner.Level)

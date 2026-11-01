@@ -148,4 +148,25 @@ public sealed class MySqlCharacterStoreTests
         store.ListByAccount("alice").Should().BeEmpty();
         (await schema.ScalarAsync("SELECT COUNT(*) FROM items WHERE owner_id = 1000")).Should().Be(0);
     }
+
+    [SkippableFact]
+    public async Task A_stored_servitor_is_saved_replaced_read_back_and_removed_for_its_owner()
+    {
+        Skip.IfNot(TestServer.IsConfigured, TestServer.SkipReason);
+        await using var schema = await TemporarySchema.CreateInstalledAsync();
+        await using var factory = new MySqlDbConnectionFactory(schema.Settings);
+        var store = new MySqlCharacterStore(factory);
+
+        store.FindSummon(1000).Should().BeNull("no servitor is stored yet");
+
+        store.SaveSummon(1000, new StoredSummon(1111, 2155, 300, 1_200_000));
+        store.FindSummon(1000).Should().Be(new StoredSummon(1111, 2155, 300, 1_200_000));
+
+        store.SaveSummon(1000, new StoredSummon(1111, 10, 20, 30));
+        store.FindSummon(1000).Should().Be(new StoredSummon(1111, 10, 20, 30), "a second save replaces the first");
+        (await schema.ScalarAsync("SELECT COUNT(*) FROM character_summons WHERE ownerId = 1000")).Should().Be(1, "a character has one stored servitor");
+
+        store.RemoveSummon(1000);
+        store.FindSummon(1000).Should().BeNull();
+    }
 }

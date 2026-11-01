@@ -4,6 +4,7 @@ using L2.GameServer.Effects;
 using L2.GameServer.Movement;
 using L2.GameServer.Skills;
 using L2.GameServer.AI;
+using L2.GameServer.Summons;
 using L2.GameServer.Time;
 using L2.GameServer.World;
 using L2.GameServer.Zones;
@@ -28,6 +29,7 @@ internal sealed class GameWorldBootstrap(
     PlayerAiTaskManager playerAi,
     ZoneTaskManager zoneTasks,
     AttackableTaskManager attackableTasks,
+    SummonTaskManager summonTasks,
     ILogger<GameWorldBootstrap> logger) : IHostedService
 {
     public Task StartAsync(CancellationToken cancellationToken)
@@ -40,6 +42,7 @@ internal sealed class GameWorldBootstrap(
         playerAi.Start();
         zoneTasks.Start();
         attackableTasks.Start();
+        summonTasks.Start();
         logger.LogInformation("World: {Zones} zones loaded.", registry.Zones.Count);
         logger.LogInformation(
             "World: region grid {X} x {Y} x {Z}, 2048 x 2048 x 2000 units per region; grids always on: {AlwaysOn}; neighbours turn on after {TurnOn} and off after {TurnOff}.",
