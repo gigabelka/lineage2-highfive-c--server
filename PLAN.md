@@ -85,6 +85,12 @@ M9b adds one more file under the same open decision: `src/L2.GameServer/Items/Ha
 `ref:dist/game/data/scripts/handlers/items/ItemSkillsTemplate.java`, which carries the GPL header, while the `ItemSkills.java` and `Elixir.java`
 it extends are MIT. The port's file carries the MIT header, and `NOTICE` records it.
 
+The warehouse command is one more file under the same decision: `src/L2.GameServer/Administration/AdminWarehouse.cs` follows
+`ref:dist/game/data/scripts/handlers/bypass/npc/PrivateWarehouse.java`, which is MIT, and `Freight.java`, which carries the GPL header. The port's file
+takes the command names and the behaviour, not the code, and carries the MIT header; `NOTICE` records it. The refund container in
+`src/L2.GameServer/Items/Warehouse.cs` follows `entity/itemcontainer/PlayerRefund.java`, which carries the GPL header; the other containers in that file
+follow MIT files. `NOTICE` records it too.
+
 M13 adds the second password under the same open decision: `src/L2.GameServer/Security/SecondaryAuthConfig.cs`, `SecondaryAuthStore.cs` and
 `SecondaryPasswordAuth.cs`, and `src/L2.GameServer/Clients/SecondaryAuthPackets.cs`, follow `data/xml/SecondaryAuthData.java`,
 `security/SecondaryPasswordAuth.java` and the six `RequestEx2ndPassword*`/`Ex2ndPassword*` packets, which carry the GPL header. The reference's
@@ -324,8 +330,19 @@ condition is refused before anything changes, and the item is spent by its defau
 percentage, which is recorded as a difference from the reference's handler (its own `RestorationRandom` reads percentages), and its
 minimum-count loop is cut off when a pass adds nothing, because the reference's loop would not end. The item's own reuse delay is not tracked.
 The tests are `ItemConditionsTests`, `ItemSkillsHandlerTests`, `ExtractableItemsHandlerTests`, `ItemEffectTests`, the loopback
-`UseItemClientTests`, and the new cases of `SkillConditionTests`. The warehouse, the freight, the refund, the elemental attributes, the
-`Book`/`Calculator`/`RollingDice`/`SummonItems`/`PetFood`/`EnchantAttribute` handlers and the enchant options and skills are not started.
+`UseItemClientTests`, and the new cases of `SkillConditionTests`.
+The warehouse, the freight and the refund are in code too: `Items.Warehouse` holds the three containers, whose base location is their own, over the
+transfer of `ItemContainer` (a whole item keeps its object id and its enchant level, a stack joins the stack of its id, a count split off takes a new
+object id). The private warehouse has the shipped places of the race plus `whLimit`, the freight 200 plus `freightLimit`, and the refund the reference's
+twelve items with the oldest dropped. The client's path is `SendWareHouseDepositList`/`SendWareHouseWithDrawList` (`0x3B`/`0x3C`) with the
+`WareHouseDepositList`/`WareHouseWithdrawalList` windows (`0x41`/`0x42`), and `//warehouse` opens them, since the sandbox has no warehouse keeper NPC.
+`is_tradable` and `is_depositable` are now read from the item data, and the warehouse and the freight are persisted in the item table under their own
+`loc` values (`ICharacterStore.ListContainerItems`/`SaveContainerItems`) at enter world and at the save. The clan warehouse, the package flow of a
+freight deposit (and its 30-Adena fee) and the refund's merchant are not ported, and are recorded in `items-enchant-henna.md` and
+`game-network-protocol.md`. The tests are `WarehouseTests`, the two warehouse cases of `CharacterLoaderSaveTests`, the case of
+`MySqlCharacterStoreTests` and the loopback `WarehouseClientTests`.
+The elemental attributes, the `Book`/`Calculator`/`RollingDice`/`SummonItems`/`PetFood`/`EnchantAttribute` handlers and the enchant options and skills
+are not started.
 
 *Implementation notes (M10a):* The servitor is `L2.GameServer.Actors.Servitor`, a `Summon`: the abstract base, which holds the owner, the intelligence and
 the placement beside the owner. Kat the Cat is summoned through its skill's `Summon` effect (`Effects/Handlers/SummonEffects.cs`), which makes it

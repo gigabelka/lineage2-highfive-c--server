@@ -2,8 +2,8 @@
 
 This page covers the item layer of M9. Its first part, M9a, is the contract minimum: the item templates, the inventory and the paperdoll, the penalties of
 weight and grade, the armour sets, the shots and the arrows, and the bridge's items. The second part, M9b, is the client-demo features: the warehouse, the
-enchanting, the hennas and the remaining item handlers. M9b is in progress: the enchant functions, the enchant process, the client's path to it, the hennas, the conditions of an item,
-the item skills and the extractable items are in code, and the warehouse is not.
+enchanting, the hennas and the remaining item handlers. M9b is in progress: the enchant functions, the enchant process, the client's path to it, the hennas,
+the conditions of an item, the item skills, the extractable items and the private warehouse with its freight and refund containers are in code.
 
 ## The item templates
 
@@ -75,6 +75,49 @@ the kind is charged for the character's next attack. The attack then doubles its
 - A bow takes one arrow for each shot, a crossbow one bolt. Without one, the attack is refused, as the reference's attack is.
 - From a client, `UseItem` on a shot reaches the `Shots` item handler, which charges it through the same rule; this closes the client's half of the M9a
   shot criterion, which had only the bridge's automatic shots.
+
+## The warehouse, the freight and the refund
+
+A character keeps items in three containers other than its inventory: the private warehouse, the freight and the refund. Each is a `Warehouse`
+(`Items/Warehouse.cs`), an `ItemContainer` whose base location is its own, so the items it creates carry `WAREHOUSE`, `FREIGHT` or `REFUND` in the item
+table and the client's item layout.
+
+- **The private warehouse** has the shipped places of the race (120 for a dwarf, 100 otherwise) plus the `whLimit` statistic, as the reference's
+  `getWareHouseLimit` reads them. The two shipped values are the ones the port hardcodes, the way it hardcodes the inventory limits.
+- **The freight** has 200 places plus the `freightLimit` statistic.
+- **The refund** keeps the newest twelve items and drops the oldest beyond them, as the reference's `PlayerRefund` does. The port has no merchant yet, so
+  nothing fills it; it is here for the trading milestone.
+
+A transfer moves a whole item with its object id and its enchant level, joins a stackable item to the stack of its id in the target, or splits a count off a
+stack with a new object id from the target's source. A worn item, an item the target no longer holds, or a transfer to no container moves nothing.
+
+The client's path is the reference's two packets, and the window is opened by the administrative command `//warehouse`:
+
+1. **`//warehouse deposit`** sets the private warehouse as the character's active container and sends `WareHouseDepositList` (`0x41`) with the carried items
+   the template allows to be deposited and the Adena the character has.
+2. **`SendWareHouseDepositList`** (`0x3B`) names an object id and a count for each item. The list is checked whole before anything moves: every item must be
+   carried and the warehouse must hold a place for each new stack. An item that is worn, a quest item, an item `is_depositable` refuses, or one of the
+   active enchant items is skipped, as the reference skips it. The changes go to the client as `InventoryUpdate`.
+3. **`//warehouse withdraw`** sends `WareHouseWithdrawalList` (`0x42`) with the warehouse's items.
+4. **`SendWareHouseWithDrawList`** (`0x3C`) moves the counts back. The character must be able to take the places and the weight; the changes go to the
+   client as `InventoryUpdate`.
+
+The sandbox has no warehouse keeper and no freight keeper NPC, so the administrative command opens the windows; once open, the client's own packets work as
+the reference's do. Three parts are not ported and are recorded here as differences:
+
+- **The clan warehouse** needs clans, which the port does not have yet; its kind four of the window packet waits for them.
+- **Depositing into a freight** goes through the reference's package packets (`RequestPackageSendableItemList`, `RequestPackageSend`, and the account's
+  character list), which the port does not read. Withdrawing from a freight is reachable with `//warehouse freight`. The freight's 30-Adena-per-place
+  deposit fee is not charged, because the package packet that would charge it is not ported.
+- **The refund** has no client path until a merchant fills it.
+
+The warehouse and the freight are persisted in the `items` table under their own `loc` values, the way the carried items are: loaded when the character
+enters the world and written back with it when it leaves (`ICharacterStore.ListContainerItems` and `SaveContainerItems`). The reference writes each
+change at once; the port writes them with the rest of the character, as it does the hennas. The refund is not stored: it lives as long as the character
+does.
+
+The tests are `WarehouseTests` for the containers and their rules, the two cases of `CharacterLoaderSaveTests` for the load and the save, the case of
+`MySqlCharacterStoreTests` for the SQL, and the loopback `WarehouseClientTests`.
 
 ## The conditions of an item and the item's skills
 
@@ -217,7 +260,9 @@ statements are not run against a database in this milestone's checks.
 - The enchant skills (`enchant6skill` of a set, the skill enchant of `EnchantSkillGroups`) and the enchant options (`EnchantItemOptions.xml`).
 - The attribute bonuses of the armour sets, which need the attribute functions.
 - The fishing shot: the port has no fishing, so the handler is refused.
-- The warehouse, the freight, the refund and the elemental attributes (M9b). The hennas are in code.
+- The clan warehouse and the package flow of a freight deposit, which need clans and the account's packages; and the refund, which waits for a merchant.
+  The private warehouse and the freight's withdrawal are in code (M9b).
+- The elemental attributes (M9b).
 - The remaining item handlers, each with the reason it waits: `Book` (the `data/html/help` pages are not in the trimmed datapack), `Calculator`
   and `RollingDice` (their packets are not ported), `SummonItems` and `PetFood` (the pets are M10b), `EnchantAttribute` (the elemental
   attributes), and the handlers of the unported systems (`Bypass`, `Maps`, `Recipes`, `MercTicket`, `Seed`, `Harvester`, `Disguise`,

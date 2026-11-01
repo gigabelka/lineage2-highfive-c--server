@@ -284,6 +284,24 @@ and after the kick the account can play again.
 - **The inventory update.** `InventoryUpdate` carries the number of changes and, for each, its kind (one added, two modified, three removed) and the
   item in the item list's layout. The client is also sent `UserInfo` again, and on a successful enchant of a worn item the whole item list.
 
+## The warehouse
+
+| Direction | Opcode | Reference name | Port | State the packet is read in |
+|---|---|---|---|---|
+| client to server | `0x3B` | `SendWareHouseDepositList` | `SendWareHouseDepositListPacket` | InGame |
+| client to server | `0x3C` | `SendWareHouseWithDrawList` | `SendWareHouseWithDrawListPacket` | InGame |
+| server to client | `0x41` | `WareHouseDepositList` | `WarehouseListPacket` | |
+| server to client | `0x42` | `WareHouseWithdrawalList` | `WarehouseListPacket` | |
+
+- **The window.** The reference opens the private warehouse and the freight from a warehouse keeper and a freight keeper NPC bypass; the sandbox has neither,
+  so `//warehouse deposit`, `//warehouse withdraw` and `//warehouse freight` open them (see [administration.md](administration.md)).
+- **The lists.** A deposit or a withdrawal is a count, then an object id and a count for each item, twelve bytes an entry. A list that does not match the
+  packet, or that names more items than the largest inventory, is ignored whole. The server's window carries the kind (one for a private warehouse or a
+  freight), the character's Adena, the number of entries and, for each, the item in the item list's layout followed by its object id once more, as the
+  reference writes it.
+- **The rules** are in [items-enchant-henna.md](items-enchant-henna.md#the-warehouse-the-freight-and-the-refund): a deposit is checked whole before it
+  moves items, and a withdrawal checks the inventory's places and weight.
+
 ## Hennas
 
 | Direction | Opcode | Reference name | Port | State the packet is read in |
