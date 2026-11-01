@@ -18,6 +18,8 @@ internal static class GameClientOpcodes
     public const byte RequestRestart = 0x57;
     public const byte RequestRestartPoint = 0x7D;
     public const byte MoveToLocation = 0x0F;
+    public const byte UseItem = 0x19;
+    public const byte RequestEnchantItem = 0x5F;
     public const byte ValidatePosition = 0x59;
     public const byte NewCharacter = 0x13;
     public const byte AuthLogin = 0x2B;
@@ -48,6 +50,8 @@ internal static class GameClientPackets
         [GameClientOpcodes.RequestRestart] = new(GameClientState.InGame, () => new RequestRestartPacket()),
         [GameClientOpcodes.RequestRestartPoint] = new(GameClientState.InGame, () => new RequestRestartPointPacket()),
         [GameClientOpcodes.MoveToLocation] = new(GameClientState.InGame, () => new MoveToLocationPacket()),
+        [GameClientOpcodes.UseItem] = new(GameClientState.InGame, () => new UseItemPacket()),
+        [GameClientOpcodes.RequestEnchantItem] = new(GameClientState.InGame, () => new RequestEnchantItemPacket()),
         [GameClientOpcodes.ValidatePosition] = new(GameClientState.InGame, () => new ValidatePositionPacket()),
         [GameClientOpcodes.SendBypassBuildCmd] = new(GameClientState.InGame, () => new SendBypassBuildCmdPacket()),
         [GameClientOpcodes.RequestBypassToServer] = new(GameClientState.InGame, () => new BypassToServerPacket()),
@@ -60,6 +64,8 @@ internal static class GameClientPackets
         [ExtendedGameClientOpcodes.RequestEx2ndPasswordCheck] = new(GameClientState.Authenticated, () => new RequestEx2ndPasswordCheckPacket()),
         [ExtendedGameClientOpcodes.RequestEx2ndPasswordVerify] = new(GameClientState.Authenticated, () => new RequestEx2ndPasswordVerifyPacket()),
         [ExtendedGameClientOpcodes.RequestEx2ndPasswordReq] = new(GameClientState.Authenticated, () => new RequestEx2ndPasswordReqPacket()),
+        [ExtendedGameClientOpcodes.RequestExTryToPutEnchantTargetItem] = new(GameClientState.InGame, () => new RequestExTryToPutEnchantTargetItemPacket()),
+        [ExtendedGameClientOpcodes.RequestExTryToPutEnchantSupportItem] = new(GameClientState.InGame, () => new RequestExTryToPutEnchantSupportItemPacket()),
     };
 }
 

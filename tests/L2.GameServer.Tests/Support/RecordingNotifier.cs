@@ -1,4 +1,5 @@
 using L2.GameServer.Actors;
+using L2.GameServer.Items;
 
 namespace L2.GameServer.Tests.Support;
 
@@ -22,6 +23,21 @@ internal sealed class RecordingNotifier : IPlayerNotifier
     /// <summary>How many times the character was told to disconnect, as an administrative kick does.</summary>
     public int Disconnects { get; private set; }
 
+    /// <summary>The scroll ids the client was asked to choose the item with.</summary>
+    public List<int> EnchantChoices { get; } = [];
+
+    /// <summary>The answers to the target choices: the item's object id, or zero for a refusal.</summary>
+    public List<int> EnchantTargetResults { get; } = [];
+
+    /// <summary>The answers to the support item choices: its object id, or zero for a refusal.</summary>
+    public List<int> EnchantSupportResults { get; } = [];
+
+    /// <summary>The result codes of the attempts.</summary>
+    public List<EnchantResultCode> EnchantResults { get; } = [];
+
+    /// <summary>The changes of each inventory update.</summary>
+    public List<IReadOnlyList<ItemUpdate>> ItemChanges { get; } = [];
+
     public void SendHtml(string html) => Pages.Add(html);
 
     public void SendMessage(string message) => Messages.Add(message);
@@ -29,6 +45,16 @@ internal sealed class RecordingNotifier : IPlayerNotifier
     public void SendItems() => ItemsSent++;
 
     public void SendUserInfo() => UserInfosSent++;
+
+    public void SendEnchantChoice(int scrollItemId) => EnchantChoices.Add(scrollItemId);
+
+    public void SendEnchantTargetResult(int objectId) => EnchantTargetResults.Add(objectId);
+
+    public void SendEnchantSupportResult(int objectId) => EnchantSupportResults.Add(objectId);
+
+    public void SendEnchantResult(EnchantResultCode code) => EnchantResults.Add(code);
+
+    public void SendItemChanges(IReadOnlyList<ItemUpdate> changes) => ItemChanges.Add(changes);
 
     public void SendTeleport(int x, int y, int z, int heading) => Teleports.Add((x, y, z, heading));
 

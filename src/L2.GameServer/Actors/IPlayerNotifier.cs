@@ -1,4 +1,6 @@
 #nullable enable
+using L2.GameServer.Items;
+
 namespace L2.GameServer.Actors;
 
 /// <summary>
@@ -18,6 +20,30 @@ public interface IPlayerNotifier
 
     /// <summary>Sends the character's own info again, after a change the client has to show.</summary>
     void SendUserInfo();
+
+    /// <summary>
+    /// Asks the client to choose the item to enchant with the scroll it just used, as the reference's <c>ChooseInventoryItem</c> does. The client enters its
+    /// item-selection mode and answers with the target and, optionally, a support item.
+    /// </summary>
+    void SendEnchantChoice(int scrollItemId);
+
+    /// <summary>
+    /// Answers the choice of the item to enchant with the item's object id, or with zero when the scroll does not fit it, as the reference's
+    /// <c>ExPutEnchantTargetItemResult</c> does.
+    /// </summary>
+    void SendEnchantTargetResult(int objectId);
+
+    /// <summary>
+    /// Answers the choice of the support item with its object id, or with zero when it does not fit, as the reference's
+    /// <c>ExPutEnchantSupportItemResult</c> does.
+    /// </summary>
+    void SendEnchantSupportResult(int objectId);
+
+    /// <summary>Tells the client the result of an enchant attempt, as the reference's <c>EnchantResult</c> does.</summary>
+    void SendEnchantResult(EnchantResultCode code);
+
+    /// <summary>Tells the client what changed in the inventory, as the reference's <c>InventoryUpdate</c> does.</summary>
+    void SendItemChanges(IReadOnlyList<ItemUpdate> changes);
 
     /// <summary>Moves the character on the client to the point the server has for it.</summary>
     void SendTeleport(int x, int y, int z, int heading);

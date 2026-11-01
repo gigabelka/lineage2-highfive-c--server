@@ -30,6 +30,9 @@ public abstract class ItemContainer
     /// <summary>The first item of a template id, or null when the container has none.</summary>
     public ItemInstance? FindByItemId(int itemId) => _items.Find(item => item.ItemId == itemId);
 
+    /// <summary>The item of an object id, or null when the container has none. A packet names an item by its object id, which survives a change of place.</summary>
+    public ItemInstance? FindByObjectId(int objectId) => _items.Find(item => item.ObjectId == objectId);
+
     /// <summary>The weight of everything in the container: the weight of each item times its count.</summary>
     public long Weight => _items.Sum(item => (long)item.Template.Weight * item.Count);
 

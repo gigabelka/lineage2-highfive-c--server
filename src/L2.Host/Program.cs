@@ -99,7 +99,7 @@ static async Task<int> RunAsync(string[] args, StartupOptions options, ServerCon
 
     // The client listener is registered last: it is bound only when the world and the link have started.
     if (config.GameClient is not null && config.GameCreation is not null && config.GameSandbox is not null && config.GameDatapack is not null
-        && config.GameFlood is not null && config.GameSecondaryAuth is not null && config.GamePacketDebug is not null)
+        && config.GameFlood is not null && config.GameSecondaryAuth is not null && config.GamePacketDebug is not null && config.GameEnchant is not null)
     {
         builder.Services.AddGameClients(
             config.GameClient,
@@ -109,7 +109,8 @@ static async Task<int> RunAsync(string[] args, StartupOptions options, ServerCon
             () => state.ObjectIds,
             config.GameFlood,
             config.GameSecondaryAuth,
-            config.GamePacketDebug);
+            config.GamePacketDebug,
+            config.GameEnchant);
     }
 
     // The bridge is registered last of all: it needs the world and the clients' character store, it starts after them, and it stops first, while the

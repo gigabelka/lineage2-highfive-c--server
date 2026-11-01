@@ -1,5 +1,7 @@
 #nullable enable
-// Ported from L2J Mobius CT 2.6, java/org/l2jmobius/gameserver/network/serverpackets/UserInfo.java, ItemList.java and AbstractItemPacket.java (writeItem and writeItemElementalAndEnchant) (MIT, Copyright (c) 2013 L2jMobius).
+// Ported from L2J Mobius CT 2.6, java/org/l2jmobius/gameserver/network/serverpackets/{UserInfo,ItemList,AbstractItemPacket,InventoryUpdate,ChooseInventoryItem,
+// EnchantResult,ExPutEnchantTargetItemResult,ExPutEnchantSupportItemResult}.java (the item list and the packets of the client's enchant) (MIT,
+// Copyright (c) 2013 L2jMobius).
 // See NOTICE in the repository root.
 using L2.GameServer.Actors;
 using L2.GameServer.Characters;
@@ -188,7 +190,8 @@ internal sealed class ItemListPacket(IReadOnlyList<ItemInstance> items, bool sho
         return true;
     }
 
-    private static void WriteItem(PacketWriter writer, ItemInstance item)
+    /// <summary>Writes one item in the layout the item list, the inventory update and the other item packets share.</summary>
+    internal static void WriteItem(PacketWriter writer, ItemInstance item)
     {
         writer.WriteInt32(item.ObjectId);
         writer.WriteInt32(item.Template.Id);
@@ -214,6 +217,83 @@ internal sealed class ItemListPacket(IReadOnlyList<ItemInstance> items, bool sho
         {
             writer.WriteInt16(0); // the enchant options
         }
+    }
+}
+
+/// <summary>
+/// A change to the character's items. The packet carries the number of changes and, for each, the change's kind (one for a new item, two for a modified
+/// one and three for a removed one) and the item. The layout of the item is the item list's.
+/// </summary>
+internal sealed class InventoryUpdatePacket(IReadOnlyList<ItemUpdate> changes) : WritablePacket<GameClient>
+{
+    protected override bool Write(GameClient client, PacketWriter writer)
+    {
+        writer.WriteByte(GameServerOpcodes.InventoryUpdate);
+        writer.WriteInt16((short)changes.Count);
+        foreach (var change in changes)
+        {
+            writer.WriteInt16((short)change.Kind);
+            ItemListPacket.WriteItem(writer, change.Item);
+        }
+
+        return true;
+    }
+}
+
+/// <summary>The client is asked to choose the item to enchant with the scroll it used. The packet carries the scroll's template id.</summary>
+internal sealed class ChooseInventoryItemPacket(int scrollItemId) : WritablePacket<GameClient>
+{
+    protected override bool Write(GameClient client, PacketWriter writer)
+    {
+        writer.WriteByte(GameServerOpcodes.ChooseInventoryItem);
+        writer.WriteInt32(scrollItemId);
+        return true;
+    }
+}
+
+/// <summary>
+/// The result of an enchant attempt: the code, and the crystals a destroyed item gave. The port gives no crystals, so the last two values are zero; the
+/// reference writes the count as a long.
+/// </summary>
+internal sealed class EnchantResultPacket(EnchantResultCode code) : WritablePacket<GameClient>
+{
+    protected override bool Write(GameClient client, PacketWriter writer)
+    {
+        writer.WriteByte(GameServerOpcodes.EnchantResult);
+        writer.WriteInt32((int)code);
+        writer.WriteInt32(0); // the crystal item id
+        writer.WriteInt64(0); // the number of crystals
+        return true;
+    }
+}
+
+/// <summary>
+/// The answer to choosing the item to enchant. The result is the item's object id, or zero when the scroll does not fit it. The reference's
+/// <c>ExPutEnchantTargetItemResult</c>.
+/// </summary>
+internal sealed class ExPutEnchantTargetItemResultPacket(int result) : WritablePacket<GameClient>
+{
+    protected override bool Write(GameClient client, PacketWriter writer)
+    {
+        writer.WriteByte(GameServerOpcodes.Extended);
+        writer.WriteInt16((short)ExtendedGameServerOpcodes.ExPutEnchantTargetItemResult);
+        writer.WriteInt32(result);
+        return true;
+    }
+}
+
+/// <summary>
+/// The answer to choosing the support item. The result is the support item's object id, or zero when it does not fit. The reference's
+/// <c>ExPutEnchantSupportItemResult</c>.
+/// </summary>
+internal sealed class ExPutEnchantSupportItemResultPacket(int result) : WritablePacket<GameClient>
+{
+    protected override bool Write(GameClient client, PacketWriter writer)
+    {
+        writer.WriteByte(GameServerOpcodes.Extended);
+        writer.WriteInt16((short)ExtendedGameServerOpcodes.ExPutEnchantSupportItemResult);
+        writer.WriteInt32(result);
+        return true;
     }
 }
 

@@ -36,7 +36,7 @@ public enum GameClientState
 /// packets. A packet is dispatched only in the state that allows it, and a packet that is unknown or out of state is logged once and ignored,
 /// never answered with a disconnect.
 /// </summary>
-public sealed class GameClient : Client<GameClient>, IFloodProtectedClient
+public sealed partial class GameClient : Client<GameClient>, IFloodProtectedClient
 {
     private readonly GameClientServices _services;
     private readonly ILogger _logger;
@@ -310,6 +310,13 @@ public sealed class GameClient : Client<GameClient>, IFloodProtectedClient
         var player = Player;
         if (player is null)
         {
+            return;
+        }
+
+        // The reference refuses a restart while an enchant scroll is active, with the refusal response and an ActionFailed that the port does not have.
+        if (player.ActiveEnchantItemId != Player.NoObject)
+        {
+            WritePacket(new RestartResponsePacket(accepted: false));
             return;
         }
 
@@ -801,4 +808,6 @@ public sealed record GameClientServices(
     SecondaryAuthConfig? SecondaryAuth = null,
     ISecondaryAuthStore? SecondaryAuthStore = null,
     PacketDebugSettings? PacketDebug = null,
-    Func<int>? GameTicks = null);
+    Func<int>? GameTicks = null,
+    Handlers.HandlerRegistries? Handlers = null,
+    Items.EnchantSettings? Enchant = null);

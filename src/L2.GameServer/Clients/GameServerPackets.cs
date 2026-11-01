@@ -31,6 +31,15 @@ internal static class GameServerOpcodes
     public const byte RestartResponse = 0x71;
     public const byte ItemList = 0x11;
 
+    /// <summary>A change to the character's items, after an enchant or another use of an item.</summary>
+    public const byte InventoryUpdate = 0x21;
+
+    /// <summary>The client is asked to choose the item to enchant with the scroll it used.</summary>
+    public const byte ChooseInventoryItem = 0x7C;
+
+    /// <summary>The result of an enchant attempt.</summary>
+    public const byte EnchantResult = 0x87;
+
     /// <summary>The HTML page a character's window shows, which the administrative commands use for their menus and their messages.</summary>
     public const byte NpcHtmlMessage = 0x19;
 

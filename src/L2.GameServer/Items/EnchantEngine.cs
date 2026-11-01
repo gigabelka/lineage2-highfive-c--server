@@ -50,7 +50,7 @@ public static class EnchantEngine
             return EnchantOutcome.Error;
         }
 
-        if (!ScrollTakesItem(scroll, target, scrolls) || !scroll.IsValid(target, support))
+        if (!IsValidFor(scroll, target, support, scrolls))
         {
             return EnchantOutcome.Error;
         }
@@ -121,6 +121,13 @@ public static class EnchantEngine
 
         return itemGroup.ChanceAt(target.EnchantLevel);
     }
+
+    /// <summary>
+    /// Whether the scroll may be used on the item: the scroll's own checks, and the rule that a scroll naming no item takes every item of its grade
+    /// except the ones another scroll's list names. The client's target and support checks ask the same question before the attempt is made.
+    /// </summary>
+    public static bool IsValidFor(EnchantScroll scroll, ItemInstance target, EnchantSupportItem? support, IEnumerable<EnchantScroll> scrolls) =>
+        scroll.IsValid(target, support) && ScrollTakesItem(scroll, target, scrolls);
 
     /// <summary>
     /// A scroll that names no item takes every item of its grade, except the ones another scroll's list names: that item belongs to the other scroll.

@@ -11,6 +11,9 @@ using L2.GameServer.Combat;
 using L2.GameServer.Data;
 using L2.GameServer.Effects;
 using L2.GameServer.Groups;
+using L2.GameServer.Handlers;
+using L2.GameServer.Items;
+using L2.GameServer.Items.Handlers;
 using L2.GameServer.Movement;
 using L2.GameServer.Sandbox;
 using L2.GameServer.Skills;
@@ -117,6 +120,8 @@ internal sealed class GameStack : IAsyncDisposable
             NullLogger<CharacterCreation>.Instance);
 
         var executor = new PacketExecutor(2, ThreadPriority.Normal, NullLogger.Instance);
+        var handlers = HandlerRegistries.CreateEmpty();
+        handlers.Item.RegisterAll([new EnchantScrolls(), new Shots()]);
         var services = new GameClientServices(
             config,
             link,
@@ -129,7 +134,9 @@ internal sealed class GameStack : IAsyncDisposable
             data,
             TimeProvider.System,
             () => 600,
-            Admin: admin);
+            Admin: admin,
+            Handlers: handlers,
+            Enchant: EnchantSettings.Shipped);
         var listener = new ConnectionListener<GameClient>(
             config.EndPoint,
             socket => new GameClient(socket, network, executor, NullLogger.Instance, services),

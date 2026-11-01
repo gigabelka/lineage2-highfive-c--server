@@ -4,6 +4,7 @@ using L2.GameServer.Characters;
 using L2.GameServer.Clients;
 using L2.GameServer.Data;
 using L2.GameServer.Groups;
+using L2.GameServer.Items;
 using L2.GameServer.Link;
 using L2.GameServer.Sandbox;
 using L2.GameServer.Security;
@@ -49,7 +50,8 @@ public sealed record ServerConfig(
     RlBridgeConfig? GameBridge,
     FloodProtectorsConfig? GameFlood,
     SecondaryAuthConfig? GameSecondaryAuth,
-    PacketDebugSettings? GamePacketDebug)
+    PacketDebugSettings? GamePacketDebug,
+    EnchantSettings? GameEnchant)
 {
     /// <summary>Reads the configuration files of <paramref name="configDirectory"/> for <paramref name="role"/>.</summary>
     public static ServerConfig Load(string configDirectory, ServerRole role, ILogger logger)
@@ -88,6 +90,7 @@ public sealed record ServerConfig(
         FloodProtectorsConfig? gameFlood = null;
         SecondaryAuthConfig? gameSecondaryAuth = null;
         PacketDebugSettings? gamePacketDebug = null;
+        EnchantSettings? gameEnchant = null;
         if (role != ServerRole.Login)
         {
             var general = IniConfigReader.Load(Path.Combine(configDirectory, "General.ini"), logger: logger);
@@ -117,6 +120,7 @@ public sealed record ServerConfig(
             gameFlood = FloodProtectorsConfig.From(IniConfigReader.Load(Path.Combine(configDirectory, "FloodProtector.ini"), logger: logger));
             gameSecondaryAuth = SecondaryAuthConfig.Load(configDirectory);
             gamePacketDebug = PacketDebugSettings.From(IniConfigReader.Load(Path.Combine(configDirectory, "Development.ini"), logger: logger));
+            gameEnchant = EnchantSettings.From(player);
         }
 
         return new ServerConfig(
@@ -144,7 +148,8 @@ public sealed record ServerConfig(
             gameBridge,
             gameFlood,
             gameSecondaryAuth,
-            gamePacketDebug);
+            gamePacketDebug,
+            gameEnchant);
     }
 }
 

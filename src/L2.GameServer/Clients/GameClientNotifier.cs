@@ -1,10 +1,12 @@
 #nullable enable
-// Ported from L2J Mobius CT 2.6, sendItemList and updateUserInfo of java/org/l2jmobius/gameserver/entity/actor/Player.java and the Revive, Die, ItemList,
-// UserInfo and TeleportToLocation packets (MIT, Copyright (c) 2013 L2jMobius).
+// Ported from L2J Mobius CT 2.6, sendItemList and updateUserInfo of java/org/l2jmobius/gameserver/entity/actor/Player.java, the Revive, Die, ItemList,
+// UserInfo and TeleportToLocation packets, and the enchant's ChooseInventoryItem, EnchantResult, InventoryUpdate and extended results (MIT,
+// Copyright (c) 2013 L2jMobius).
 // The NpcHtmlMessage packet of the reference is GPL (see PLAN.md, Licensing); only its wire layout is used here, which is the layout the client reads.
 // See NOTICE in the repository root.
 using L2.GameServer.Actors;
 using L2.GameServer.Data;
+using L2.GameServer.Items;
 using L2.Network.Packets;
 
 namespace L2.GameServer.Clients;
@@ -26,6 +28,22 @@ internal sealed class GameClientNotifier(GameClient client, Player player, Exper
     public void SendItems() => client.WritePacket(new ItemListPacket(player.Inventory.Items, showWindow: true));
 
     public void SendUserInfo() => client.WritePacket(new UserInfoPacket(player, experience));
+
+    public void SendEnchantChoice(int scrollItemId) => client.WritePacket(new ChooseInventoryItemPacket(scrollItemId));
+
+    public void SendEnchantTargetResult(int objectId) => client.WritePacket(new ExPutEnchantTargetItemResultPacket(objectId));
+
+    public void SendEnchantSupportResult(int objectId) => client.WritePacket(new ExPutEnchantSupportItemResultPacket(objectId));
+
+    public void SendEnchantResult(EnchantResultCode code) => client.WritePacket(new EnchantResultPacket(code));
+
+    public void SendItemChanges(IReadOnlyList<ItemUpdate> changes)
+    {
+        if (changes.Count > 0)
+        {
+            client.WritePacket(new InventoryUpdatePacket(changes));
+        }
+    }
 
     public void SendTeleport(int x, int y, int z, int heading) =>
         client.WritePacket(new TeleportToLocationPacket(player.ObjectId, x, y, z, heading));

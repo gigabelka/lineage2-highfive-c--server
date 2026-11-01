@@ -31,8 +31,8 @@ internal static class DatapackFixture
         File.WriteAllText(Path.Combine(root, "data", "stats", "statBonus.xml"), StatBonusXml());
         File.WriteAllText(Path.Combine(root, "data", "stats", "hitConditionBonus.xml"), HitConditionXml);
         File.WriteAllText(Path.Combine(root, "data", "stats", "enchantHPBonus.xml"), EnchantHpBonusXml);
-        File.WriteAllText(Path.Combine(root, "data", "EnchantItemData.xml"), """<?xml version="1.0" encoding="UTF-8"?><list />""");
-        File.WriteAllText(Path.Combine(root, "data", "EnchantItemGroups.xml"), """<?xml version="1.0" encoding="UTF-8"?><list />""");
+        File.WriteAllText(Path.Combine(root, "data", "EnchantItemData.xml"), """<?xml version="1.0" encoding="UTF-8"?><list><enchant id="955" targetGrade="D" maxEnchant="16" /></list>""");
+        File.WriteAllText(Path.Combine(root, "data", "EnchantItemGroups.xml"), """<?xml version="1.0" encoding="UTF-8"?><list><enchantRateGroup name="FIGHTER_WEAPON_GROUP"><current enchant="0-2" chance="100" /><current enchant="3-15" chance="66" /><current enchant="16-65535" chance="0" /></enchantRateGroup><enchantScrollGroup id="0"><enchantRate group="FIGHTER_WEAPON_GROUP"><item slot="rhand" magicWeapon="false" /><item slot="lrhand" magicWeapon="false" /></enchantRate></enchantScrollGroup></list>""");
         foreach (var classId in StartingClassIds)
         {
             var (str, dex, con, intelligence, wit, men) = classId == 31 ? (41, 34, 32, 25, 12, 26) : (40, 30, 33, 21, 11, 30);
@@ -60,6 +60,25 @@ internal static class DatapackFixture
             ("1147", "Armor", "Squire's Pants", "legs")));
         File.WriteAllText(Path.Combine(directory, "02300-02399.xml"), ItemFile(("2369", "Weapon", "Squire's Sword", "rhand")));
         File.WriteAllText(Path.Combine(directory, "05500-05599.xml"), ItemFile(("5588", "EtcItem", "Tutorial Guide", "none")));
+
+        // The pair the enchant path of M9b needs: a D-grade sword the D scroll fits, and the scroll itself.
+        File.WriteAllText(Path.Combine(directory, "00069-00955.xml"), """
+            <?xml version="1.0" encoding="UTF-8"?>
+            <list>
+              <item id="69" type="Weapon" name="Bastard Sword">
+                <set name="bodypart" val="rhand" />
+                <set name="weapon_type" val="SWORD" />
+                <set name="crystal_type" val="D" />
+                <set name="enchant_enabled" val="true" />
+              </item>
+              <item id="955" type="EtcItem" name="Scroll: Enchant Weapon (D-Grade)">
+                <set name="bodypart" val="none" />
+                <set name="etcitem_type" val="SCRL_ENCHANT_WP" />
+                <set name="handler" val="EnchantScrolls" />
+                <set name="is_stackable" val="true" />
+              </item>
+            </list>
+            """);
     }
 
     private static string ItemFile(params (string Id, string Type, string Name, string BodyPart)[] items)

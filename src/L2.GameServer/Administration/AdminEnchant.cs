@@ -14,8 +14,8 @@ namespace L2.GameServer.Administration;
 /// </summary>
 /// <remarks>
 /// The reference's comments number the slots as an older client did and its commands pass those numbers to the paperdoll: <c>seteh 6</c> would change the chest
-/// in this tree, whose slot 6 is the chest. The port binds each command to the slot its name means instead. The enchant functions of M9b are not applied; the
-/// level is shown and saved, and the statistics do not change until M9b.
+/// in this tree, whose slot 6 is the chest. The port binds each command to the slot its name means instead. The enchant functions of M9b read the item's
+/// current level, so the statistics change with the level; the skill an item gives from +4 is taken away or given here as it is on an enchant.
 /// </remarks>
 public sealed class AdminEnchant(AdminHtml html) : IAdminCommandHandler
 {
@@ -80,6 +80,7 @@ public sealed class AdminEnchant(AdminHtml html) : IAdminCommandHandler
 
         var previous = item.EnchantLevel;
         item.EnchantLevel = level;
+        target.RefreshEnchant4Skill(item);
         target.Notifier?.SendItems();
         target.Notifier?.SendUserInfo();
         AdminCommands.Message(player, $"Changed the enchant of {target.Name}'s {item.Template.Name} from {previous} to {level}.");

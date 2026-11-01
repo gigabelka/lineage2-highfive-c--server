@@ -9,7 +9,10 @@ using L2.GameServer.Combat;
 using L2.GameServer.Data;
 using L2.GameServer.Effects;
 using L2.GameServer.Groups;
+using L2.GameServer.Handlers;
 using L2.GameServer.Instances;
+using L2.GameServer.Items;
+using L2.GameServer.Items.Handlers;
 using L2.GameServer.Link;
 using L2.GameServer.Movement;
 using L2.GameServer.Sandbox;
@@ -91,6 +94,10 @@ public static class GameServerRegistration
             provider.GetRequiredService<ObjectIdSource>().Next));
         services.AddSingleton<WorldRegistry>();
         services.AddSingleton<IInstanceManager, InstanceManager>();
+
+        // The item handlers. The table they are put in is built by the administration registration, which creates every handler registry.
+        services.AddSingleton<IItemHandler, EnchantScrolls>();
+        services.AddSingleton<IItemHandler, Shots>();
         services.AddHostedService<GameWorldBootstrap>();
         return services;
     }
@@ -113,6 +120,7 @@ public static class GameServerRegistration
     /// <param name="flood">The flood protectors of <c>FloodProtector.ini</c>.</param>
     /// <param name="secondaryAuth">The second password of <c>SecondaryAuth.xml</c>.</param>
     /// <param name="packetDebug">The packet-debug switches of <c>Development.ini</c>.</param>
+    /// <param name="enchant">The enchant blacklist and the over-enchant switch of <c>Player.ini</c>.</param>
     public static IServiceCollection AddGameClients(
         this IServiceCollection services,
         GameClientConfig config,
@@ -122,7 +130,8 @@ public static class GameServerRegistration
         Func<IdAllocator?> objectIds,
         FloodProtectorsConfig flood,
         SecondaryAuthConfig secondaryAuth,
-        PacketDebugSettings packetDebug)
+        PacketDebugSettings packetDebug,
+        EnchantSettings enchant)
     {
         services.AddSingleton(config);
         services.AddSingleton(flood);
@@ -171,7 +180,9 @@ public static class GameServerRegistration
                 secondaryAuth,
                 provider.GetRequiredService<ISecondaryAuthStore>(),
                 packetDebug,
-                () => clock.GameTicks);
+                () => clock.GameTicks,
+                provider.GetRequiredService<HandlerRegistries>(),
+                enchant);
         });
         services.AddSingleton(provider => new GameClientHost(
             config,

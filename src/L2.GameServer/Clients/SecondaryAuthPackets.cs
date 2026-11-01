@@ -13,6 +13,12 @@ internal static class ExtendedGameClientOpcodes
     public const ushort RequestEx2ndPasswordCheck = 0x93;
     public const ushort RequestEx2ndPasswordVerify = 0x94;
     public const ushort RequestEx2ndPasswordReq = 0x95;
+
+    /// <summary>The client chose the item to enchant with the scroll it used.</summary>
+    public const ushort RequestExTryToPutEnchantTargetItem = 0x4C;
+
+    /// <summary>The client chose the support item of the enchant.</summary>
+    public const ushort RequestExTryToPutEnchantSupportItem = 0x4D;
 }
 
 /// <summary>The second-level ids of the extended server packets the port writes.</summary>
@@ -21,6 +27,12 @@ internal static class ExtendedGameServerOpcodes
     public const ushort Ex2ndPasswordCheck = 0xE5;
     public const ushort Ex2ndPasswordVerify = 0xE6;
     public const ushort Ex2ndPasswordAck = 0xE7;
+
+    /// <summary>The answer to choosing the item to enchant: the item's object id, or zero for a refusal.</summary>
+    public const ushort ExPutEnchantTargetItemResult = 0x81;
+
+    /// <summary>The answer to choosing the support item: its object id, or zero for a refusal.</summary>
+    public const ushort ExPutEnchantSupportItemResult = 0x82;
 }
 
 /// <summary>

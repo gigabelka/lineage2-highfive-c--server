@@ -79,6 +79,7 @@ public static class AdministrationRegistration
             var registries = HandlerRegistries.CreateEmpty();
             registries.Admin.RegisterAll(provider.GetServices<IAdminCommandHandler>());
             registries.Voiced.RegisterAll(provider.GetServices<IVoicedCommandHandler>());
+            registries.Item.RegisterAll(provider.GetServices<IItemHandler>());
             registries.Target.RegisterAll(TargetHandlers.Table.Values);
             return registries;
         });

@@ -1,0 +1,208 @@
+#nullable enable
+// Ported from L2J Mobius CT 2.6, java/org/l2jmobius/gameserver/network/clientpackets/{UseItem,RequestEnchantItem,RequestExTryToPutEnchantTargetItem,
+// RequestExTryToPutEnchantSupportItem}.java (using an item, and the three steps of an enchant from the client's side) (MIT, Copyright (c) 2013 L2jMobius).
+// See NOTICE in the repository root.
+using L2.GameServer.Actors;
+using L2.GameServer.Items;
+using Microsoft.Extensions.Logging;
+
+namespace L2.GameServer.Clients;
+
+/// <summary>
+/// The client's use of its items and its enchant. The reference does the enchant inside <c>RequestEnchantItem</c>; the port keeps the process in
+/// <see cref="EnchantAttempt"/> and this file only the packets around it.
+/// </summary>
+public sealed partial class GameClient
+{
+    /// <summary>The line the reference sends when an item cannot be used in the character's state.</summary>
+    private const string CannotUseItemMessage = "You cannot use this item now.";
+
+    /// <summary>
+    /// The client uses an item. A wearable item is put on or taken off; any other item goes to the handler its template names, and an item whose handler the
+    /// port does not have is logged and does nothing. The reference also refuses a use while trading, in a store, while fishing and during a cast; the port
+    /// has no trading, store or fishing, and a cast is not a reason to refuse a use here.
+    /// </summary>
+    internal void UseItem(int objectId, bool ctrlPressed)
+    {
+        var player = Player;
+        if (player is null || !_flood.CanUseItem())
+        {
+            return;
+        }
+
+        if (player.Inventory.FindByObjectId(objectId) is not { } item)
+        {
+            return;
+        }
+
+        if (player.IsDead)
+        {
+            player.Notifier?.SendMessage(CannotUseItemMessage);
+            return;
+        }
+
+        if (item.Template.IsEquipable)
+        {
+            var changed = item.IsEquipped ? player.Inventory.Unequip(item) : player.Inventory.Equip(item);
+            if (changed)
+            {
+                player.Notifier?.SendItems();
+                player.Notifier?.SendUserInfo();
+            }
+
+            return;
+        }
+
+        var handler = _services.Handlers?.Item.Find(item.Template.Handler);
+        if (handler is null)
+        {
+            if (item.Template.Handler.Length > 0)
+            {
+                _logger.LogWarning(
+                    "The item {ItemId} names the handler {Handler}, which the port does not have; its use is ignored.",
+                    item.ItemId,
+                    item.Template.Handler);
+            }
+
+            return;
+        }
+
+        handler.OnItemUse(player, item, ctrlPressed);
+    }
+
+    /// <summary>
+    /// The client chose the item to enchant with the active scroll. The scroll's checks are run against the item without a support item, as the reference's
+    /// target packet does; a refusal clears the enchant state and answers with zero.
+    /// </summary>
+    internal void TryPutEnchantTarget(int objectId)
+    {
+        var player = Player;
+        if (player is null || objectId == Player.NoObject || player.IsEnchanting)
+        {
+            return;
+        }
+
+        if (player.Inventory.FindByObjectId(player.ActiveEnchantItemId) is not { } scroll)
+        {
+            return;
+        }
+
+        if (player.Inventory.FindByObjectId(objectId) is not { } item)
+        {
+            return;
+        }
+
+        var data = _services.Data;
+        var scrollTemplate = data.EnchantItems.Scroll(scroll.ItemId);
+        if (scrollTemplate is null
+            || !IsEnchantable(item)
+            || !EnchantEngine.IsValidFor(scrollTemplate, item, null, data.EnchantItems.Scrolls))
+        {
+            player.Notifier?.SendMessage(EnchantAttempt.InappropriateMessage);
+            player.SetActiveEnchantItemId(Player.NoObject);
+            player.Notifier?.SendEnchantTargetResult(0);
+            return;
+        }
+
+        player.SetEnchanting(_services.Time.GetUtcNow().ToUnixTimeMilliseconds());
+        player.Notifier?.SendEnchantTargetResult(objectId);
+    }
+
+    /// <summary>
+    /// The client chose the support item. It is accepted only once the target is chosen, and only when the scroll fits the target with it. A refusal clears
+    /// the support item and answers with zero.
+    /// </summary>
+    internal void TryPutEnchantSupport(int supportObjectId, int enchantObjectId)
+    {
+        var player = Player;
+        if (player is null || !player.IsEnchanting)
+        {
+            return;
+        }
+
+        var item = player.Inventory.FindByObjectId(enchantObjectId);
+        var scroll = player.Inventory.FindByObjectId(player.ActiveEnchantItemId);
+        var support = player.Inventory.FindByObjectId(supportObjectId);
+        if (item is null || scroll is null || support is null)
+        {
+            player.Notifier?.SendMessage(EnchantAttempt.InappropriateMessage);
+            player.SetActiveEnchantSupportItemId(Player.NoObject);
+            return;
+        }
+
+        var data = _services.Data;
+        var scrollTemplate = data.EnchantItems.Scroll(scroll.ItemId);
+        var supportTemplate = data.EnchantItems.Support(support.ItemId);
+        if (scrollTemplate is null
+            || supportTemplate is null
+            || !EnchantEngine.IsValidFor(scrollTemplate, item, supportTemplate, data.EnchantItems.Scrolls))
+        {
+            player.Notifier?.SendMessage(EnchantAttempt.InappropriateMessage);
+            player.SetActiveEnchantSupportItemId(Player.NoObject);
+            player.Notifier?.SendEnchantSupportResult(0);
+            return;
+        }
+
+        player.SetActiveEnchantSupportItemId(support.ObjectId);
+        player.Notifier?.SendEnchantSupportResult(support.ObjectId);
+    }
+
+    /// <summary>
+    /// The client asks for the attempt. <see cref="EnchantAttempt"/> runs the reference's checks and applies the outcome; this method sends the packets and
+    /// clears the enchant state, as the reference does at the end of its packet.
+    /// </summary>
+    internal void RequestEnchant(int objectId)
+    {
+        var player = Player;
+        if (player is null || objectId == Player.NoObject)
+        {
+            return;
+        }
+
+        var result = EnchantAttempt.Run(
+            player,
+            objectId,
+            _services.Data,
+            _services.Enchant ?? EnchantSettings.Shipped,
+            _services.Time.GetUtcNow().ToUnixTimeMilliseconds(),
+            Random.Shared.NextDouble() * 100);
+        switch (result.Status)
+        {
+            case EnchantRequestStatus.Ignored:
+                return;
+
+            case EnchantRequestStatus.Reset:
+                player.SetActiveEnchantItemId(Player.NoObject);
+                return;
+
+            case EnchantRequestStatus.Refused:
+                player.Notifier?.SendMessage(result.Message ?? EnchantAttempt.InappropriateMessage);
+                player.SetActiveEnchantItemId(Player.NoObject);
+                player.Notifier?.SendEnchantResult(EnchantResultCode.Error);
+                return;
+
+            default:
+                player.Notifier?.SendItemChanges(result.Changes);
+
+                // The client keeps the old enchant of a worn item whose level went up, so the reference sends the whole list as well.
+                var target = player.Inventory.FindByObjectId(objectId);
+                if (target is { IsEquipped: true } && result.Changes.Any(change => change.Item == target && change.Kind == ItemUpdateKind.Modified))
+                {
+                    player.Notifier?.SendItems();
+                }
+
+                player.Notifier?.SendEnchantResult(result.ResultCode);
+                if (result.Message is not null)
+                {
+                    player.Notifier?.SendMessage(result.Message);
+                }
+
+                player.Notifier?.SendUserInfo();
+                player.SetActiveEnchantItemId(Player.NoObject);
+                return;
+        }
+    }
+
+    /// <summary>Whether the item may be enchanted: its template allows it and the enchant blacklist does not name it.</summary>
+    private bool IsEnchantable(ItemInstance item) => (_services.Enchant ?? EnchantSettings.Shipped).IsEnchantable(item);
+}
