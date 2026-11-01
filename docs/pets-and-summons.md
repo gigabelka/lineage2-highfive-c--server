@@ -128,7 +128,6 @@ restore forgets its row. The path is tested through an agent that is given its s
 - The pets: `Pet` and `BabyPet`, the 49 pet templates with their stats per level, the control items, feeding and the pet inventory are M10b.
 - The servitor's effects in the store (`character_summon_skills_save`), and the regeneration of every creature.
 - The client packets for a summon.
-- The trainer's `smoke_test`. It needs Python, which is not installed on the machine that ran these checks.
 
 ## Verification
 
@@ -144,6 +143,15 @@ restore forgets its row. The path is tested through an agent that is given its s
   commanded attack reaches the servitor, Servitor Heal restores the servitor, and a saved servitor comes back with its HP and time.
 - `MySqlCharacterStoreTests.A_stored_servitor_is_saved_replaced_read_back_and_removed_for_its_owner` ran against MariaDB on a throwaway schema.
 
-The M10a exit criterion of the plan, that the trainer's `smoke_test` runs unchanged and kills a monster, is not run here: it needs Python and
-the trainer's requirements on the machine. The bridge part of the criterion (a summon across two resets, the servitor fields in the
-observation) is run by `BridgeSummonTests`.
+The M10a exit criterion of the plan is met. The bridge part (a summon across two resets, the servitor fields in the observation) is run by
+`BridgeSummonTests`. The trainer's part is run by hand: `python -m human.smoke_test` from the reference's `rl/python`, unchanged, against the
+server started with `dotnet run --project src/L2.Host -- --role both`. The Python is 3.12, in a venv outside both repositories, with
+`rl/python/requirements.txt` plus `gymnasium` and `numpy` (the two that `human/party_tactics.py` imports; `requirements-train.txt` adds torch, which
+the smoke test does not use). Two runs on the same characters both finished with exit code 0, and the mage's servitor was summoned in each. Each run saw four monster deaths; the random policy did not kill all
+fifteen monsters in its thousand ticks, and the test reports that as an exhausted tick budget, which the criterion does not require. The second
+run loaded the same four characters again, but it does not test the block by a stored row: no `character_summons` row was left for them after the
+runs. That block is tested by `BridgeSummonTests`.
+
+The first run also logged a defect of M7, fixed with this milestone: a monster's thinking failed with `Collection was modified` when an attack
+landed on it while it chose its target, because the hate list was read by the thinking and written by the attack on different threads. The list
+is locked now, and `AggroListTests` reproduces the failure without the lock.
