@@ -26,7 +26,8 @@ status and the size estimates the plan asks for.
 | M12a Administration | In code on `m3-game-world` (`af7a22a`). The 10 access levels, the eleven handler registries, the client packets `SendBypassBuildCmd`, `RequestBypassToServer` and `Say2`, the HTML reply, and the 18 command classes of the sandbox session (spawn, kill, heal, res, invul, level, items, enchant, teleport, goto, recall, target, gm, shutdown, reload) are written. The binding test keeps the file and the handler table equal. The real-client check is not run. See [administration.md](administration.md). |
 | M12b Administration, the rest | In code on `m3-game-world`. The character tools (the information pages, the experience and SP, the buffs, the skills, the item destruction), the server and world tools (the character menu, the summon, the NPC deletion, the kick, the GM chat, the GM speed, the online report, the server information, the access level, the zone check, the instances, the announcements, the ban), the rewritten seven menu pages and the voiced class master (`.classmaster`, `.setclass`, `.noblesse`, `config/ClassMaster.xml`) are written; `config/AdminCommands.xml` declares 118 commands. The class, base class and noble flag are saved with the character. `AdminMenuLinkTests` checks that every menu page opens and every link is served. The commands that need an unported system (the visual effects, the debug menu, the fight calculator, the system-message commands, the visibility, the ride, the announcements and punishment tables) wait, with their reasons, in [administration.md](administration.md). The real-client check is not run. |
 | M13 Hardening and release | In code on `m3-game-world`. The flood protectors (`FloodProtector.ini`, the reference's fifteen settings and four punishments), the second password (`config/SecondaryAuth.xml`, `account_gsdata`, the six extended packets and the link's `TempBan`), the packet-debug switches of `Development.ini`, the GM audit, the ordered stop (bridge, then the clients and their save) and the start-up report are written; so are the five appendices, the glossary and the root `README.md`. The ignored-opcode list of the exit criterion is empty, because no real client session was run. See [hardening.md](hardening.md). |
-| M9b, M10b, O1, O2 | Not started. M9b and M10b are deferred by decision. |
+| M9b Enchanting, hennas, warehouse | In progress on `m3-game-world`. The enchant functions of a worn item (the attack and the magic attack, the two defences and the enchant HP), the +4 skill, the datapack's scroll, support-item and chance tables, and the enchant process with its four outcomes are in code and tested. Not done: the client packets and the item-use path, the hennas, the warehouse, the freight, the refund, the elemental attributes, the enchant options and skills, and the remaining item handlers (see [items-enchant-henna.md](items-enchant-henna.md)). |
+| M10b, O1, O2 | Not started. M10b is deferred by decision. |
 
 M12b was checked with MariaDB 10.4.32: `dotnet build L2.sln -warnaserror` is clean; the solution passes 1,337 tests, 0 failed (900 in
 `L2.GameServer.Tests`, 174 in `L2.Integration.Tests`, 143 in `L2.Commons.Tests`, 74 in `L2.Network.Tests`, 40 in `L2.LoginServer.Tests` and 6 in
@@ -52,6 +53,13 @@ ratio; a newly created agent whose granted items raise its maximum started below
 the level; and the character save wrote no maximum HP, MP or CP, so the row kept the level-1 maximum after the bridge raised the character. A host run
 with `--run-seconds 45` under a live `arena_loop` stopped through its two ordered phases in 69 ms (the bridge, then the clients with their save) and the
 agents' rows were written with their place, vitals, items and real maxima.
+
+M9b is in progress and was checked with MariaDB 10.4.32: `dotnet build L2.sln -warnaserror` is clean and the solution passes 1,388 tests, 0 failed
+(950 in `L2.GameServer.Tests`, 175 in `L2.Integration.Tests`, 143 in `L2.Commons.Tests`, 74 in `L2.Network.Tests`, 40 in `L2.LoginServer.Tests` and 6 in
+`L2.GameServer.Rl.Tests`). The new tests cover the enchant HP table, the item loader's enchant HP function and its magic-weapon and +4-skill fields, the
+enchant function rates, the chance tables of the trimmed datapack, and the four outcomes of `EnchantEngine` (a success, a safe failure, a blessed failure
+and the destruction of the item, with the support item's bonus and the grade refusal). The client's path to the process is not written and no client
+check was run.
 
 M1 delivers: the Blowfish engine with the protocol's word order; the checksum and the XOR pass; the login cipher with its
 static and session phases; the game cipher with its rolling counter; the modulus scramble and raw RSA without padding; the
@@ -290,7 +298,7 @@ plan asks for on M4a and M6d. The **actual** column is filled in at each milesto
 | M7 Mobs, guards and sandbox | 10 to 15 | |
 | M8 Bridge contract minimum | 5 to 8 | |
 | M9a Items contract minimum | 6 to 10 | |
-| M9b Enchant, henna, warehouse | 8 to 12 | |
+| M9b Enchant, henna, warehouse | 8 to 12 | In progress: the enchant functions and the enchant process are in code and tested; the client packets, the hennas, the warehouse and the remaining handlers wait. |
 | M10a Servitors | 4 to 6 | in code and committed; the trainer's smoke test runs unchanged and kills monsters |
 | M10b Pets | 6 to 8 | |
 | M11 Full bridge and parity | 10 to 15 | In progress. The bridge porting notes are written, the cast queue and the character's `using kind` conditions are fixed, the regeneration task is in code, and `arena_loop` and a one-iteration `train_ppo` run unchanged; their three parity defects are fixed. The parity test waits for the Java oracle. |

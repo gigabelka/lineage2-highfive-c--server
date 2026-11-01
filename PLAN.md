@@ -290,6 +290,19 @@ the level gap, the occurrence limit and the rates.
 
 *Implementation notes (M9a):* The item layer is `L2.GameServer.Items`: the templates read the datapack's weight, grade, stacking, weapon, armour and other classes, handler, shot counts and stat functions; `ItemContainer` adds, stacks and destroys; `PlayerInventory` puts items on the paperdoll by the rules of the reference (the two-handed weapon and the shield, the full armour and the legs, the rings and the earrings). A worn item's `<stat>` functions are applied to the character with the item as their owner. The weight and the grade penalties are the datapack's passive skills 4270, 6209 and 6213, applied through the effect list, so their values come from the datapack; the armour set skills are the same kind of passive, and a set is complete when each part it names has a worn piece. The six shot handlers are read; the fishing shot is refused, since the port has no fishing. The arrows and the bolts are taken from the inventory by the bow and the crossbow. The character's items are written back on save (`ICharacterStore.SaveItems`); the MySQL statement is not run against a database here. Three differences are recorded in `items-enchant-henna.md`: the item grants add to the starting kit, the attribute bonuses of a set and its enchant skill wait (M9b and the attributes), and the etc item classes number 33 in the reference, not 39. The M9a exit criterion through the bridge is `BridgeItemTests`. Not run: the client's equip and fire, which the exit criterion also names.
 
+*Implementation notes (M9b, in progress):* The enchant functions are `Stats.EnchantFunc` and `EnchantHpFunc`, built by `EnchantFuncs` with the item as
+their owner, so they read the item's level when the statistic is calculated and come off with the item: the reference's `FuncEnchant` rates for the
+attack, the magic attack, the two defences and the hand, and `FuncEnchantHp` over `stats/enchantHPBonus.xml` with the full armour's 1.5 modifier, which
+the item loader attaches to every graded piece of armour. The +4 skill of an item is given while it is worn at level 4 or more and taken away when it comes
+off. The data tables are `Data.EnchantItemData` (the 62 scrolls and 20 support items of the trimmed file, an entry whose item is missing or of another
+kind skipped as the reference logs it), `Data.EnchantItemGroups` (four item groups and the scroll group 0) and `Data.EnchantHpBonuses`. The process is
+`Items.EnchantEngine.TryEnchant`: the scroll's grade, kind, item list and maximum, the blacklist and `DisableOverEnchanting`, the chance of the item
+group plus the scroll's and the support item's bonus, and the four outcomes (the level up, a safe failure, a blessed failure to zero, and the destruction
+of the item, which is taken off first). The crystals of a destroyed item and the enchant log are not written. The client's path (`UseItem`,
+`RequestEnchantItem`, `ChooseInventoryItem`, `EnchantResult`, `InventoryUpdate`, the system messages) is not ported yet, so the process is reached by
+tests only; the hennas, the warehouse, the freight, the refund, the elemental attributes and the remaining item handlers are not started. The new tests
+are `EnchantEngineTests`, `EnchantHpBonusesTests` and the enchant cases of `PlayerItemsTests` and `ItemTemplatesTests`.
+
 *Implementation notes (M10a):* The servitor is `L2.GameServer.Actors.Servitor`, a `Summon`: the abstract base, which holds the owner, the intelligence and
 the placement beside the owner. Kat the Cat is summoned through its skill's `Summon` effect (`Effects/Handlers/SummonEffects.cs`), which makes it
 only when the caster has no summon out. The cast takes the reagent from the inventory when it starts, so the Spirit Ore of the summon is spent, and

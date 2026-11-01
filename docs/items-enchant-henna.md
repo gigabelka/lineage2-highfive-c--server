@@ -2,7 +2,8 @@
 
 This page covers the item layer of M9. Its first part, M9a, is the contract minimum: the item templates, the inventory and the paperdoll, the penalties of
 weight and grade, the armour sets, the shots and the arrows, and the bridge's items. The second part, M9b, is the client-demo features: the warehouse, the
-enchanting, the hennas and the remaining item handlers. M9b is not started.
+enchanting, the hennas and the remaining item handlers. M9b is in progress: the enchant functions and the enchant process are in code, and the client
+packets, the hennas and the warehouse are not.
 
 ## The item templates
 
@@ -34,8 +35,8 @@ The paperdoll takes the body parts of the items through the 25 slots of `Paperdo
 An item that cannot be worn (an etc item, or a body part the paperdoll does not take) is not equipped.
 
 A worn item's stat functions are applied to the character, with the item as their owner, and removed when the item comes off. The functions are the item's
-`<stat>` elements. The enchant functions and the functions with a condition are not applied yet (M9b): the armour's base defence is an enchant function,
-so the armour gives no defence beyond what its `<stat>` elements give until enchanting comes.
+`<stat>` elements, and the enchant functions of M9b, which the item document adds to every weapon and armour and which the item loader gives every graded
+piece of armour for its HP. A function with a condition is still not applied.
 
 ## The penalties
 
@@ -56,7 +57,7 @@ set with a shield part needs the shield too. A complete set gives its skills (`s
 (`shield_skill`). The skills are passive, and they go with the set when it is no longer complete.
 
 Two parts of a set are not applied yet: the attribute bonuses of its `str` and `con` elements (the attributes are the stat functions of M5, and the bonus is
-read from the set), and the enchant skill of its `enchant6skill`, which waits for enchanting (M9b).
+read from the set), and the enchant skill of its `enchant6skill`, which is not written.
 
 ## Shots and arrows
 
@@ -69,6 +70,43 @@ the kind is charged for the character's next attack. The attack then doubles its
 - An automatic shot is used before each attack of the character, while it has one. The first one is charged when the character is loaded, as the
   reference's recharge does.
 - A bow takes one arrow for each shot, a crossbow one bolt. Without one, the attack is refused, as the reference's attack is.
+
+## Enchanting
+
+The enchant data is read by `GameData` with the other tables:
+
+- `EnchantItemData.xml` gives the 62 scrolls and the 20 support items the trimmed file keeps, by item id. A scroll knows the grade it enchants, the
+  highest level it reaches, the bonus it adds and its kind: a weapon or an armour scroll, a blessed one, and a safe one (the ancient crystal scrolls).
+  An entry whose item the datapack lacks, or whose item is not a scroll of that kind, is skipped, as the reference logs it and goes on.
+- `EnchantItemGroups.xml` gives the four item groups (`ARMOR_GROUP`, `FULL_ARMOR_GROUP`, `FIGHTER_WEAPON_GROUP`, `MAGE_WEAPON_GROUP`) with the chance of
+  each enchant range, and the one scroll group (0) whose rates pick the item group of an item from its body part and its magic-weapon flag.
+- `stats/enchantHPBonus.xml` gives the HP an enchanted piece of armour adds, one row per grade and one entry per level, with the full armour's 1.5
+  modifier.
+
+The enchant functions are `Stats.EnchantFunc` and `EnchantHpFunc`, built by `EnchantFuncs` with the item as their owner, so they come off with the item and
+read its current level when the statistic is calculated. They follow the reference's `FuncEnchant` and `FuncEnchantHp`:
+
+- the power and magic defence add the level, and three more for each level above three;
+- the magic attack adds 4 with S, 3 with A, B or C and 2 with D or none, doubled above three;
+- the physical attack adds a rate by grade, by the weapon class (bow, crossbow, the other two-handed weapons) and by the hand;
+- the enchant HP adds the grade's row for the level, times 1.5 for a full armour.
+
+The function runs at order 0, as the reference's `ENCHANT` does, so the multipliers of the later orders apply to it too; the enchant HP runs at 40, after
+the additions, so its value is added as it is. The +4 skill of an item (`enchant4_skill`) is given when the item is worn at level 4 or more and taken away
+when it comes off or falls below 4.
+
+The process is `Items.EnchantEngine.TryEnchant`, which the reference keeps inside its `RequestEnchantItem` packet:
+
+1. **The checks.** The item is in the inventory or on the paperdoll and is not on `EnchantBlackList`; a scroll that names items takes this one, and no
+   other scroll's list names it; the scroll's grade, kind and maximum level match it; and with `DisableOverEnchanting` an item at the scroll's maximum is
+   refused.
+2. **The chance.** The item group's range for the item's current level, plus the scroll's bonus and the support item's bonus, capped at 100. A group the
+   data does not define is a refusal, as in the reference.
+3. **The outcome.** Success raises the level by one when the group's own chance is above zero. A safe scroll's failure keeps the level. Any other failure
+   takes the item off; a blessed scroll then sets the level to zero, and any other scroll destroys the item.
+
+The crystals of a destroyed item are not given back: the port has no crystal economy. The client's path to the process is not written yet: `UseItem`,
+`RequestEnchantItem`, `ChooseInventoryItem`, `EnchantResult` and `InventoryUpdate` are not ported, so an enchant is reachable from tests only.
 
 ## The bridge's items
 
@@ -90,10 +128,12 @@ statements are not run against a database in this milestone's checks.
 
 ## What is not done
 
-- The enchant functions and the enchant skills (M9b).
+- The client packets of the enchant (`UseItem`, `RequestEnchantItem`, `ChooseInventoryItem`, `EnchantResult`, `InventoryUpdate`), the system messages,
+  the enchant log and the crystals of a destroyed item (M9b).
+- The enchant skills (`enchant6skill` of a set, the skill enchant of `EnchantSkillGroups`) and the enchant options (`EnchantItemOptions.xml`).
 - The attribute bonuses of the armour sets, which need the attribute functions.
 - The fishing shot: the port has no fishing, so the handler is refused.
-- The warehouse, the freight, the refund and the elemental attributes (M9b).
-- The client check: no client has equipped an item or fired a shot in the port.
+- The hennas, the warehouse, the freight, the refund and the elemental attributes (M9b).
+- The client check: no client has equipped an item, fired a shot or enchanted anything in the port.
 - The shot count per attack is the weapon's datapack attribute, as the port reads it. The reference's handler is the source to confirm it against when a
   client run is possible.
