@@ -40,6 +40,9 @@ public sealed partial class Player : IEquipListener
     private readonly Dictionary<int, int> _penaltyLevels = [];
     private readonly Dictionary<int, int> _setSkillLevels = [];
 
+    /// <summary>The skills the worn +4 items give, so that one is applied once and taken away when its item comes off.</summary>
+    private readonly HashSet<int> _enchant4SkillIds = [];
+
     /// <summary>
     /// The item ids of the automatic shots. A character that has one of them in its inventory uses it before each attack, and the reference's client
     /// does the same when the automatic shot is on.
@@ -80,6 +83,7 @@ public sealed partial class Player : IEquipListener
     void IEquipListener.OnEquipped(ItemInstance item)
     {
         ApplyWornItem(item);
+        RefreshEnchant4Skill(item);
         RefreshPenalties();
     }
 
@@ -87,7 +91,43 @@ public sealed partial class Player : IEquipListener
     void IEquipListener.OnUnequipped(ItemInstance item)
     {
         Stats.RemoveOwner(item);
+        RefreshEnchant4Skill(item);
         RefreshPenalties();
+    }
+
+    /// <summary>
+    /// Gives or takes away the skill an armour or a weapon of the datapack gives at an enchant level of 4 or more, as the reference's inventory does on
+    /// equip and on unequip. Called after an enchant changes the level too, so an item that reaches +4 while worn gets its skill and one that falls below
+    /// loses it.
+    /// </summary>
+    public void RefreshEnchant4Skill(ItemInstance item)
+    {
+        if (item.Template.Enchant4SkillRef is not { } reference)
+        {
+            return;
+        }
+
+        if (item.IsEquipped && item.EnchantLevel >= 4)
+        {
+            if (!_enchant4SkillIds.Add(reference.Id))
+            {
+                return;
+            }
+
+            if (Registry.SkillTable.Find(reference.Id, reference.Level) is { } skill)
+            {
+                AddSkill(skill);
+                skill.ApplyEffects(this, this, self: false, passive: true, instant: false, abnormalTime: 0);
+            }
+
+            return;
+        }
+
+        if (_enchant4SkillIds.Remove(reference.Id))
+        {
+            Effects.StopPassive(reference.Id);
+            RemoveSkill(reference.Id);
+        }
     }
 
     /// <summary>The items the character carries changed, so the weight penalty is recomputed.</summary>
@@ -136,17 +176,22 @@ public sealed partial class Player : IEquipListener
         }
     }
 
-    /// <summary>The paperdoll's worn item has its functions applied: each one that is not an enchant function and has no condition.</summary>
+    /// <summary>
+    /// The paperdoll's worn item has its functions applied: each one without a condition, the enchant functions through <see cref="EnchantFuncs"/>, which
+    /// read the item's current enchant level.
+    /// </summary>
     private void ApplyWornItem(ItemInstance item)
     {
         foreach (var template in item.Template.StatFuncs)
         {
-            if (template.Name is "enchant" or "enchanthp" || template.AttachCondition is not null || template.ApplyCondition is not null)
+            if (template.AttachCondition is not null || template.ApplyCondition is not null)
             {
                 continue;
             }
 
-            Stats.AddFunc(EffectFuncs.Create(template, item));
+            Stats.AddFunc(template.Name is "enchant" or "enchanthp"
+                ? EnchantFuncs.Create(template, item, Inventory.EnchantHpBonuses)
+                : EffectFuncs.Create(template, item));
         }
     }
 

@@ -16,6 +16,9 @@ public sealed record GameData(
     HitConditionBonus HitConditions,
     ItemTemplates Items,
     InitialEquipment InitialEquipment,
+    EnchantHpBonuses EnchantHpBonuses,
+    EnchantItemData EnchantItems,
+    EnchantItemGroups EnchantGroups,
     DatapackRegistries Registries)
 {
     /// <summary>Loads the tables. A missing or malformed file raises an exception that names the file.</summary>
@@ -27,14 +30,18 @@ public sealed record GameData(
         var data = Path.Combine(datapackRoot, "data");
         var players = Path.Combine(data, "stats", "players");
         var templates = Path.Combine(players, "templates");
+        var items = new ItemTemplates(Path.Combine(data, "stats", "items"), options.CustomItems);
         return new GameData(
             ExperienceTable.Load(Path.Combine(players, "experience.xml")),
             PlayerTemplates.Load(templates),
             PlayerLevelUps.Load(templates),
             BaseStatBonus.Load(Path.Combine(data, "stats", "statBonus.xml")),
             HitConditionBonus.Load(Path.Combine(data, "stats", "hitConditionBonus.xml")),
-            new ItemTemplates(Path.Combine(data, "stats", "items"), options.CustomItems),
+            items,
             InitialEquipment.Load(Path.Combine(players, "initialEquipment.xml")),
+            EnchantHpBonuses.Load(Path.Combine(data, "stats", "enchantHPBonus.xml")),
+            EnchantItemData.Load(Path.Combine(data, "EnchantItemData.xml"), items),
+            EnchantItemGroups.Load(Path.Combine(data, "EnchantItemGroups.xml")),
             new DatapackRegistries(data, options.CustomNpcs, options.CustomSkills));
     }
 }

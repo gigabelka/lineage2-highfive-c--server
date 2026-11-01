@@ -84,6 +84,33 @@ public sealed class ItemTemplatesTests : IDisposable
         act.Should().Throw<DirectoryNotFoundException>();
     }
 
+    [Fact]
+    public void A_graded_piece_of_armour_gets_the_enchant_hp_function_and_an_ungraded_one_does_not()
+    {
+        Write("00100-00199.xml",
+            "<item id=\"150\" type=\"Armor\" name=\"Chest\"><set name=\"bodypart\" val=\"chest\" /><set name=\"crystal_type\" val=\"D\" /></item>\n" +
+            "<item id=\"151\" type=\"Armor\" name=\"Cloth\"><set name=\"bodypart\" val=\"chest\" /></item>\n");
+
+        var items = new ItemTemplates(_directory);
+
+        items.Find(150)!.StatFuncs.Should().Contain(func => func.Name == "enchanthp", "the reference gives every graded piece of armour the enchant HP function");
+        items.Find(151)!.StatFuncs.Should().NotContain(func => func.Name == "enchanthp", "an item without a grade gets no enchant HP");
+    }
+
+    [Fact]
+    public void A_weapon_reads_the_magic_weapon_flag_and_the_skill_it_gives_at_plus_four()
+    {
+        Write("00100-00199.xml",
+            "<item id=\"160\" type=\"Weapon\" name=\"Staff\"><set name=\"bodypart\" val=\"rhand\" /><set name=\"is_magic_weapon\" val=\"true\" />" +
+            "<skills><skill id=\"3006\" level=\"1\" type=\"ON_ENCHANT_4\" /></skills></item>\n");
+
+        var staff = new ItemTemplates(_directory).Find(160);
+
+        staff.Should().NotBeNull();
+        staff!.IsMagicWeapon.Should().BeTrue();
+        staff.Enchant4SkillRef.Should().Be((3006, 1));
+    }
+
     private void Write(string fileName, string items) =>
         File.WriteAllText(Path.Combine(_directory, fileName), $"<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<list>\n{items}</list>\n");
 

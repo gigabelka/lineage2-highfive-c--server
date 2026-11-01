@@ -41,7 +41,7 @@ public static class EffectFuncs
             "div" => new DivFunc(stat, OrderOr(order, DivOrder), owner, value, null),
             "set" => new SetFunc(stat, OrderOr(order, SetOrder), owner, value, null),
             "share" => new ShareFunc(stat, OrderOr(order, ShareOrder), owner, value, null),
-            "enchant" or "enchanthp" => throw new NotSupportedException($"The {template.Name} function belongs to the items and comes with M9b."),
+            "enchant" or "enchanthp" => throw new InvalidOperationException($"The {template.Name} function belongs to an item and is built by EnchantFuncs, not by EffectFuncs."),
             _ => throw new InvalidDataException($"{template.Name} is not a stat function of the datapack."),
         };
     }

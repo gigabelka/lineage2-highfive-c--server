@@ -100,11 +100,11 @@ public sealed class EffectFuncsTests
     [Theory]
     [InlineData("enchant")]
     [InlineData("enchanthp")]
-    public void An_enchant_function_waits_for_the_items_of_m9b(string operation)
+    public void An_enchant_function_is_built_by_the_items_and_not_by_the_effect_factory(string operation)
     {
         var act = () => EffectFuncs.Create(new FuncTemplate(operation, "pAtk", -1, 10, null, null), owner: this);
 
-        act.Should().Throw<NotSupportedException>().WithMessage("*M9b*");
+        act.Should().Throw<InvalidOperationException>().WithMessage("*EnchantFuncs*");
     }
 
     [Fact]

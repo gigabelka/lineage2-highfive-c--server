@@ -25,6 +25,9 @@ internal static class TestDatapack
         File.WriteAllText(Path.Combine(players, "experience.xml"), ExperienceXml);
         File.WriteAllText(Path.Combine(root, "data", "stats", "statBonus.xml"), StatBonusXml());
         File.WriteAllText(Path.Combine(root, "data", "stats", "hitConditionBonus.xml"), HitConditionXml);
+        File.WriteAllText(Path.Combine(root, "data", "stats", "enchantHPBonus.xml"), EnchantHpBonusXml);
+        File.WriteAllText(Path.Combine(root, "data", "EnchantItemData.xml"), EmptyListXml);
+        File.WriteAllText(Path.Combine(root, "data", "EnchantItemGroups.xml"), EmptyListXml);
         File.WriteAllText(Path.Combine(templates, "Fighter.xml"), Template(0, con: 33, men: 30));
         File.WriteAllText(Path.Combine(templates, "Warrior.xml"), Template(1, con: 33, men: 30));
         File.WriteAllText(Path.Combine(templates, "DarkFighter.xml"), Template(31, con: 32, men: 26));
@@ -151,6 +154,18 @@ internal static class TestDatapack
           <rain val="-3" />
           <side val="5" />
         </hitConditionBonus>
+        """;
+
+    /// <summary>An empty datapack list, for the enchant tables the tests do not use.</summary>
+    private const string EmptyListXml = """<?xml version="1.0" encoding="UTF-8"?><list />""";
+
+    /// <summary>A small enchant HP table: a D-grade row with the reference's first levels, and a row without a grade.</summary>
+    private const string EnchantHpBonusXml = """
+        <?xml version="1.0" encoding="UTF-8"?>
+        <list>
+          <enchantHP grade="NONE"><bonus>0</bonus><bonus>0</bonus><bonus>0</bonus><bonus>4</bonus></enchantHP>
+          <enchantHP grade="D"><bonus>0</bonus><bonus>0</bonus><bonus>0</bonus><bonus>9</bonus><bonus>26</bonus></enchantHP>
+        </list>
         """;
 
     private static string StatBonusXml()

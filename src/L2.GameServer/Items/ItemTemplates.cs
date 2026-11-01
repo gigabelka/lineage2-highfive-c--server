@@ -107,13 +107,14 @@ public sealed class ItemTemplates
         var bodyPart = BodyParts.FromName(bodyPartName)
             ?? throw new InvalidDataException($"{path}: item {definition.Id} has the body part '{bodyPartName}', which is not one the port knows.");
         var weaponType = Enum.TryParse<WeaponType>(set.Get("weapon_type"), ignoreCase: true, out var parsed) ? parsed : WeaponType.None;
+        var grade = ItemGrades.Parse(set.Get("crystal_type"));
         return new ItemTemplate(
             definition.Id,
             definition.Name,
             definition.Kind,
             bodyPart,
             Weight: set.GetInt("weight", 0),
-            Grade: ItemGrades.Parse(set.Get("crystal_type")),
+            Grade: grade,
             Stackable: set.GetBool("is_stackable", false),
             EnchantEnabled: set.GetBool("enchant_enabled", false),
             WeaponType: weaponType,
@@ -122,6 +123,26 @@ public sealed class ItemTemplates
             Handler: set.Get("handler") ?? string.Empty,
             SoulShots: set.GetInt("soulshots", 0),
             SpiritShots: set.GetInt("spiritshots", 0),
-            Funcs: definition.Funcs);
+            Funcs: WithEnchantHp(definition.Kind, bodyPart, grade, definition.Funcs),
+            IsMagicWeapon: set.GetBool("is_magic_weapon", false),
+            Enchant4Skill: set.Get("enchant4_skill") ?? string.Empty);
     }
+
+    /// <summary>
+    /// The reference's <c>EnchantItemHPBonusData</c> gives every graded piece of armour an enchant HP function, on the head, the chest, the legs, the feet,
+    /// the gloves, the back, the full armour, the underwear, the left hand (a shield) and the belt; the reference attaches it there at the end of the
+    /// grade table's load, and the port attaches it here. The function adds nothing until the item is enchanted.
+    /// </summary>
+    private static IReadOnlyList<FuncTemplate> WithEnchantHp(ItemKind kind, BodyPart bodyPart, ItemGrade grade, IReadOnlyList<FuncTemplate> funcs)
+    {
+        if (kind != ItemKind.Armor || grade == ItemGrade.None || !GivesEnchantHp(bodyPart))
+        {
+            return funcs;
+        }
+
+        return [.. funcs, new FuncTemplate("enchanthp", "maxHp", -1, 0, null, null)];
+    }
+
+    private static bool GivesEnchantHp(BodyPart bodyPart) => bodyPart is BodyPart.Chest or BodyPart.Feet or BodyPart.Gloves or BodyPart.Head
+        or BodyPart.Legs or BodyPart.Back or BodyPart.FullArmor or BodyPart.Underwear or BodyPart.LHand or BodyPart.Belt;
 }

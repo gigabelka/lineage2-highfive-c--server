@@ -30,6 +30,9 @@ internal static class DatapackFixture
         File.WriteAllText(Path.Combine(players, "experience.xml"), ExperienceXml);
         File.WriteAllText(Path.Combine(root, "data", "stats", "statBonus.xml"), StatBonusXml());
         File.WriteAllText(Path.Combine(root, "data", "stats", "hitConditionBonus.xml"), HitConditionXml);
+        File.WriteAllText(Path.Combine(root, "data", "stats", "enchantHPBonus.xml"), EnchantHpBonusXml);
+        File.WriteAllText(Path.Combine(root, "data", "EnchantItemData.xml"), """<?xml version="1.0" encoding="UTF-8"?><list />""");
+        File.WriteAllText(Path.Combine(root, "data", "EnchantItemGroups.xml"), """<?xml version="1.0" encoding="UTF-8"?><list />""");
         foreach (var classId in StartingClassIds)
         {
             var (str, dex, con, intelligence, wit, men) = classId == 31 ? (41, 34, 32, 25, 12, 26) : (40, 30, 33, 21, 11, 30);
@@ -99,6 +102,15 @@ internal static class DatapackFixture
           <rain val="-3" />
           <side val="5" />
         </hitConditionBonus>
+        """;
+
+    /// <summary>The enchant HP table, with the reference's first D-grade levels.</summary>
+    private const string EnchantHpBonusXml = """
+        <?xml version="1.0" encoding="UTF-8"?>
+        <list>
+          <enchantHP grade="NONE"><bonus>0</bonus><bonus>0</bonus><bonus>0</bonus><bonus>4</bonus></enchantHP>
+          <enchantHP grade="D"><bonus>0</bonus><bonus>0</bonus><bonus>0</bonus><bonus>9</bonus><bonus>26</bonus></enchantHP>
+        </list>
         """;
 
     private static string StatBonusXml()

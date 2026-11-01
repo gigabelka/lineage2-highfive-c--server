@@ -41,6 +41,9 @@ public sealed class PlayerInventory : ItemContainer
     /// <summary>The armour sets of the datapack, which the character's worn pieces are checked against. Empty when the datapack has none.</summary>
     public IReadOnlyList<ArmorSetRules> ArmorSets { get; set; } = [];
 
+    /// <summary>The enchant HP table of the datapack, which an enchanted piece of armour adds its HP from. Empty when the datapack has none.</summary>
+    public Data.EnchantHpBonuses EnchantHpBonuses { get; set; } = Data.EnchantHpBonuses.Empty;
+
     /// <summary>The item worn in a paperdoll slot, or null when the slot is empty.</summary>
     public ItemInstance? ItemInSlot(int slot) => Items.FirstOrDefault(item => item.IsEquipped && item.Slot == slot);
 

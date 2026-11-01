@@ -28,6 +28,7 @@ public sealed class CharacterLoader(ICharacterStore store, GameData data, WorldR
         var inventory = new PlayerInventory(items, nextObjectId)
         {
             ArmorSets = data.Registries.ArmorSets.All.Select(ArmorSetRules.From).ToList(),
+            EnchantHpBonuses = data.EnchantHpBonuses,
         };
         return new Player(world, record, template, data.LevelUps, inventory);
     }

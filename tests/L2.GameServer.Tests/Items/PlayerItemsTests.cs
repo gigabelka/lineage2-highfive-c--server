@@ -1,6 +1,7 @@
 using FluentAssertions;
 using L2.GameServer.Actors;
 using L2.GameServer.Combat;
+using L2.GameServer.Data;
 using L2.GameServer.Documents;
 using L2.GameServer.Items;
 using L2.GameServer.Stats;
@@ -163,6 +164,66 @@ public sealed class PlayerItemsTests
 
         player.ArmorGradePenaltyLevel().Should().Be(3, "the armour is grade B and the weapon does not count");
         player.WeaponGradePenaltyLevel().Should().Be(4, "the weapon is grade S, four grades above the untrained character, the most the penalty goes");
+    }
+
+    [Fact]
+    public void An_enchanted_weapon_adds_the_reference_bonus_to_its_attack()
+    {
+        var sword = new ItemTemplate(2369, "Sword", ItemKind.Weapon, BodyPart.RHand, Grade: ItemGrade.D);
+        var item = new ItemInstance(WorldFixture.NextObjectId(), sword, 1, 4, ItemLocation.Inventory, 0);
+        var function = EnchantFuncs.Create(new FuncTemplate("enchant", "pAtk", 0, 0, null, null), item, null);
+
+        function.Calc(Wearer(), null, null, 100).Should().Be(110,
+            "a D-grade one-handed weapon adds 2 per level for the first three levels and 4 for each level above the third");
+
+        item.EnchantLevel = 0;
+
+        function.Calc(Wearer(), null, null, 100).Should().Be(100, "an item at level 0 adds nothing");
+    }
+
+    [Fact]
+    public void An_enchanted_piece_of_armour_adds_one_defence_per_level_and_three_for_each_level_above_the_third()
+    {
+        var chest = new ItemTemplate(1, "Chest", ItemKind.Armor, BodyPart.Chest, Grade: ItemGrade.D);
+        var item = new ItemInstance(WorldFixture.NextObjectId(), chest, 1, 5, ItemLocation.Inventory, 0);
+        var function = EnchantFuncs.Create(new FuncTemplate("enchant", "pDef", 0, 0, null, null), item, null);
+
+        function.Calc(Wearer(), null, null, 100).Should().Be(109,
+            "the level is capped at three for the defence, which is 3, and the two levels above add 3 each");
+    }
+
+    [Fact]
+    public void An_item_enchanted_while_worn_raises_the_stat_it_changes()
+    {
+        var sword = new ItemTemplate(2369, "Sword", ItemKind.Weapon, BodyPart.RHand, Grade: ItemGrade.D,
+            Funcs: [new FuncTemplate("enchant", "pAtk", 0, 0, null, null)]);
+        var player = Wearer(Carry(sword));
+        var item = player.Inventory.Items[0];
+        player.Inventory.Equip(item);
+        var unenchanted = player.PAtk(null);
+
+        item.EnchantLevel = 4;
+
+        player.PAtk(null).Should().BeGreaterThan(unenchanted, "the function is added when the item is worn and reads the level when it is calculated");
+    }
+
+    [Fact]
+    public void An_enchanted_piece_of_armour_adds_its_grade_table_hp()
+    {
+        var chest = new ItemTemplate(1, "Chest", ItemKind.Armor, BodyPart.Chest, Grade: ItemGrade.D,
+            Funcs: [new FuncTemplate("enchanthp", "maxHp", -1, 0, null, null)]);
+        var inventory = new PlayerInventory([Carry(chest)], () => WorldFixture.NextObjectId())
+        {
+            EnchantHpBonuses = EnchantHpBonuses.Load(Path.Combine(RepositoryPaths.DatapackRoot, "data", "stats", "enchantHPBonus.xml")),
+        };
+        var player = Wearer(inventory);
+        var item = inventory.Items[0];
+        inventory.Equip(item);
+        var unenchanted = player.MaxHp;
+
+        item.EnchantLevel = 4;
+
+        player.MaxHp.Should().Be(unenchanted + 9, "the D-grade table gives 9 HP at +4");
     }
 
     private Player Wearer(params ItemInstance[] items) => Wearer(new PlayerInventory(items, () => WorldFixture.NextObjectId()));

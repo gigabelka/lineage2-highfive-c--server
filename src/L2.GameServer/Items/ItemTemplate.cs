@@ -32,7 +32,9 @@ public sealed record ItemTemplate(
     string Handler = "",
     int SoulShots = 0,
     int SpiritShots = 0,
-    IReadOnlyList<FuncTemplate>? Funcs = null)
+    IReadOnlyList<FuncTemplate>? Funcs = null,
+    bool IsMagicWeapon = false,
+    string Enchant4Skill = "")
 {
     /// <summary>The second type the item list writes: weapon.</summary>
     public const int Type2Weapon = 0;
@@ -75,4 +77,17 @@ public sealed record ItemTemplate(
     /// <summary>Whether the item is an accessory: a ring, an earring, a necklace or a bracelet. The reference classes it so from its body part.</summary>
     public bool IsAccessory => BodyPart is BodyPart.Neck or BodyPart.LEar or BodyPart.REar or BodyPart.LREar or BodyPart.LFinger
         or BodyPart.RFinger or BodyPart.LRFinger or BodyPart.RBracelet or BodyPart.LBracelet;
+
+    /// <summary>
+    /// The skill an armour or a weapon gives while it is equipped at an enchant level of 4 or more, as <c>enchant4_skill</c> names it, or null when it
+    /// gives none. The value is the datapack's <c>id-level</c> reference.
+    /// </summary>
+    public (int Id, int Level)? Enchant4SkillRef
+    {
+        get
+        {
+            var parts = Enchant4Skill.Split('-', 2);
+            return parts.Length == 2 && int.TryParse(parts[0], out var id) && int.TryParse(parts[1], out var level) ? (id, level) : null;
+        }
+    }
 }
