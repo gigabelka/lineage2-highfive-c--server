@@ -136,11 +136,11 @@ public sealed class SkillCastFlowTests
         var caster = _world.Player("Caster");
         caster.CurrentMp = 100;
         var target = _world.Monster(0, 0);
-        var stub = HandlerFixtures.WithGeneral(1, [HandlerFixtures.Effect("GetAgro")], ("isMagic", "2"), ("targetType", "ONE"), ("mpInitialConsume", "3"));
+        var stub = HandlerFixtures.WithGeneral(1, [HandlerFixtures.Effect("DeleteHateOfMe")], ("isMagic", "2"), ("targetType", "ONE"), ("mpInitialConsume", "3"));
 
         var act = () => SkillCastFlow.Start(caster, stub, target);
 
-        act.Should().Throw<NotSupportedException>().WithMessage("*GetAgro*");
+        act.Should().Throw<NotSupportedException>().WithMessage("*DeleteHateOfMe*");
         caster.CurrentMp.Should().Be(100, "the stub is found before the MP is spent");
         caster.IsCastingNow.Should().BeFalse();
     }

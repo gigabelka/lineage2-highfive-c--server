@@ -3,6 +3,7 @@
 // See NOTICE in the repository root.
 using System.Collections.Concurrent;
 using L2.GameServer.Actors;
+using L2.GameServer.AI;
 using L2.GameServer.Effects;
 using L2.GameServer.Groups;
 using L2.GameServer.Instances;
@@ -10,6 +11,7 @@ using L2.GameServer.Movement;
 using L2.GameServer.Skills;
 using L2.GameServer.Stats;
 using L2.GameServer.Time;
+using L2.GameServer.Zones;
 
 namespace L2.GameServer.World;
 
@@ -42,7 +44,11 @@ public sealed class WorldRegistry
         PartySettings parties,
         EffectTaskManager effects,
         SkillCastTaskManager casts,
-        SkillTable skillTable)
+        SkillTable skillTable,
+        ZoneManager zones,
+        ZoneTaskManager zoneTasks,
+        AiSettings aiSettings,
+        AttackableTaskManager attackableTasks)
     {
         Grid = grid;
         SkillTable = skillTable;
@@ -53,6 +59,10 @@ public sealed class WorldRegistry
         Parties = parties;
         Effects = effects;
         Casts = casts;
+        Zones = zones;
+        ZoneTasks = zoneTasks;
+        AiSettings = aiSettings;
+        AttackableTasks = attackableTasks;
         _instances[MultiverseInstanceId] = new InstanceWorld(MultiverseInstanceId, pvp: false, exitLocation: null);
         _instances[UniverseInstanceId] = new InstanceWorld(UniverseInstanceId, pvp: false, exitLocation: null);
     }
@@ -82,6 +92,18 @@ public sealed class WorldRegistry
 
     /// <summary>The skills the engine names by id and level, such as the skill a trigger casts.</summary>
     public SkillTable SkillTable { get; }
+
+    /// <summary>The zones of the world. A creature is checked against them when it spawns, moves and leaves.</summary>
+    public ZoneManager Zones { get; }
+
+    /// <summary>The periodic work of the zones, such as the damage of a zone. A zone asks it to run when a character enters.</summary>
+    public ZoneTaskManager ZoneTasks { get; }
+
+    /// <summary>The settings of the monsters: the drift from the spawn, the corpse's time, and the aggro rules of the peace zones.</summary>
+    public AiSettings AiSettings { get; }
+
+    /// <summary>The thinking of the monsters and the decay of their corpses. A monster joins it when it spawns.</summary>
+    public AttackableTaskManager AttackableTasks { get; }
 
     public IEnumerable<Player> Players => _players.Values;
 
@@ -152,6 +174,15 @@ public sealed class WorldRegistry
         obj.Region = region;
         Enter(obj, instance);
         region.AddVisibleObject(obj);
+        if (obj is Attackable attackable)
+        {
+            AttackableTasks.Add(attackable);
+        }
+
+        if (obj is Creature creature)
+        {
+            creature.RevalidateZone(force: true);
+        }
     }
 
     /// <summary>Removes an object from the world and from its region. An NPC also leaves its instance; a player keeps its occupancy until it is moved.</summary>
@@ -165,6 +196,16 @@ public sealed class WorldRegistry
         obj.IsSpawned = false;
         obj.Region?.RemoveVisibleObject(obj);
         obj.Region = null;
+        if (obj is Creature creature)
+        {
+            creature.LeaveAllZones();
+        }
+
+        if (obj is Attackable attackable)
+        {
+            AttackableTasks.Remove(attackable);
+        }
+
         RemoveObject(obj);
         if (obj is Npc && _instances.TryGetValue(obj.InstanceId, out var instance))
         {
@@ -178,14 +219,17 @@ public sealed class WorldRegistry
             ? Grid.Find(x, y, z) ?? throw new ArgumentOutOfRangeException(nameof(x), x, "The position is outside the map.")
             : null;
         obj.SetPosition(x, y, z);
-        if (newRegion is null || newRegion == obj.Region)
+        if (newRegion is not null && newRegion != obj.Region)
         {
-            return;
+            obj.Region?.RemoveVisibleObject(obj);
+            newRegion.AddVisibleObject(obj);
+            obj.Region = newRegion;
         }
 
-        obj.Region?.RemoveVisibleObject(obj);
-        newRegion.AddVisibleObject(obj);
-        obj.Region = newRegion;
+        if (obj.IsSpawned && obj is Creature creature)
+        {
+            creature.RevalidateZone(force: false);
+        }
     }
 
     /// <summary>

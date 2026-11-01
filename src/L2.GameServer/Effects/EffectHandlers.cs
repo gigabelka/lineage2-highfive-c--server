@@ -16,6 +16,7 @@ public static class EffectHandlers
         ["AttackTrait"] = template => new AttackTrait(template),
         ["BlockAbnormalSlot"] = template => new BlockAbnormalSlot(template),
         ["Buff"] = template => new Buff(template),
+        ["ConsumeBody"] = template => new ConsumeBody(template),
         ["CpDamPercent"] = template => new CpDamPercent(template),
         ["CpHeal"] = template => new CpHeal(template),
         ["CpHealOverTime"] = template => new CpHealOverTime(template),
@@ -24,6 +25,7 @@ public static class EffectHandlers
         ["DamOverTimePercent"] = template => new DamOverTimePercent(template),
         ["Debuff"] = template => new Debuff(template),
         ["DefenceTrait"] = template => new DefenceTrait(template),
+        ["DeleteHate"] = template => new DeleteHate(template),
         ["DispelAll"] = template => new DispelAll(template),
         ["DispelByCategory"] = template => new DispelByCategory(template),
         ["DispelBySlot"] = template => new DispelBySlot(template),
@@ -31,6 +33,7 @@ public static class EffectHandlers
         ["EnableCloak"] = template => new EnableCloak(template),
         ["FatalBlow"] = template => new FatalBlow(template),
         ["Fear"] = template => new Fear(template),
+        ["GetAgro"] = template => new GetAgro(template),
         ["Heal"] = template => new Heal(template),
         ["HealOverTime"] = template => new HealOverTime(template),
         ["HealPercent"] = template => new HealPercent(template),
@@ -65,6 +68,7 @@ public static class EffectHandlers
         ["TriggerSkillByAvoid"] = template => new TriggerSkillByAvoid(template),
         ["TriggerSkillByDamageDealt"] = template => new TriggerSkillByDamageDealt(template),
         ["TriggerSkillByDamageReceived"] = template => new TriggerSkillByDamageReceived(template),
+        ["TargetMe"] = template => new TargetMe(template),
         ["TriggerSkillBySkill"] = template => new TriggerSkillBySkill(template),
     };
 

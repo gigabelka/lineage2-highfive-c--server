@@ -2,11 +2,14 @@ using FluentAssertions;
 using L2.Commons.Config;
 using L2.Commons.Scheduling;
 using L2.GameServer;
+using L2.GameServer.AI;
 using L2.GameServer.Data;
 using L2.GameServer.Groups;
+using L2.GameServer.Sandbox;
 using L2.GameServer.Skills;
 using L2.GameServer.Stats;
 using L2.GameServer.World;
+using L2.GameServer.Zones;
 using L2.Integration.Tests.GameServer.Support;
 using L2.Integration.Tests.Support;
 using Microsoft.Extensions.DependencyInjection;
@@ -54,7 +57,10 @@ public sealed class CombatWiringTests
             DatapackOptions.Shipped,
             combat,
             SkillSettings.From(IniConfigReader.Parse(string.Empty)),
-            PartySettings.From(IniConfigReader.Parse(string.Empty), IniConfigReader.Parse(string.Empty)));
+            PartySettings.From(IniConfigReader.Parse(string.Empty), IniConfigReader.Parse(string.Empty)),
+            ZoneSettings.From(IniConfigReader.Parse(string.Empty)),
+            new SandboxConfig(new Location(82512, 148649, -3495)),
+            AiSettings.From(IniConfigReader.Parse(string.Empty)));
 
         using var provider = services.BuildServiceProvider();
         var world = provider.GetRequiredService<WorldRegistry>();

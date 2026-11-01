@@ -64,6 +64,14 @@ docs/                   English documentation
 
 ## Licensing
 
+**Open decision (found in M6d and M7).** Not every reference file is MIT. Of the 165 effect scripts of `ref:dist/game/data/scripts/handlers/skill/effects/`,
+126 carry the GNU General Public License header and 39 the MIT one, and the port marks all of its effect files MIT. In M7 the zone classes of
+`ref:java/**/entity/zone/` (`ZoneType`, `ZoneForm`, `ZoneId`, `ZoneRegion`, `ZoneRespawn` and the zone types except `NoPvPZone`) and `DeleteHate.java`
+were found to be GPL too, and `AttackStanceTaskManager.java` (the M5 attack flow) is GPL. The port's zone and effect files follow them with the MIT
+header. Two ways out: (a) keep the GPL sources in the port, change their headers and `NOTICE` to say GPL-3, and accept that the repository is GPL-3
+for those files; or (b) rewrite those parts from the spec in `ref:docs/` and the reference's behaviour, without copying the GPL code's structure, and
+keep MIT. The headers are not changed until this is decided.
+
 The reference sources are MIT (`Copyright (c) 2013 L2jMobius`; the notice is in 1014 of the 1994 `ref:java/**/*.java` files), so a C# port is permitted. MIT requires the copyright notice to travel with substantial portions, and this is a line-by-line port: at M0 add a root `NOTICE` reproducing the L2jMobius MIT notice, state the derivation in `README.md` and `LICENSE`, and keep an attribution header in ported files whose structure follows a specific Java class. Note separately that MIT covers the L2jMobius code only — the datapack content and the client protocol derive from NCSoft's game data, which is why this repository stays private and ships no client files.
 
 ## Configuration merge
@@ -237,6 +245,19 @@ target type is refused when it is made, because the port does not track an attac
 **M7 — Mobs, guards and sandbox spawning.** `Npc → Attackable → Monster` (+ `RaidBoss`, `GrandBoss`) and **`Guard` as an `Attackable` subclass** — the Java `Guard` already extends `Attackable`, so "guards as a mob class" is the existing shape, minus `QuestGuard`. Everything under `Folk` (merchants, village masters, teleporters, doormen, trainers, warehouses, auctioneers, 7-signs priests) is not ported; nor are `Defender`/`FortCommander`/siege guards. AI: `AbstractAI → CreatureAI → AttackableAI` (think-active / think-attack / think-cast, aggro list, hate, clan help, flee), `PlayerAI`, `SummonAI`, the `Intention`/`Action` state enums, the six AI types and the skill-scope bucketing, pumped by an attackable-think task manager on the M3c game-time ticks; chase uses the M3c movement layer. Clan help matters concretely: the trainer's roster is two clans (ORC, RAGNA) with a healer and mages. Aggro and drops on `Attackable`. **Spawning is on demand only:** a `SandboxSpawner` service with `//spawn`-style admin commands and the gRPC `SpawnNpc` path. The roster in `Custom/Sandbox.ini` is an admin-command convenience; `SpawnNpc` accepts any loaded `npc_id` at any coordinates. No `SpawnData`, no spawn groups, no day/night or raid-boss spawn managers. Zones: load the small sandbox set (no Giran peace zones); port `PeaceZone`, `ArenaZone`, `NoPvPZone`, `TownZone`, `DamageZone`, `EffectZone`, `ConditionZone`, `NoRestartZone`, `BossZone` and the cuboid/polygon/cylinder forms. (`FlagPvPZone` and `OlympiadStadiumZone` arrive with their optional milestones.)
 *Exit:* an admin spawns a mob at the Giran point and at the Timak coordinates; it aggroes, chases, attacks, uses skills, calls its clan, loses interest and dies with drops; a mob spawned inside an instance stays there.
 *Docs:* `ai-and-sandbox`, `zones`.
+
+*Implementation notes (M7):* The zones are in `L2.GameServer.Zones` (the shapes, the ten types, the loader, the index and the membership) and the
+monsters' intelligence in `L2.GameServer.AI`, with the monsters in `Actors/`. The zones are the first part, because the peace rule of the aggro reads
+them. The datapack's zone files are not all of the trim's kinds: the 21 files hold 1,727 zones, which the loader makes. The reference's `RespawnZone`
+points are read and kept, but the respawn does not use them, because the sandbox point is the respawn of every character (PLAN.md, M3d). The
+intelligence covers the intentions idle, active and attack, the hate list, the clan's help, the two-minute fight, the return to the spawn, one
+offensive skill and the drop roll, and it leaves out the geodata, the archers' retreat, the raid chaos, the suicide and heal skills, the minion
+rules and the random walk; `docs/ai-and-sandbox.md` lists them. The four effects that M6d deferred are written. The spawn is on demand
+(`SandboxSpawner`), not yet registered in the host, and the admin and bridge callers come with M12 and M8. One defect of the port's own was found on
+the way and fixed: an NPC was created with zero HP, so it died at its first blow and never thought (`Npc` now starts with its maximum). The real-client
+check is not run. Three behaviours differ from the reference's code and are recorded in the
+pages: the thinking is one task for all monsters, the corpse decays within a second of its time, and the drop roll is the datapack's chance without
+the level gap, the occurrence limit and the rates.
 
 **M8 — Bridge contract minimum.** `L2.GameServer.Rl` comes alive here, not at the end. Copy `proto/l2env.proto` **verbatim**, generate C# with `Grpc.Tools`, and implement everything that needs nothing beyond M3–M7: `Ping`, `Stats`, `CreateAgent`, `RemoveAgent`, `SpawnNpc`, `DespawnNpc`, `CreateInstance`, `DestroyInstance`, `FormParty`, `Reset` and `Step` over `MoveTo`/`MoveRelative`/`Attack`/`Stop`/`UseSkill` — skills exist since M6, so `UseSkill` is **not** deferred — with `ObservationBuilder` and `EventCollector` for damage and death events. Only `EquipItem` answers "unsupported action" here, counted in `actions_failed` rather than throwing, and the `items`/`weapon_item_id`/`servitor_*` fields of `SelfState` stay at their proto defaults until M9a/M10a; `docs/grpc-training-bridge.md` states that explicitly, so the gap is a documented contract state rather than a surprise for the Python side. The clientless-teleport fix (call the teleport-completion hook when there is no client, or every agent sticks outside the world after the first `Reset`) is in from the first commit. Bind loopback only; bridge failures never block startup.
 *Exit:* an own gRPC harness — not `smoke_test`, which needs M9a/M10a — creates an instance at the trainer's default coordinates, creates four agents in it, forms a party, spawns the roster and runs a few hundred `Step` calls with move/attack/skill actions: agents still move and attack after the first `Reset`, `Stats.tracked_npcs` and `agents` stay consistent across episodes, `world_objects` does not grow. The contract-coverage test is green with `EquipItem` declared unsupported.

@@ -11,6 +11,7 @@ using L2.GameServer.Skills;
 using L2.GameServer.Stats;
 using L2.GameServer.Time;
 using L2.GameServer.World;
+using L2.GameServer.Zones;
 
 namespace L2.GameServer.Actors;
 
@@ -39,14 +40,25 @@ public abstract class Creature(WorldRegistry registry, int objectId, string name
     /// <summary>The height change, in units, that stops a creature which must stay on the ground.</summary>
     private const int GroundJumpHeight = 300;
 
+    /// <summary>The distance, in units, a creature may move before its zones are checked again, as the reference's revalidateZone uses.</summary>
+    private const int ZoneRevalidateDistance = 100;
+
+    /// <summary>The most passes of the zone check in one call, when a zone keeps moving the creature.</summary>
+    private const int MaxZoneRevalidationPasses = 4;
+
     /// <summary>The skill whose level adds one buff slot each, from the reference's <c>CommonSkill.DIVINE_INSPIRATION</c>.</summary>
     private const int DivineInspirationSkillId = 1405;
 
     private readonly object _moveGate = new();
     private readonly bool[] _chargedShots = new bool[Enum.GetValues<ShotType>().Length];
     private readonly Dictionary<int, Skill> _skills = [];
+    private readonly int[] _zoneCounts = new int[Enum.GetValues<ZoneId>().Length];
+    private readonly HashSet<ZoneType> _zonesIn = [];
     private EffectList? _effects;
     private MoveData? _move;
+    private Location _lastZoneValidatePosition;
+    private bool _revalidatingZones;
+    private bool _revalidateZonesAgain;
 
     /// <summary>The values the creature's statistics start from: the template of a monster, or the class of a character.</summary>
     public CreatureBaseStats Base { get; } = baseStats;
@@ -159,10 +171,23 @@ public abstract class Creature(WorldRegistry registry, int objectId, string name
     public void ReduceCurrentHp(double damage, Creature? attacker, IFormulaSkill? skill)
     {
         CurrentHp -= damage;
+        if (attacker is not null && !ReferenceEquals(attacker, this))
+        {
+            OnAttackedBy(attacker);
+        }
+
         if (CurrentHp < 1)
         {
             Die();
         }
+    }
+
+    /// <summary>
+    /// Called when a creature damages this one, before it dies of the damage. A monster answers its attacker here, and the reference does the same in its
+    /// damage path. The base creature does nothing.
+    /// </summary>
+    protected virtual void OnAttackedBy(Creature attacker)
+    {
     }
 
     /// <summary>
@@ -571,6 +596,131 @@ public abstract class Creature(WorldRegistry registry, int objectId, string name
 
     /// <summary>Clears a charged shot of the kind, which the next attack or spell spends.</summary>
     public void UnchargeShot(ShotType shot) => _chargedShots[(int)shot] = false;
+
+    /// <summary>The zones the creature is inside now. The zone manager reads it to find the zones that the creature may have left.</summary>
+    internal IReadOnlyCollection<ZoneType> ZonesIn => _zonesIn;
+
+    /// <summary>
+    /// Whether the creature holds a zone flag. The peace flag is not held in a PvP instance, and the PvP flag is held in one, as the reference's
+    /// isInsideZone reads them; the PvP flag is not held in a peace or a no-PvP zone.
+    /// </summary>
+    public bool IsInsideZone(ZoneId zone)
+    {
+        var pvpInstance = Registry.TryGetInstance(InstanceId, out var instance) && instance!.Pvp;
+        switch (zone)
+        {
+            case ZoneId.Pvp:
+                if (pvpInstance)
+                {
+                    return true;
+                }
+
+                return _zoneCounts[(int)ZoneId.Pvp] > 0 && _zoneCounts[(int)ZoneId.Peace] == 0 && _zoneCounts[(int)ZoneId.NoPvp] == 0;
+            case ZoneId.Peace when pvpInstance:
+                return false;
+            default:
+                return _zoneCounts[(int)zone] > 0;
+        }
+    }
+
+    /// <summary>Counts a zone flag on or off. The flags are counted, so a zone that is left does not clear a flag another zone set.</summary>
+    public void SetInsideZone(ZoneId zone, bool state)
+    {
+        var index = (int)zone;
+        if (state)
+        {
+            _zoneCounts[index]++;
+        }
+        else if (_zoneCounts[index] > 0)
+        {
+            _zoneCounts[index]--;
+        }
+    }
+
+    /// <summary>
+    /// Whether a peace zone keeps the attacker from this creature, as the reference's isInsidePeaceZone reads it: both must be playable, neither may be in a
+    /// PvP instance, and one of the two must be in a peace or a no-PvP zone. A monster is never kept from a character by a zone, which the reference
+    /// leaves to its aggro rule. The karma exception of the reference is not ported, with karma.
+    /// </summary>
+    public bool IsInsidePeaceZone(Creature attacker)
+    {
+        if (this is not Playable || attacker is not Playable)
+        {
+            return false;
+        }
+
+        if (Registry.TryGetInstance(InstanceId, out var instance) && instance!.Pvp)
+        {
+            return false;
+        }
+
+        return IsInsideZone(ZoneId.Peace) || attacker.IsInsideZone(ZoneId.Peace) || IsInsideZone(ZoneId.NoPvp) || attacker.IsInsideZone(ZoneId.NoPvp);
+    }
+
+    /// <summary>
+    /// Checks the zones at the creature's position, as the reference's revalidateZone does: it enters the zones it is in and leaves the others. Unless
+    /// <paramref name="force"/> is set, a creature that has moved less than 100 units since the last check is not checked again.
+    /// </summary>
+    /// <remarks>
+    /// A zone that moves the creature (a boss's lair teleports a character out) asks for another check; the check runs again until no zone asks, up to a few
+    /// passes, so an entry that is refused in the same tick is still honoured.
+    /// </remarks>
+    public void RevalidateZone(bool force)
+    {
+        if (!IsSpawned)
+        {
+            return;
+        }
+
+        var last = _lastZoneValidatePosition;
+        var dx = (double)X - last.X;
+        var dy = (double)Y - last.Y;
+        var dz = (double)Z - last.Z;
+        if (!force && (dx * dx) + (dy * dy) + (dz * dz) < ZoneRevalidateDistance * ZoneRevalidateDistance)
+        {
+            return;
+        }
+
+        _lastZoneValidatePosition = Position;
+        if (_revalidatingZones)
+        {
+            _revalidateZonesAgain = true;
+            return;
+        }
+
+        _revalidatingZones = true;
+        try
+        {
+            for (var pass = 0; pass < MaxZoneRevalidationPasses; pass++)
+            {
+                _revalidateZonesAgain = false;
+                Registry.Zones.Revalidate(this);
+                if (!_revalidateZonesAgain)
+                {
+                    break;
+                }
+            }
+        }
+        finally
+        {
+            _revalidatingZones = false;
+        }
+    }
+
+    /// <summary>Records that the creature is inside a zone. The zone manager calls it when the creature enters.</summary>
+    internal void EnterZone(ZoneType zone) => _zonesIn.Add(zone);
+
+    /// <summary>Records that the creature has left a zone. The zone manager calls it when the creature leaves.</summary>
+    internal void LeaveZone(ZoneType zone) => _zonesIn.Remove(zone);
+
+    /// <summary>Takes the creature out of every zone it is in, as the reference does when a creature leaves the world.</summary>
+    internal void LeaveAllZones()
+    {
+        foreach (var zone in _zonesIn.ToArray())
+        {
+            zone.RemoveCharacter(this);
+        }
+    }
 
     /// <summary>Whether the creature is moving now. A move that arrived is cleared at once.</summary>
     public bool IsMoving

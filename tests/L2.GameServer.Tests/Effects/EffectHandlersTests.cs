@@ -43,9 +43,11 @@ public sealed class EffectHandlersTests
             "DispelByCategory", "EnableCloak", "ImmobileBuff", "TriggerSkillByAvoid", "TriggerSkillByDamageDealt",
             "TriggerSkillByDamageReceived", "TriggerSkillBySkill",
         };
+        // The M7 wave: the aggro of a skill, the lock of a character's target, the clearing of the hate, and the consumption of a corpse.
+        var seventhWave = new[] { "ConsumeBody", "DeleteHate", "GetAgro", "TargetMe" };
 
-        EffectHandlers.Count.Should().Be(firstWave.Length + secondWave.Length + thirdWave.Length);
-        EffectHandlers.Names.Should().BeEquivalentTo(firstWave.Concat(secondWave).Concat(thirdWave));
+        EffectHandlers.Count.Should().Be(firstWave.Length + secondWave.Length + thirdWave.Length + seventhWave.Length);
+        EffectHandlers.Names.Should().BeEquivalentTo(firstWave.Concat(secondWave).Concat(thirdWave).Concat(seventhWave));
     }
 
     [Fact]

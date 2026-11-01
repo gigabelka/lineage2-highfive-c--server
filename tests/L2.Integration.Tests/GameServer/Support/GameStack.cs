@@ -3,6 +3,7 @@ using System.Threading;
 using L2.Commons.Config;
 using L2.Commons.Ids;
 using L2.Commons.Scheduling;
+using L2.GameServer.AI;
 using L2.GameServer.Characters;
 using L2.GameServer.Clients;
 using L2.GameServer.Data;
@@ -14,6 +15,7 @@ using L2.GameServer.Skills;
 using L2.GameServer.Stats;
 using L2.GameServer.Time;
 using L2.GameServer.World;
+using L2.GameServer.Zones;
 using L2.Network.Config;
 using L2.Network.Transport;
 using Microsoft.Extensions.Logging.Abstractions;
@@ -77,6 +79,7 @@ internal sealed class GameStack : IAsyncDisposable
         var combat = CombatTables.From(data, CombatRules.From(IniConfigReader.Parse(string.Empty), IniConfigReader.Parse(string.Empty), IniConfigReader.Parse(string.Empty)), ClassBalance.Neutral);
         var effects = new EffectTaskManager(scheduler, clock, NullLogger<EffectTaskManager>.Instance);
         var casts = new SkillCastTaskManager(scheduler, clock, NullLogger<SkillCastTaskManager>.Instance);
+        var zoneTasks = new ZoneTaskManager(scheduler, clock, NullLogger<ZoneTaskManager>.Instance);
         var world = new WorldRegistry(
             grid,
             clock,
@@ -86,7 +89,11 @@ internal sealed class GameStack : IAsyncDisposable
             PartySettings.From(IniConfigReader.Parse(string.Empty), IniConfigReader.Parse(string.Empty)),
             effects,
             casts,
-            new SkillTable((id, level) => data.Registries.Skills.Find(id, level), SkillSettings.From(IniConfigReader.Parse(string.Empty)), new DatapackEffectFactory()));
+            new SkillTable((id, level) => data.Registries.Skills.Find(id, level), SkillSettings.From(IniConfigReader.Parse(string.Empty)), new DatapackEffectFactory()),
+            ZoneManager.Empty,
+            zoneTasks,
+            AiSettings.From(IniConfigReader.Parse(string.Empty)),
+            new AttackableTaskManager(scheduler, clock, NullLogger<AttackableTaskManager>.Instance));
         var ids = new IdAllocator(new IdManagerConfig(false, 100_000, 200_000, 1_000, 0.8, 1.5), []);
         var sandbox = new SandboxConfig(new Location(82512, 148649, -3495));
         var creation = new CharacterCreation(

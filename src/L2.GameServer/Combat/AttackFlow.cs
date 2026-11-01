@@ -22,6 +22,9 @@ public enum AttackRefusal
 
     /// <summary>A bow attack has no ammunition to spend.</summary>
     NoAmmunition,
+
+    /// <summary>A peace zone keeps the attacker from the target, which must be a character, as the reference's peace rule reads it.</summary>
+    PeaceZone,
 }
 
 /// <summary>The result of an attack that started: the attack is decided when it starts, and its hit lands at <see cref="Hit"/>'s due tick.</summary>
@@ -101,6 +104,11 @@ public static class AttackFlow
         if (attacker.IsDead || target.IsDead || target.IsInvul)
         {
             return Refused(AttackRefusal.Dead);
+        }
+
+        if (target.IsInsidePeaceZone(attacker))
+        {
+            return Refused(AttackRefusal.PeaceZone);
         }
 
         var now = attacker.Registry.Clock.GameTicks;

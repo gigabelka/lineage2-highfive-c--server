@@ -1,4 +1,5 @@
 using L2.Commons.Config;
+using L2.GameServer.AI;
 using L2.GameServer.Characters;
 using L2.GameServer.Clients;
 using L2.GameServer.Data;
@@ -8,6 +9,7 @@ using L2.GameServer.Sandbox;
 using L2.GameServer.Skills;
 using L2.GameServer.Stats;
 using L2.GameServer.World;
+using L2.GameServer.Zones;
 using L2.LoginServer;
 using L2.LoginServer.Config;
 using L2.Network.Config;
@@ -39,7 +41,9 @@ public sealed record ServerConfig(
     DatapackOptions? GameDatapack,
     CombatSettings? GameCombat,
     SkillSettings? GameSkills,
-    PartySettings? GameParty)
+    PartySettings? GameParty,
+    ZoneSettings? GameZones,
+    AiSettings? GameAi)
 {
     /// <summary>Reads the configuration files of <paramref name="configDirectory"/> for <paramref name="role"/>.</summary>
     public static ServerConfig Load(string configDirectory, ServerRole role, ILogger logger)
@@ -72,6 +76,8 @@ public sealed record ServerConfig(
         CombatSettings? gameCombat = null;
         SkillSettings? gameSkills = null;
         PartySettings? gameParty = null;
+        ZoneSettings? gameZones = null;
+        AiSettings? gameAi = null;
         if (role != ServerRole.Login)
         {
             var general = IniConfigReader.Load(Path.Combine(configDirectory, "General.ini"), logger: logger);
@@ -95,6 +101,8 @@ public sealed record ServerConfig(
                 IniConfigReader.Load(Path.Combine(custom, "ClassBalance.ini"), logger: logger));
             gameSkills = SkillSettings.From(player);
             gameParty = PartySettings.From(player, IniConfigReader.Load(Path.Combine(configDirectory, "Rates.ini"), logger: logger));
+            gameZones = ZoneSettings.From(general);
+            gameAi = AiSettings.From(IniConfigReader.Load(Path.Combine(configDirectory, "NPC.ini"), logger: logger));
         }
 
         return new ServerConfig(
@@ -116,7 +124,9 @@ public sealed record ServerConfig(
             gameDatapack,
             gameCombat,
             gameSkills,
-            gameParty);
+            gameParty,
+            gameZones,
+            gameAi);
     }
 }
 

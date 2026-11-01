@@ -2,8 +2,10 @@
 using L2.GameServer.Effects;
 using L2.GameServer.Movement;
 using L2.GameServer.Skills;
+using L2.GameServer.AI;
 using L2.GameServer.Time;
 using L2.GameServer.World;
+using L2.GameServer.Zones;
 using Microsoft.Extensions.Hosting;
 using Microsoft.Extensions.Logging;
 
@@ -21,6 +23,8 @@ internal sealed class GameWorldBootstrap(
     MovementTaskManager movement,
     EffectTaskManager effects,
     SkillCastTaskManager casts,
+    ZoneTaskManager zoneTasks,
+    AttackableTaskManager attackableTasks,
     ILogger<GameWorldBootstrap> logger) : IHostedService
 {
     public Task StartAsync(CancellationToken cancellationToken)
@@ -29,6 +33,9 @@ internal sealed class GameWorldBootstrap(
         movement.Start();
         effects.Start();
         casts.Start();
+        zoneTasks.Start();
+        attackableTasks.Start();
+        logger.LogInformation("World: {Zones} zones loaded.", registry.Zones.Count);
         logger.LogInformation(
             "World: region grid {X} x {Y} x {Z}, 2048 x 2048 x 2000 units per region; grids always on: {AlwaysOn}; neighbours turn on after {TurnOn} and off after {TurnOff}.",
             WorldGeometry.RegionsX,
@@ -53,6 +60,8 @@ internal sealed class GameWorldBootstrap(
 
     public Task StopAsync(CancellationToken cancellationToken)
     {
+        attackableTasks.Stop();
+        zoneTasks.Stop();
         casts.Stop();
         effects.Stop();
         movement.Stop();

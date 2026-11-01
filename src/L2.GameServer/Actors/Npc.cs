@@ -22,6 +22,9 @@ public class Npc : Creature
         {
             Stats.SetCalculator(stat, calculator);
         }
+
+        CurrentHp = MaxHp;
+        CurrentMp = MaxMp;
     }
 
     /// <summary>The template the monster was made from.</summary>

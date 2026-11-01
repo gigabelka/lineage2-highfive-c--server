@@ -1,5 +1,6 @@
 #nullable enable
 using L2.Commons.Ids;
+using L2.GameServer.AI;
 using L2.GameServer.Bootstrap;
 using L2.GameServer.Characters;
 using L2.GameServer.Clients;
@@ -14,6 +15,7 @@ using L2.GameServer.Skills;
 using L2.GameServer.Stats;
 using L2.GameServer.Time;
 using L2.GameServer.World;
+using L2.GameServer.Zones;
 using L2.Network.Config;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
@@ -33,6 +35,9 @@ public static class GameServerRegistration
     /// <param name="combat">The combat settings: the formula settings and the class multipliers.</param>
     /// <param name="skills">The skill and effect settings: the buff limits, the effect tick, and the duration and reuse overrides.</param>
     /// <param name="parties">The party settings: the range of a shared kill, the leader rule, the experience cutoff and the party rates.</param>
+    /// <param name="zones">The zone settings: the peace mode.</param>
+    /// <param name="sandbox">The sandbox point, which a boss's lair sends a character to when it refuses it.</param>
+    /// <param name="ai">The monster settings: the drift from the spawn, the corpse's time, and the aggro rules of the peace zones.</param>
     public static IServiceCollection AddGameWorld(
         this IServiceCollection services,
         WorldConfig config,
@@ -40,7 +45,10 @@ public static class GameServerRegistration
         DatapackOptions datapack,
         CombatSettings combat,
         SkillSettings skills,
-        PartySettings parties)
+        PartySettings parties,
+        ZoneSettings zones,
+        SandboxConfig sandbox,
+        AiSettings ai)
     {
         services.AddSingleton(config);
         services.AddSingleton(_ => GameData.Load(datapackRoot, datapack));
@@ -51,11 +59,19 @@ public static class GameServerRegistration
             (id, level) => provider.GetRequiredService<GameData>().Registries.Skills.Find(id, level),
             skills,
             new DatapackEffectFactory()));
+        services.AddSingleton(provider => ZoneManager.Load(
+            Path.Combine(datapackRoot, "data", "zones"),
+            zones,
+            sandbox.StartPoint,
+            provider.GetRequiredService<ILogger<ZoneManager>>()));
         services.AddSingleton<WorldRegionGrid>();
         services.AddSingleton<GameTimeTaskManager>();
         services.AddSingleton<MovementTaskManager>();
         services.AddSingleton<EffectTaskManager>();
         services.AddSingleton<SkillCastTaskManager>();
+        services.AddSingleton<ZoneTaskManager>();
+        services.AddSingleton(ai);
+        services.AddSingleton<AttackableTaskManager>();
         services.AddSingleton<WorldRegistry>();
         services.AddSingleton<IInstanceManager, InstanceManager>();
         services.AddHostedService<GameWorldBootstrap>();

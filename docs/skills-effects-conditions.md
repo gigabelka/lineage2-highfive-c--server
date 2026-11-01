@@ -118,7 +118,7 @@ owned by the effect, so the effect list takes them back by the effect when it en
 
 `IEffectFactory` creates an effect from its datapack template when the effect is first applied, not when the skill is loaded. The
 production factory, `DatapackEffectFactory`, makes the 53 effects of the first three waves through the table `EffectHandlers`, and names any
-other effect it cannot make: those 112 are stubs until their waves. So the datapack loads in full, and a skill whose effect has no handler
+other effect it cannot make: those 108 are stubs until their waves (the M7 wave has been done since). So the datapack loads in full, and a skill whose effect has no handler
 fails when the effect is created, which a cast does before it spends anything (see [Casting](#casting)).
 
 ### Scopes
@@ -277,8 +277,8 @@ Three shared rules of the wave:
 
 What is not in the wave, and the milestone that brings each:
 
-- `GetAgro`, `TargetMe` and `DeleteHate` (the trainers' Aggression and Peace) need the hate list of the AI: M7.
-- `ConsumeBody` (Corpse Life Drain) needs the decay of a corpse: M7.
+- `GetAgro`, `TargetMe` and `DeleteHate` (the trainers' Aggression and Peace) need the hate list of the AI: done in M7 (see [ai-and-sandbox.md](ai-and-sandbox.md)).
+- `ConsumeBody` (Corpse Life Drain) needs the decay of a corpse: done in M7.
 - `Summon`, `SummonPet`, `SummonNpc` and the servitor effects (Summon Kat the Cat, and the servitor heal and recharge) need the servitor of M10a.
 - The other handlers are stubs until their waves, listed under [The second effect wave](#the-second-effect-wave). The counter is
   `EffectRegistry.Count` less `EffectHandlers.Count`, which is 119 after the second wave, and the datapack test asserts it.
@@ -341,8 +341,9 @@ What is still a stub, and where it goes. The reasons are the state each one need
   a milestone of PLAN.md yet; the cubic data is dropped with `cubics/`.
 - `TriggerSkillByDamageReceived` (145), `TriggerSkillByDamageDealt` (49), `TriggerSkillBySkill` and `TriggerSkillByAvoid`: a skill that a hit
   starts needs the hit events of the damage path, which is a later part of M6d.
-- `GetAgro`, `TargetMe`, `TargetMeProbability`, `DeleteHate`, `DeleteHateOfMe`, `AddHate` and `RandomizeHate`: the hate list of the AI, M7.
-- `ConsumeBody` (16): the decay of a corpse, M7.
+- `TargetMeProbability`, `DeleteHateOfMe`, `AddHate` and `RandomizeHate`: the hate list of the AI, which exists since M7; these four are not
+  written yet.
+- `ConsumeBody`: done in M7.
 - `DispelByCategory` (30): the cancel-and-steal formula reads the buff lists of the effect list, which is a later part of M6d.
 - `EnableCloak` (84): the cloak slot is the appearance of the character, which the port does not have.
 - `EnergyDamage` (41), `FocusEnergy` (10) and `FocusSouls` (8): the charges of a character, which the port does not have.
@@ -444,7 +445,8 @@ reference's `Summon.asPlayer` does: its party, its clan and its player are its o
 
 What the reference reads and the port does not have yet, with the milestone that brings each:
 
-- **Zones.** No zone is loaded before M7, so no creature stands in an arena (`TargetRules.InArena` is false). The peace-zone and siege
+- **Zones.** The zones of M7 are loaded (see [zones.md](zones.md)), but the area checks still pass `TargetRules.InArena` as a constant, so no
+  creature stands in an arena for them yet. The peace-zone and siege
   branches are not written.
 - **The PvP flag.** It comes with O1, and no player has one. Karma is the only sign of a player that a harmful skill reaches, so a harmful
   skill does not reach a player with no karma.
@@ -460,10 +462,10 @@ What the reference reads and the port does not have yet, with the milestone that
   none.
 - **Summons.** `Player.Summon` is null until M10a and M10b, so the handlers that select a servitor or a pet select nothing for now. The
   tests give the summons of their own (`TestServitor` and `TestPet`).
-- **Monsters and guards.** No `Monster` class exists before M7, so every attackable NPC is a monster for the handlers, through
-  `IsAttackable`. The split of guards from monsters comes with M7.
-- **Corpse age.** The reference's `isOldCorpse` check, which stops an HP-draining skill on a corpse that is too old, needs the decay timer
-  of M7, so it is not in `CorpseMob`.
+- **Monsters and guards.** The `Monster` and `Guard` classes exist since M7, both `Attackable`. The handlers still take every attackable NPC
+  as a monster, through `IsAttackable`, as they did before M7.
+- **Corpse age.** The reference's `isOldCorpse` check, which stops an HP-draining skill on a corpse that is too old, needs the decay timer,
+  which M7 has (`Attackable.DecayTick`). The check itself is not in `CorpseMob` yet.
 - **NPC clans.** A template's clans are read from its `ai/clanList` as names. The clan `ALL` is every clan, as the reference reads it. The
   reference maps names to ids; the port compares names, which gives the same answers.
 
