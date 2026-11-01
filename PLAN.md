@@ -329,6 +329,15 @@ clamped at the maximum. The status-update broadcast is not written, the port hav
 need the reference Java server as the oracle, which needs its own copy of the database and a build in the reference tree, and that is an open decision.
 The per-character on-event flag that keeps the death penalty off an agent is not written, because the penalty, the experience loss and the drops are not
 ported; an agent loses nothing, as in the reference, and the flag waits for the penalty.
+The trainer was run against the port with `smoke_test`, then `arena_loop` (15 kills in 3.1 minutes, the counters consistent) and then one
+`train_ppo` iteration (the batch filled and `env.close()` left no agents, monsters or objects), all with no Python-side change; new name prefixes
+were used, because the restored database copy already holds characters of earlier experiments under the trainer's default prefixes, and a name loads
+the existing character with its stored class and items. Those runs found and closed three parity defects: `Creature.ReduceCurrentHp` did not follow the
+reference's `reduceHp` (a dead creature now takes no damage and the HP is clamped at zero, where a second blow on a corpse had made the trainer read a
+negative HP); a newly created agent whose granted items raise its maximum now starts at full vitals, as the reference hands out the items before it
+raises the level; and `SaveState` now writes the maximum HP, MP and CP with the current values, as the reference's `storeCharBase` does, so a
+level-raised character no longer keeps a level-1 maximum in its row. A host run with `--run-seconds 45` under a live `arena_loop` also stopped
+through the two ordered phases (the bridge, then the clients with their save) in 69 ms, which closes the shutdown-under-load part of M13.
 
 **M12 — Administration through the client.** Two sub-steps:
 

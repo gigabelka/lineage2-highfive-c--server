@@ -174,8 +174,15 @@ These tests run on the datapack in `data/` and a fake character store, so they n
 
 ## Not yet
 
-- The trainer's `smoke_test` runs unchanged against the bridge and kills monsters (M10a, see [pets-and-summons.md](pets-and-summons.md)). The rest of
-  the trainer, the arena loop and the PPO run, waits for M11's parity test. The summon path is also run through the wire by `BridgeSummonTests`.
+- The trainer's `smoke_test` runs unchanged against the bridge and kills monsters (M10a, see [pets-and-summons.md](pets-and-summons.md)). The
+  `arena_loop` and a one-iteration `train_ppo` run run unchanged too (M11): the loop kills 15 monsters in 3.1 minutes with `world_objects=5`,
+  `agents=4` and `tracked_npcs=1`, and the PPO run fills its batch and closes with `agents=0`, `tracked_npcs=0` and `world_objects=0`. The summon path is
+  also run through the wire by `BridgeSummonTests`.
+- The parity test with the Java oracle is still open; the runs above check the trainer against the port but do not compare the two servers.
+- **A name prefix that already exists in the database loads that character**, with its class, level and items as stored. The restored copy of the
+  reference database holds characters of earlier experiments, under the trainer's own default prefixes (`Hf0926r`, `HfArena2`); a run that uses them
+  measures the old character, not the requested profile (one held a third-class id and no gear). Use a new prefix for an experiment, as `party_profile.py`
+  says.
 - The enchant functions of the items and the enchant skills wait for M9b.
 - The servitor is regenerated with its owner since M11, through the world's regeneration task (see [combat-and-formulas.md](combat-and-formulas.md#regeneration)). A resurrection offer to an agent is accepted by the bridge, as the healers of the trainer need.
 - The contract's remaining behaviours that the trainer depends on are documented with M11.

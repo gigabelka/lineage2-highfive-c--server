@@ -157,6 +157,11 @@ when its tick has come. The owner that calls it is the `HitTaskManager`, started
 `HitTaskManager` calls `Tick` each game tick for every creature that has started an attack, whether it is a monster or an agent. Before M8 nothing
 called it in the running server, so no physical hit landed in the game: the attacks were decided and their damage was never applied (found in M8, fixed there).
 
+`Creature.ReduceCurrentHp` follows the reference's `CreatureStatus.reduceHp`: a dead creature takes no further damage, a positive value is subtracted and
+the HP is clamped at zero, and the creature dies when less than half a point is left. The clamp is observable through the bridge, whose observation carries
+the HP as a ratio: before it, a corpse that a second blow reached went negative and the trainer read `tank_hp_before=-0.04` (found by the `train_ppo` run
+of M11, fixed there).
+
 `Creature.IsAttackingNow` is `GameTicks < Attacks.AttackEndTick`. `Creature.Ammunition` is null for every creature until the arrows of M9a. `PAtkSpd` is read
 through the calculator, and the bow is `HasActiveWeapon` with a ranged `AttackType`, which the weapon of M9a gives.
 
