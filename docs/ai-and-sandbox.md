@@ -107,6 +107,9 @@ not read yet (see below).
 ## Differences from the reference
 
 - **Thinking is a task.** The reference runs one thread-pool task per monster state; the port runs one task for all attackables, once a second.
+- **The hate list is locked.** The reference keeps it in a `ConcurrentHashMap`. The port's `AggroList` takes one lock for every member, because the
+  thinking and the attacks that land on a monster run on different threads of the scheduler. Without the lock, a thinking failed with
+  `Collection was modified` in the M10a smoke test; `AggroListTests` reproduces it.
 - **Promotion.** The idle-to-active promotion does not wake a monster that is far from its spawn, as the reference's second condition does.
 - **Attack timeout.** A fight that times out sends the monster home when it is in the shared world. The reference sends it home only when it
   was in combat or no player is visible; the timeout runs while the monster is in combat, so the port's rule is the reference's first case.

@@ -10,67 +10,114 @@ namespace L2.GameServer.Actors;
 /// and the damage is kept for the drops and the rewards. A creature that is dead, that has left the world, or that is out of its surrounding regions has no
 /// hate for now, and keeps its entry until it returns.
 /// </summary>
+/// <remarks>
+/// The thinking of the monster and the attacks that land on it run on different threads of the scheduler, so every member takes the same lock. The reference
+/// keeps the list in a concurrent map for the same reason.
+/// </remarks>
 public sealed class AggroList
 {
     /// <summary>The value at which a total saturates, as the reference's aggro record caps its sums.</summary>
     private const long Limit = 1_000_000_000_000_000L;
 
+    private readonly object _gate = new();
     private readonly Dictionary<Creature, AggroEntry> _entries = [];
 
     /// <summary>Whether the creature has an entry.</summary>
-    public bool Contains(Creature creature) => _entries.ContainsKey(creature);
+    public bool Contains(Creature creature)
+    {
+        lock (_gate)
+        {
+            return _entries.ContainsKey(creature);
+        }
+    }
 
     /// <summary>Whether the list has no entry.</summary>
-    public bool IsEmpty => _entries.Count == 0;
+    public bool IsEmpty
+    {
+        get
+        {
+            lock (_gate)
+            {
+                return _entries.Count == 0;
+            }
+        }
+    }
 
     /// <summary>The damage the creature has dealt, which the list keeps for the rewards, or zero.</summary>
-    public long DamageOf(Creature creature) => _entries.TryGetValue(creature, out var entry) ? entry.Damage : 0;
+    public long DamageOf(Creature creature)
+    {
+        lock (_gate)
+        {
+            return _entries.TryGetValue(creature, out var entry) ? entry.Damage : 0;
+        }
+    }
 
     /// <summary>
     /// The hate of the creature against the owner of the list. A creature the owner cannot see has none, and its hate is reset, as the reference resets it.
     /// </summary>
     public long HateOf(Creature creature, Creature owner)
     {
-        if (!_entries.TryGetValue(creature, out var entry))
+        lock (_gate)
         {
-            return 0;
-        }
+            if (!_entries.TryGetValue(creature, out var entry))
+            {
+                return 0;
+            }
 
-        if (creature.IsDead || !creature.IsSpawned || !IsInSurroundingRegions(owner, creature))
-        {
-            entry.Hate = 0;
-        }
+            if (creature.IsDead || !creature.IsSpawned || !IsInSurroundingRegions(owner, creature))
+            {
+                entry.Hate = 0;
+            }
 
-        return entry.Hate;
+            return entry.Hate;
+        }
     }
 
     /// <summary>Adds damage and hate for a creature, creating its entry when it has none.</summary>
     public void Add(Creature attacker, long damage, long hate)
     {
-        if (!_entries.TryGetValue(attacker, out var entry))
+        lock (_gate)
         {
-            entry = new AggroEntry(attacker);
-            _entries[attacker] = entry;
-        }
+            if (!_entries.TryGetValue(attacker, out var entry))
+            {
+                entry = new AggroEntry(attacker);
+                _entries[attacker] = entry;
+            }
 
-        entry.AddDamage(damage);
-        entry.AddHate(hate);
+            entry.AddDamage(damage);
+            entry.AddHate(hate);
+        }
     }
 
     /// <summary>Resets the hate of a creature to zero, and keeps its entry.</summary>
     public void StopHate(Creature creature)
     {
-        if (_entries.TryGetValue(creature, out var entry))
+        lock (_gate)
         {
-            entry.Hate = 0;
+            if (_entries.TryGetValue(creature, out var entry))
+            {
+                entry.Hate = 0;
+            }
         }
     }
 
     /// <summary>Takes a creature off the list.</summary>
-    public void Remove(Creature creature) => _entries.Remove(creature);
+    public void Remove(Creature creature)
+    {
+        lock (_gate)
+        {
+            _entries.Remove(creature);
+        }
+    }
 
     /// <summary>Takes every creature off the list.</summary>
-    public void Clear() => _entries.Clear();
+    public void Clear()
+    {
+        lock (_gate)
+        {
+            _entries.Clear();
+        }
+    }
 
     /// <summary>
     /// The creature with the most hate, or null when no creature has any. The first creature with the highest hate wins, so a tie keeps the one that
@@ -78,23 +125,35 @@ public sealed class AggroList
     /// </summary>
     public Creature? MostHated(Creature owner)
     {
-        Creature? most = null;
-        long maxHate = 0;
-        foreach (var entry in _entries.Values)
+        lock (_gate)
         {
-            var hate = HateOf(entry.Attacker, owner);
-            if (hate > maxHate)
+            Creature? most = null;
+            long maxHate = 0;
+            foreach (var entry in _entries.Values)
             {
-                most = entry.Attacker;
-                maxHate = hate;
+                var hate = HateOf(entry.Attacker, owner);
+                if (hate > maxHate)
+                {
+                    most = entry.Attacker;
+                    maxHate = hate;
+                }
             }
-        }
 
-        return most;
+            return most;
+        }
     }
 
     /// <summary>The creatures on the list, in the order they were added.</summary>
-    public IReadOnlyList<Creature> Attackers => [.. _entries.Keys];
+    public IReadOnlyList<Creature> Attackers
+    {
+        get
+        {
+            lock (_gate)
+            {
+                return [.. _entries.Keys];
+            }
+        }
+    }
 
     private static bool IsInSurroundingRegions(Creature owner, Creature creature) =>
         owner.Region is not null && creature.Region is not null && owner.Region.Surrounding.Contains(creature.Region);
