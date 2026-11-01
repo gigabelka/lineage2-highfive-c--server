@@ -1,5 +1,5 @@
 #nullable enable
-// Ported from L2J Mobius CT 2.6, dist/game/data/scripts/handlers/skill/effects/Buff.java, Debuff.java, DefenceTrait.java, MpConsumePerLevel.java, MaxHp.java, MaxCp.java and AttackTrait.java (the effects whose whole effect is their stat functions, or a defence or attack trait, or the upkeep of a toggle, or the maximum HP and CP) (MIT, Copyright (c) 2013 L2jMobius).
+// Ported from L2J Mobius CT 2.6, dist/game/data/scripts/handlers/skill/effects/Buff.java, Debuff.java, DefenceTrait.java, MpConsumePerLevel.java, MaxHp.java, MaxCp.java, AttackTrait.java, ImmobileBuff.java and EnableCloak.java (the effects whose whole effect is their stat functions, or a defence or attack trait, or the upkeep of a toggle, or the maximum HP and CP, or an immobilised state, or the cloak slot) (MIT, Copyright (c) 2013 L2jMobius).
 // See NOTICE in the repository root.
 using L2.GameServer.Actors;
 using L2.GameServer.Documents;
@@ -11,10 +11,42 @@ namespace L2.GameServer.Effects;
 /// <summary>
 /// A buff: its stat functions are its effect. It keeps running on each tick only while its skill is a passive or a toggle; any other buff ends with its time.
 /// </summary>
-public sealed class Buff(EffectTemplate template) : Effect(template)
+public class Buff(EffectTemplate template) : Effect(template)
 {
     /// <inheritdoc />
     public override bool OnActionTime(Creature effector, Creature effected, Skill skill) => skill.IsPassive || skill.IsToggle;
+}
+
+/// <summary>
+/// A buff that holds the creature in place while it lasts: the creature is immobilised when the buff starts and free again when it ends. The movement is
+/// refused while the flag is set (<see cref="Creature.IsMovementDisabled"/>); a walk already under way is not stopped, as the reference does not stop it.
+/// </summary>
+public sealed class ImmobileBuff(EffectTemplate template) : Buff(template)
+{
+    /// <inheritdoc />
+    public override void OnStart(Creature effector, Creature effected, Skill skill) => effected.IsImmobilized = true;
+
+    /// <inheritdoc />
+    public override void OnExit(Creature effector, Creature effected, Skill skill) => effected.IsImmobilized = false;
+}
+
+/// <summary>
+/// Enables the cloak slot of a character while the effect lasts. It is given to a character only, and a passive keeps it for as long as the skill is known.
+/// The slot is a flag on the character; the packet that tells the client whether a cloak can be worn is not written yet.
+/// </summary>
+public sealed class EnableCloak(EffectTemplate template) : Effect(template)
+{
+    /// <inheritdoc />
+    public override bool CanStart(Creature effector, Creature effected, Skill skill) => effected is Player;
+
+    /// <inheritdoc />
+    public override void OnStart(Creature effector, Creature effected, Skill skill) => ((Player)effected).CloakSlotEnabled = true;
+
+    /// <inheritdoc />
+    public override bool OnActionTime(Creature effector, Creature effected, Skill skill) => skill.IsPassive;
+
+    /// <inheritdoc />
+    public override void OnExit(Creature effector, Creature effected, Skill skill) => ((Player)effected).CloakSlotEnabled = false;
 }
 
 /// <summary>A debuff: a buff of the harmful kind. Its stat functions are its whole effect, as the reference's Debuff class has none of its own.</summary>

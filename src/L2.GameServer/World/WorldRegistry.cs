@@ -41,9 +41,11 @@ public sealed class WorldRegistry
         SkillSettings skills,
         PartySettings parties,
         EffectTaskManager effects,
-        SkillCastTaskManager casts)
+        SkillCastTaskManager casts,
+        SkillTable skillTable)
     {
         Grid = grid;
+        SkillTable = skillTable;
         Clock = clock;
         Movement = movement;
         Combat = combat;
@@ -77,6 +79,9 @@ public sealed class WorldRegistry
 
     /// <summary>The cast task. A creature that starts a cast registers with it, and the task lands the cast when its tick comes.</summary>
     public SkillCastTaskManager Casts { get; }
+
+    /// <summary>The skills the engine names by id and level, such as the skill a trigger casts.</summary>
+    public SkillTable SkillTable { get; }
 
     public IEnumerable<Player> Players => _players.Values;
 

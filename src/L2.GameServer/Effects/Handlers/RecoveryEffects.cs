@@ -1,10 +1,11 @@
 #nullable enable
-// Ported from L2J Mobius CT 2.6, dist/game/data/scripts/handlers/skill/effects/Resurrection.java, DispelBySlot.java, DispelBySlotProbability.java and DispelAll.java (the resurrection of a character, which asks it for an answer, and the removal of the buffs of the given abnormal types, by their levels, by a chance, or all of them) (MIT, Copyright (c) 2013 L2jMobius).
+// Ported from L2J Mobius CT 2.6, dist/game/data/scripts/handlers/skill/effects/Resurrection.java, DispelBySlot.java, DispelBySlotProbability.java, DispelAll.java and DispelByCategory.java (the resurrection of a character, which asks it for an answer, the removal of the buffs of the given abnormal types, by their levels, by a chance, or all of them, and the cancel of a slot of buffs or debuffs) (MIT, Copyright (c) 2013 L2jMobius).
 // See NOTICE in the repository root.
 using L2.Commons.Util;
 using L2.GameServer.Actors;
 using L2.GameServer.Documents;
 using L2.GameServer.Skills;
+using L2.GameServer.Stats;
 
 namespace L2.GameServer.Effects;
 
@@ -149,6 +150,32 @@ public sealed class DispelBySlotProbability : Effect
             {
                 effected.Effects.StopSkillEffects(SkillFinishType.Removed, type);
             }
+        }
+    }
+}
+
+/// <summary>
+/// Takes off the buffs of a slot, or its debuffs, from the target: the "buff" slot takes the buffs, the triggered buffs and the dances, and the "debuff" slot the
+/// debuffs. Each one is taken off by its own roll, and the number taken is at most the datapack's maximum; the roll is <see cref="Formulas.CalcCancelStealEffects"/>.
+/// A raid and a dead target are not touched. The reference can give the buffs back after a delay, which is the CancelReturn setting, not ported, as for <see cref="DispelAll"/>.
+/// </summary>
+public sealed class DispelByCategory(EffectTemplate template) : Effect(template)
+{
+    private readonly string? _slot = template.Parameters.Get("slot");
+    private readonly int _rate = template.Parameters.GetInt("rate", 0);
+    private readonly int _max = template.Parameters.GetInt("max", 0);
+
+    /// <inheritdoc />
+    public override void OnStart(Creature effector, Creature effected, Skill skill)
+    {
+        if (effected.IsDead || effected.IsRaid)
+        {
+            return;
+        }
+
+        foreach (var info in Formulas.CalcCancelStealEffects(effector, effected, skill, _slot, _rate, _max))
+        {
+            effected.Effects.StopSkillEffects(SkillFinishType.Removed, info.Skill);
         }
     }
 }

@@ -154,6 +154,8 @@ public static class SkillCastFlow
             return Refused(SkillCastRefusal.OutOfRange);
         }
 
+        caster.NotifySkillUse(skill, castTarget);
+
         // The stop of the effects that end on an action comes first, as the reference's beginCast does it.
         caster.Effects.StopEffectsOnAction();
 
@@ -343,6 +345,32 @@ public static class SkillCastFlow
         }
 
         ActivateSkill(caster, skill, targets);
+    }
+
+    /// <summary>
+    /// Casts a skill that another skill's effect triggers, as the reference's <c>makeTriggerCast</c> does. The caster spends nothing and waits for no cast
+    /// time: the skill's conditions and its reuse are the checks, and a dead caster casts nothing. The skill reaches the targets of its own target type from
+    /// the target given, and lands at once. The broadcast of the cast is not ported, and the reference's check of the PvP rule of a trigger is off in the
+    /// shipped configuration, so it is not made.
+    /// </summary>
+    public static void MakeTriggerCast(Creature caster, Skill skill, Creature target)
+    {
+        skill.EnsureEffects();
+        if (caster.IsDead || caster.IsSkillDisabled(skill) || !skill.CheckConditions(caster, target))
+        {
+            return;
+        }
+
+        if (skill.ReuseDelay > 0)
+        {
+            caster.DisableSkill(skill, skill.ReuseDelay);
+        }
+
+        var targets = skill.GetTargetList(caster, onlyFirst: false, target);
+        if (targets.Count > 0)
+        {
+            ActivateSkill(caster, skill, targets);
+        }
     }
 
     /// <summary>

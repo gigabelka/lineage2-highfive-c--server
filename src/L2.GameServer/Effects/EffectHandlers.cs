@@ -25,8 +25,10 @@ public static class EffectHandlers
         ["Debuff"] = template => new Debuff(template),
         ["DefenceTrait"] = template => new DefenceTrait(template),
         ["DispelAll"] = template => new DispelAll(template),
+        ["DispelByCategory"] = template => new DispelByCategory(template),
         ["DispelBySlot"] = template => new DispelBySlot(template),
         ["DispelBySlotProbability"] = template => new DispelBySlotProbability(template),
+        ["EnableCloak"] = template => new EnableCloak(template),
         ["FatalBlow"] = template => new FatalBlow(template),
         ["Fear"] = template => new Fear(template),
         ["Heal"] = template => new Heal(template),
@@ -34,6 +36,7 @@ public static class EffectHandlers
         ["HealPercent"] = template => new HealPercent(template),
         ["HpByLevel"] = template => new HpByLevel(template),
         ["HpDrain"] = template => new HpDrain(template),
+        ["ImmobileBuff"] = template => new ImmobileBuff(template),
         ["Invincible"] = template => new Invincible(template),
         ["Lethal"] = template => new Lethal(template),
         ["MagicalDamage"] = template => new MagicalDamage(template),
@@ -59,6 +62,10 @@ public static class EffectHandlers
         ["Sleep"] = template => new Sleep(template),
         ["StaticDamage"] = template => new StaticDamage(template),
         ["Stun"] = template => new Stun(template),
+        ["TriggerSkillByAvoid"] = template => new TriggerSkillByAvoid(template),
+        ["TriggerSkillByDamageDealt"] = template => new TriggerSkillByDamageDealt(template),
+        ["TriggerSkillByDamageReceived"] = template => new TriggerSkillByDamageReceived(template),
+        ["TriggerSkillBySkill"] = template => new TriggerSkillBySkill(template),
     };
 
     /// <summary>The number of effects that have a handler.</summary>

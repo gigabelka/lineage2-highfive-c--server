@@ -32,6 +32,8 @@ public sealed class Skill : IFormulaSkill
     private const int ModifyDurationToLevel = 140;
     private const int SevenSignsFirstId = 4360;
     private const int SevenSignsLastId = 4367;
+    private const int CaravansSecretMedicineId = 2341;
+    private const int ServitorShareId = 1557;
 
     private readonly SkillTemplate _template;
     private readonly SkillSettings _settings;
@@ -320,6 +322,13 @@ public sealed class Skill : IFormulaSkill
 
     /// <summary>Whether the effects can be dispelled.</summary>
     public bool CanBeDispelled { get; }
+
+    /// <summary>
+    /// Whether a cancel or a steal may take the effects of the skill. A passive, a toggle, a debuff, a static skill (except the Caravan's Secret Medicine), a
+    /// skill that cannot be dispelled and the Servitor Share are never taken. The reference also refuses the hero and the Grand Master skills, which the port's
+    /// skill does not carry yet.
+    /// </summary>
+    public bool CanBeStolen => !IsPassive && !IsToggle && !IsDebuff && !(IsStatic && Id != CaravansSecretMedicineId) && CanBeDispelled && Id != ServitorShareId;
 
     /// <summary>Whether the skill is left out of the checks of its preconditions.</summary>
     public bool ExcludedFromCheck { get; }

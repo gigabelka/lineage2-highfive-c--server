@@ -7,9 +7,11 @@ checks the position that the client reports. The reference is `ref:java/.../enti
 
 ## Walking
 
-`Creature.MoveToLocation(x, y, z, offset)` starts a walk. It refuses, and returns false, when the creature has no move speed (speed is
-units per second and comes from the calculators of M5, which include the dexterity multiplier) or when the destination is outside the map. A walk to a
-point within the offset of the creature is refused too, because there is nothing to walk.
+`Creature.MoveToLocation(x, y, z, offset)` starts a walk. It refuses, and returns false, when the creature cannot move: it is dead, immobilised,
+stunned, rooted, asleep or paralysed (`IsMovementDisabled`, which the effects of M6d set; the reference's overload and teleport checks are not
+ported). It also refuses when the creature has no move speed (speed is units per second and comes from the calculators of M5, which include the
+dexterity multiplier) or when the destination is outside the map. A walk to a point within the offset of the creature is refused too, because
+there is nothing to walk.
 
 With an offset the creature stops short of the point. The reference subtracts the height difference from the offset, keeps it at least
 5 units, and walks `distance − (offset − 5)` units. So an offset of 300 on a 1000-unit walk ends 705 units away: the five units more than

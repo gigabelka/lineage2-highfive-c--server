@@ -187,7 +187,7 @@ configuration and passes to the world, which holds the `CombatTables` (`WorldReg
 - **Champions.** `ChampionMonsters.ini` is not read. The sandbox spawns no champions, so no champion multiplier is applied.
 - **Residences and festivals.** The regeneration bonuses of clan halls, castles, forts and the festival are not ported.
 - **Casting.** The casting time formula is used by the casting of M6d, which is in code (see [skills-effects-conditions.md](skills-effects-conditions.md)).
-- **Cancel and steal.** `calcCancelStealEffects` and `calcCancelSuccess` read the effect list, which M6a has. Their only handler, `DispelByCategory`, is a later part of M6d; the two dispels that need no formula are in (see [skills-effects-conditions.md](skills-effects-conditions.md)).
+- **Cancel and steal.** `calcCancelStealEffects` and `calcCancelSuccess` are in `Formulas.Effects.cs`, and their handler, `DispelByCategory`, is in the third wave of M6d (see [skills-effects-conditions.md](skills-effects-conditions.md)).
 - **Cubics** are not ported; they are not in the sandbox.
 - **Messages.** The formulas do not send the system messages the reference sends with them.
 - **Time.** The attack times are game ticks of 100 ms. The reference keeps nanoseconds, so a hit can land a tick later than the reference's.

@@ -100,6 +100,9 @@ public sealed class Player : Playable
     /// <summary>The summon that is out: a servitor or a pet. The summons come with M10a and M10b; until then a character has none.</summary>
     public Summon? Summon { get; internal set; }
 
+    /// <summary>Whether the cloak slot is enabled, which an Enable Cloak effect sets while it lasts. The reference's cloak status is read by the conditions and the packets.</summary>
+    public bool CloakSlotEnabled { get; set; }
+
     /// <summary>Whether the class of the character is a mage class. The reference reads it from its class table.</summary>
     public bool IsMageClass => PlayerClasses.Get(ClassId).IsMage;
 

@@ -2,14 +2,16 @@
 
 This page covers three parts of the skill engine. M6a is the core: the skill model, the enumerations the datapack names, the catalogue of
 the 165 effect handlers, the effect base, and the effect list of a creature with its stacking, its limits, its timers and its flags. M6c
-is the target handlers: the 34 handlers that select the objects a skill reaches, and the checks they share. M6d, the first and second waves, is
-the casting of a skill from its start to its landing, the conditions the trainers' skills use, and 46 of the 165 effect handlers. The first
+is the target handlers: the 34 handlers that select the objects a skill reaches, and the checks they share. M6d, the first three waves, is
+the casting of a skill from its start to its landing, the conditions the trainers' skills use, and 53 of the 165 effect handlers. The first
 wave (19) is the buffs, the heals, the damage, the holds and the dispel that the four trainer profiles and the roster need; the second (27) is
-the restores, the damage variants, the flags and the stat changes whose state the port already has. The reference's description is
+the restores, the damage variants, the flags and the stat changes whose state the port already has; the third (7) is the cancel of a slot, the
+cloak and the immobilised state, and the four triggers, which cast a skill when a creature hits, is hit, avoids an attack or starts a skill. The
+reference's description is
 `ref:docs/18-skills-effects-conditions.md`, and where that document and the code disagree the code is followed (see
 [Corrections to the reference's document](#corrections-to-the-reference-s-document)).
 
-Not in this part: the other 119 effect handlers, channelling, enchanting, the skill trees, and the packets that show buffs and casts to a
+Not in this part: the other 112 effect handlers, channelling, enchanting, the skill trees, and the packets that show buffs and casts to a
 client. Each is listed with its milestone under [What is not here](#what-is-not-here).
 
 ## The skill model
@@ -115,8 +117,8 @@ function's order is the datapack's, or the operation's default, which is the ref
 owned by the effect, so the effect list takes them back by the effect when it ends.
 
 `IEffectFactory` creates an effect from its datapack template when the effect is first applied, not when the skill is loaded. The
-production factory, `DatapackEffectFactory`, makes the 46 effects of the first two waves through the table `EffectHandlers`, and names any
-other effect it cannot make: those 119 are stubs until their waves. So the datapack loads in full, and a skill whose effect has no handler
+production factory, `DatapackEffectFactory`, makes the 53 effects of the first three waves through the table `EffectHandlers`, and names any
+other effect it cannot make: those 112 are stubs until their waves. So the datapack loads in full, and a skill whose effect has no handler
 fails when the effect is created, which a cast does before it spends anything (see [Casting](#casting)).
 
 ### Scopes
@@ -352,6 +354,56 @@ What is still a stub, and where it goes. The reasons are the state each one need
 - `SetSkill` (137), `CallSkill` (46), `TargetCancel` (43), `NevitsHourglass` (37) and `Transformation` (267, whose data `transformations/` drops):
   not reviewed for this wave; each is taken up in its own part.
 
+## The third effect wave
+
+The third wave is seven handlers in the same table: the cancel of a slot, the cloak, the immobilised state, and the four triggers. Its new
+state is three pieces the port did not have: a notice of a physical attack's damage and of its miss, a notice of a skill that starts, and the
+lookup of a skill by its id and level.
+
+| Effect | File | What it does |
+|---|---|---|
+| `DispelByCategory` | `RecoveryEffects.cs` | Takes off the buffs of the `buff` slot (the buffs, the triggered buffs and the dances), or the debuffs of the `debuff` slot. Each has its own roll, and at most the datapack's `max` are taken. A buff's roll is `Formulas.CalcCancelStealEffects`: the rate, less the target's `CancelVuln` and the caster's `CancelProf`, scaled by the difference of magic level; a debuff's is the plain rate. A raid and a dead target are not touched. |
+| `EnableCloak` | `BuffEffects.cs` | Sets the cloak slot of a character while the effect lasts. It starts on a character only. The flag is `Player.CloakSlotEnabled`; the packet that tells the client whether a cloak can be worn is not written. |
+| `ImmobileBuff` | `BuffEffects.cs` | A buff, which sets `Creature.IsImmobilized` while it lasts. `Creature.MoveToLocation` refuses a walk while the creature `IsMovementDisabled`, which also covers the death, the stun, the root, the sleep and the paralysis. A walk under way is not stopped, as the reference does not stop it. |
+| `TriggerSkillByAvoid` | `TriggerEffects.cs` | When the creature misses a physical attack, the trigger is cast on the targets its target type picks from the creature and the attacker. |
+| `TriggerSkillByDamageDealt` | `TriggerEffects.cs` | When the creature's physical attack lands, the trigger is cast from the creature on the targets its type picks. The critical flag, the attacker's level, the damage, the attacker's kind and the list of weapon types all have to match. |
+| `TriggerSkillByDamageReceived` | `TriggerEffects.cs` | When a physical hit lands on the creature, the trigger is cast from the creature. The `ONE` target type is refused; see below. |
+| `TriggerSkillBySkill` | `TriggerEffects.cs` | When the creature starts the skill the datapack names with `castSkillId`, the trigger is cast on the targets its type picks from the caster and the target of that cast. |
+
+How the notices reach the effects:
+
+- `Creature` raises `DamageDealt` on the attacker and `DamageReceived` on the target (`NotifyDamage`), `AttackAvoided` on the target
+  (`NotifyAttackAvoid`) and `SkillUsed` on the caster (`NotifySkillUse`). `SkillCastFlow.Start` raises the last after the cast's range check,
+  before the cast starts. A trigger subscribes when its buff starts and unsubscribes when the buff ends.
+- `AttackFlow.Tick` raises the damage and the reflected damage when a hit lands, and the avoid when it misses. A dead attacker or target gives
+  no notice, as the reference returns before it. A skill's damage raises none, as the reference's notify is the attack's alone.
+- The trigger's skill comes from `SkillTable` (`WorldRegistry.SkillTable`, registered in `AddGameWorld`). A level is built from the datapack
+  the first time it is asked for, through `DatapackRegistries.Skills`, and the built skill is kept, so every caller shares one.
+- A trigger's cast is `SkillCastFlow.MakeTriggerCast`. It checks that the caster is alive, that the skill is not on its reuse and that the
+  skill's conditions hold; it starts the reuse of the skill when the skill has one; it takes the targets of the skill's own target type, from
+  the target it was given; and it applies the effects at once. It spends no MP, waits for no cast time and sends no packet.
+
+Differences from the reference:
+
+- The reference runs the damage-received listeners on another thread. The port runs them on the tick that lands the hit, at once. A trigger
+  casts a skill and does not attack, so it cannot start a hit of its own from inside the listener.
+- `TriggerSkillByDamageReceived` with the `ONE` target type is refused when its effect is made. The reference checks that the attacker's chosen
+  target is the victim, and the port does not track an attacker's target until the AI of M7.
+- `allowWeapons` is checked against the attacker's `HasActiveWeapon` and `AttackType`, which the port has for a character only once M9a gives it
+  a weapon. A monster has no weapon in hand, so a trigger that names a weapon never fires for one, as the reference's `getActiveWeaponItem`
+  returns nothing for it.
+- `attackerType` is read for `Creature`, `Playable`, `Attackable` and `Player`. Any other kind is refused when its effect is made, because the
+  port's kinds are its classes, not the reference's instance types.
+- A target type with no handler is refused when its effect is made. The reference logs the missing handler at each use and skips the trigger.
+- The reference's check of the PvP rule of a trigger (`AltValidateTriggerSkills`) is not made; the shipped value is `False`.
+- `CancelReturn` is not read, as for the other dispels: a buff that a cancel takes off is not given back.
+- The reference refuses to steal a hero's or a Grand Master's skill. The port's skill does not carry those flags, so `Skill.CanBeStolen` cannot
+  refuse them; the rest of the reference's rule is ported.
+
+What is still a stub after this wave: the stubs of [The second effect wave](#the-second-effect-wave), less the seven above. Their
+milestones are the ones the second wave gives, and the hate effects, `ConsumeBody` and the teleport effects, which need M7, the servitor and
+the trap effects, which need M10a, and the item effects, which need M9a.
+
 ## Conditions
 
 `SkillConditions` (`src/L2.GameServer/Skills/SkillConditions.cs`) evaluates the trees that the datapack writes: `all`, `any` and `not` over the
@@ -447,8 +499,8 @@ Two differences of the port from the reference's code:
 - **Party-scoped affect scope.** `PARTY` is resolved by `PartyScope` (M6b, see [party.md](party.md)). The reference declares `PARTY_PLEDGE`
   and reads it nowhere, so the port has no code for it. The target type `PARTY_CLAN` covers what the name suggests: the caster's party and
   clan in range.
-- **Effect handlers.** The first and second waves are in; the other 119 are stubs until their waves, listed under
-  [The second effect wave](#the-second-effect-wave).
+- **Effect handlers.** The first three waves are in; the other 112 are stubs until their waves, listed under
+  [The third effect wave](#the-third-effect-wave).
 - **Conditions.** Four checks are evaluated, and the rest throw `NotSupportedException`; see [Conditions](#conditions).
 - **Channelling.** The fields are read (`ChannelingSkillId` and the tick times), and the operate types CA1 and CA5 are channelling. A cast of a
   channelled skill is refused with `NotSupportedException` until the loop that casts it on each tick is ported.
@@ -482,3 +534,10 @@ The second wave adds 33 more: `HealEffectTests`, `DamageEffectTests` and `Contro
 skill engine had `Paralyze` as their stub, which the second wave makes a handler, so they use `GetAgro` now.
 `Integration`'s `DatapackRegistryTests` asserts the stub count, 119. The effects that roll are tested by their direction and their relation:
 the magic failure of the rules is switched off in the damage tests, because it is a roll of its own.
+
+The third wave adds 19 tests to `L2.GameServer.Tests` (674 in all). `Effects/TriggerEffectTests` has 11: each trigger's chance, critical and
+weapon checks, its target, its reuse and its removal, and two that go through `AttackFlow.Tick`, which lands a hit and a miss from a
+`PendingHit`, so the notices come from the attack path and not from a call of the test. `Effects/CancelAndStateEffectTests` has 8: the two
+cancels and the slots they read, the cloak of a character and not of a monster, the immobilised state and the movement it refuses, and a dead
+creature that does not walk. The counts `EffectHandlersTests` and `DatapackRegistryTests` assert are 53 handlers and 112 stubs. The triggers
+roll their chance; the tests keep the default of one hundred, which passes every roll, so their outcome does not depend on the random draw.

@@ -20,10 +20,10 @@ public sealed class EffectHandlersTests
     }
 
     [Fact]
-    public void The_first_and_second_waves_are_the_handlers_the_table_has()
+    public void The_first_three_waves_are_the_handlers_the_table_has()
     {
         // The first wave is the effects the trainer profiles and the roster use; the second is the restores, the damage variants and the flags that need no
-        // state of a later milestone.
+        // state of a later milestone; the third is the cancel of a slot, the immobilised state, the cloak slot and the triggers.
         var firstWave = new[]
         {
             "Buff", "Debuff", "DefenceTrait", "Root", "Sleep", "Stun", "MpConsumePerLevel", "DamOverTime",
@@ -38,9 +38,14 @@ public sealed class EffectHandlersTests
             "ManaDamOverTime", "ManaHealOverTime", "ManaHealPercent", "MaxCp", "MaxHp", "Mute", "Paralyze", "Petrification", "PhysicalMute",
             "PhysicalSoulDamage", "SilentMove", "StaticDamage",
         };
+        var thirdWave = new[]
+        {
+            "DispelByCategory", "EnableCloak", "ImmobileBuff", "TriggerSkillByAvoid", "TriggerSkillByDamageDealt",
+            "TriggerSkillByDamageReceived", "TriggerSkillBySkill",
+        };
 
-        EffectHandlers.Count.Should().Be(firstWave.Length + secondWave.Length);
-        EffectHandlers.Names.Should().BeEquivalentTo(firstWave.Concat(secondWave));
+        EffectHandlers.Count.Should().Be(firstWave.Length + secondWave.Length + thirdWave.Length);
+        EffectHandlers.Names.Should().BeEquivalentTo(firstWave.Concat(secondWave).Concat(thirdWave));
     }
 
     [Fact]

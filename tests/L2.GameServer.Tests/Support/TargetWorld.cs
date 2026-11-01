@@ -10,9 +10,9 @@ namespace L2.GameServer.Tests.Support;
 /// A world for the target handler tests: players, summons, parties and monsters placed by the test, and skills built from datapack values. Every
 /// object is spawned in the shared world, at the point the test gives, with a heading of zero.
 /// </summary>
-internal sealed class TargetWorld(CombatTables? combat = null)
+internal sealed class TargetWorld(CombatTables? combat = null, SkillTable? skillTable = null)
 {
-    private readonly WorldFixture _world = WorldFixture.Create(combat: combat);
+    private readonly WorldFixture _world = WorldFixture.Create(combat: combat, skillTable: skillTable);
 
     public WorldRegistry Registry => _world.Registry;
 

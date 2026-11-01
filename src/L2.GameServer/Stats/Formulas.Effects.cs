@@ -1,9 +1,10 @@
 #nullable enable
-// Ported from L2J Mobius CT 2.6, java/org/l2jmobius/gameserver/mechanics/stats/Formulas.java (calcMagicAffected, calcEffectSuccess, calcMagicSuccess, calcProbability, calcSkillMastery, calcEffectAbnormalTime, calcBuffDebuffReflection and calculateSkillResurrectRestorePercent) and util/MathUtil.java (pow, by repeated squaring, which the reference uses) (MIT, Copyright (c) 2013 L2jMobius).
+// Ported from L2J Mobius CT 2.6, java/org/l2jmobius/gameserver/mechanics/stats/Formulas.java (calcMagicAffected, calcEffectSuccess, calcMagicSuccess, calcProbability, calcSkillMastery, calcEffectAbnormalTime, calcBuffDebuffReflection, calcCancelStealEffects, calcCancelSuccess and calculateSkillResurrectRestorePercent) and util/MathUtil.java (pow, by repeated squaring, which the reference uses) (MIT, Copyright (c) 2013 L2jMobius).
 // See NOTICE in the repository root.
 using L2.Commons.Util;
 using L2.GameServer.Actors;
 using L2.GameServer.Data;
+using L2.GameServer.Effects;
 using L2.GameServer.Items;
 
 namespace L2.GameServer.Stats;
@@ -211,6 +212,77 @@ public static partial class Formulas
 
         var reflectChance = target.CalcStat(skill.IsMagic ? Stat.ReflectSkillMagic : Stat.ReflectSkillPhysic, 0, null, skill);
         return reflectChance > Rnd.Get(100);
+    }
+
+    /// <summary>
+    /// The buffs or the debuffs that a cancel or a steal takes off the target. The "buff" slot reads the buffs, the triggered buffs and the dances, from the
+    /// last one to the first, and each is taken off when its skill can be stolen and the roll of <see cref="CalcCancelSuccess"/> passes. The rate is cut by
+    /// the target's resistance to cancelling and the creature's cancelling proficiency. The "debuff" slot takes each debuff that can be dispelled with the
+    /// plain rate. Any other slot takes nothing. The list stops at the maximum the datapack gives.
+    /// </summary>
+    public static List<BuffInfo> CalcCancelStealEffects(Creature creature, Creature target, IFormulaSkill skill, string? slot, int rate, int max)
+    {
+        var canceled = new List<BuffInfo>(max);
+        switch (slot)
+        {
+            case "buff":
+            {
+                var cancelMagicLvl = skill.MagicLevel;
+                var vuln = target.CalcStat(Stat.CancelVuln, 0, target, null);
+                var prof = creature.CalcStat(Stat.CancelProf, 0, target, null);
+                var resMod = 1 + (((vuln + prof) * -1) / 100);
+                var finalRate = rate / resMod;
+
+                var buffs = target.Effects.Buffs.Concat(target.Effects.TriggeredBuffs).Concat(target.Effects.Dances).ToList();
+                for (var i = buffs.Count - 1; i >= 0; i--)
+                {
+                    var info = buffs[i];
+                    if (!info.Skill.CanBeStolen || !CalcCancelSuccess(info, cancelMagicLvl, (int)finalRate, skill))
+                    {
+                        continue;
+                    }
+
+                    canceled.Add(info);
+                    if (canceled.Count >= max)
+                    {
+                        break;
+                    }
+                }
+
+                break;
+            }
+            case "debuff":
+            {
+                var debuffs = target.Effects.Debuffs;
+                for (var i = debuffs.Count - 1; i >= 0; i--)
+                {
+                    var info = debuffs[i];
+                    if (info.Skill.IsDebuff && info.Skill.CanBeDispelled && Rnd.Get(100) <= rate)
+                    {
+                        canceled.Add(info);
+                        if (canceled.Count >= max)
+                        {
+                            break;
+                        }
+                    }
+                }
+
+                break;
+            }
+        }
+
+        return canceled;
+    }
+
+    /// <summary>
+    /// Whether one buff is taken off by a cancel of the given rate. The rate grows by one per cent for each level the cancelling skill is above the buff's
+    /// magic level, and the result is held between the cancelling skill's minimum and maximum chance.
+    /// </summary>
+    public static bool CalcCancelSuccess(BuffInfo info, int cancelMagicLvl, int rate, IFormulaSkill skill)
+    {
+        var buffMagicLvl = info.Skill.MagicLevel;
+        var chance = (int)(rate * (buffMagicLvl > 0 ? 1 + ((cancelMagicLvl - buffMagicLvl) / 100.0) : 1));
+        return Rnd.Get(100) < Math.Clamp(chance, (int)skill.MinChance, (int)skill.MaxChance);
     }
 
     /// <summary>

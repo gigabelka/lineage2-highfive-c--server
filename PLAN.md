@@ -223,6 +223,17 @@ recorded in `docs/skills-effects-conditions.md`: the soul multiplier is the valu
 by `DatapackRegistryTests`. The third wave starts with `DispelByCategory` (the cancel-and-steal formula), `EnableCloak`, `ImmobileBuff` and the
 trigger effects; the item, servitor, hate and teleport effects wait for M9a, M10a and M7, as the page lists them.
 
+*Implementation notes (M6d, third wave):* The wave is seven handlers: `DispelByCategory` (the cancel of the buff or the debuff slot, through
+`Formulas.CalcCancelStealEffects`), `EnableCloak` (a flag on the character), `ImmobileBuff` (a flag that `Creature.MoveToLocation` now refuses a
+walk for, together with the death, the stun, the root, the sleep and the paralysis, which the movement did not check before), and the four
+`TriggerSkillBy*` effects. The triggers need three things the port did not have, and they are added here: the notices of the attack path
+(`Creature.DamageDealt`, `DamageReceived`, `AttackAvoided`, raised by `AttackFlow.Tick`), the notice of a skill that starts (`SkillUsed`,
+raised by `SkillCastFlow.Start`), and a lookup of a skill by its id and level (`SkillTable`, which `WorldRegistry` takes and `AddGameWorld`
+registers). A trigger's cast is `SkillCastFlow.MakeTriggerCast`, which spends nothing and waits for no cast time. The reference runs the
+damage-received listeners on another thread; the port runs them on the tick that lands the hit. `TriggerSkillByDamageReceived` with the `ONE`
+target type is refused when it is made, because the port does not track an attacker's target until M7. The stub count is 112, asserted by
+`DatapackRegistryTests`. The differences and their reasons are listed in `docs/skills-effects-conditions.md`.
+
 **M7 — Mobs, guards and sandbox spawning.** `Npc → Attackable → Monster` (+ `RaidBoss`, `GrandBoss`) and **`Guard` as an `Attackable` subclass** — the Java `Guard` already extends `Attackable`, so "guards as a mob class" is the existing shape, minus `QuestGuard`. Everything under `Folk` (merchants, village masters, teleporters, doormen, trainers, warehouses, auctioneers, 7-signs priests) is not ported; nor are `Defender`/`FortCommander`/siege guards. AI: `AbstractAI → CreatureAI → AttackableAI` (think-active / think-attack / think-cast, aggro list, hate, clan help, flee), `PlayerAI`, `SummonAI`, the `Intention`/`Action` state enums, the six AI types and the skill-scope bucketing, pumped by an attackable-think task manager on the M3c game-time ticks; chase uses the M3c movement layer. Clan help matters concretely: the trainer's roster is two clans (ORC, RAGNA) with a healer and mages. Aggro and drops on `Attackable`. **Spawning is on demand only:** a `SandboxSpawner` service with `//spawn`-style admin commands and the gRPC `SpawnNpc` path. The roster in `Custom/Sandbox.ini` is an admin-command convenience; `SpawnNpc` accepts any loaded `npc_id` at any coordinates. No `SpawnData`, no spawn groups, no day/night or raid-boss spawn managers. Zones: load the small sandbox set (no Giran peace zones); port `PeaceZone`, `ArenaZone`, `NoPvPZone`, `TownZone`, `DamageZone`, `EffectZone`, `ConditionZone`, `NoRestartZone`, `BossZone` and the cuboid/polygon/cylinder forms. (`FlagPvPZone` and `OlympiadStadiumZone` arrive with their optional milestones.)
 *Exit:* an admin spawns a mob at the Giran point and at the Timak coordinates; it aggroes, chases, attacks, uses skills, calls its clan, loses interest and dies with drops; a mob spawned inside an instance stays there.
 *Docs:* `ai-and-sandbox`, `zones`.

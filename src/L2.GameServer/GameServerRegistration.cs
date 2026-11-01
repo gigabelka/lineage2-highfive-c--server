@@ -47,6 +47,10 @@ public static class GameServerRegistration
         services.AddSingleton(provider => CombatTables.From(provider.GetRequiredService<GameData>(), combat.Rules, combat.ClassBalance));
         services.AddSingleton(skills);
         services.AddSingleton(parties);
+        services.AddSingleton(provider => new SkillTable(
+            (id, level) => provider.GetRequiredService<GameData>().Registries.Skills.Find(id, level),
+            skills,
+            new DatapackEffectFactory()));
         services.AddSingleton<WorldRegionGrid>();
         services.AddSingleton<GameTimeTaskManager>();
         services.AddSingleton<MovementTaskManager>();

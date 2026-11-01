@@ -85,7 +85,8 @@ internal sealed class GameStack : IAsyncDisposable
             SkillSettings.From(IniConfigReader.Parse(string.Empty)),
             PartySettings.From(IniConfigReader.Parse(string.Empty), IniConfigReader.Parse(string.Empty)),
             effects,
-            casts);
+            casts,
+            new SkillTable((id, level) => data.Registries.Skills.Find(id, level), SkillSettings.From(IniConfigReader.Parse(string.Empty)), new DatapackEffectFactory()));
         var ids = new IdAllocator(new IdManagerConfig(false, 100_000, 200_000, 1_000, 0.8, 1.5), []);
         var sandbox = new SandboxConfig(new Location(82512, 148649, -3495));
         var creation = new CharacterCreation(

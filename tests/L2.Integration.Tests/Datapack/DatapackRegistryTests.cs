@@ -101,7 +101,7 @@ public sealed class DatapackRegistryTests
     {
         EffectHandlers.Names.Should().OnlyContain(name => EffectRegistry.Find(name) != null);
 
-        (EffectRegistry.Count - EffectHandlers.Count).Should().Be(119, "165 names less the 46 handlers of the first and second waves of M6d; the others are stubs until their waves");
+        (EffectRegistry.Count - EffectHandlers.Count).Should().Be(112, "165 names less the 53 handlers of the first three waves of M6d; the others are stubs until their waves");
     }
 
     private static string DatapackData()

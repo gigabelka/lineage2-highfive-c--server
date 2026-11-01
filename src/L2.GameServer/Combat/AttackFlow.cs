@@ -189,6 +189,7 @@ public static class AttackFlow
 
         if (hit.Missed)
         {
+            attacker.NotifyAttackAvoid(hit.Target);
             return new AttackOutcome(Missed: true, Damage: 0, Critical: false, Shield: hit.Shield, ReflectedDamage: 0, Killed: false);
         }
 
@@ -204,9 +205,11 @@ public static class AttackFlow
         }
 
         target.ReduceCurrentHp(hit.DamageValue, attacker, null);
+        attacker.NotifyDamage(target, hit.DamageValue, hit.Critical);
         if (reflected > 0)
         {
             attacker.ReduceCurrentHp(reflected, target, null);
+            target.NotifyDamage(attacker, reflected, hit.Critical);
         }
 
         return new AttackOutcome(Missed: false, Damage: hit.DamageValue, Critical: hit.Critical, Shield: hit.Shield, ReflectedDamage: reflected, Killed: target.IsDead);

@@ -37,7 +37,7 @@ internal sealed class WorldFixture
         NeighborTurnOnTime: TimeSpan.FromSeconds(1),
         NeighborTurnOffTime: TimeSpan.FromSeconds(90));
 
-    public static WorldFixture Create(WorldConfig? config = null, CombatTables? combat = null, SkillSettings? skills = null, PartySettings? parties = null)
+    public static WorldFixture Create(WorldConfig? config = null, CombatTables? combat = null, SkillSettings? skills = null, PartySettings? parties = null, SkillTable? skillTable = null)
     {
         var scheduler = new ManualScheduler();
         var time = new FakeTimeProvider(LocalMidnight());
@@ -46,7 +46,9 @@ internal sealed class WorldFixture
         var effects = new EffectTaskManager(scheduler, clock, NullLogger<EffectTaskManager>.Instance);
         var casts = new SkillCastTaskManager(scheduler, clock, NullLogger<SkillCastTaskManager>.Instance);
         var grid = new WorldRegionGrid(scheduler, config ?? DefaultConfig);
-        var registry = new WorldRegistry(grid, clock, movement, combat ?? TestCombat.Shared, skills ?? TestSkills.Default, parties ?? TestParties.Default, effects, casts);
+        var settings = skills ?? TestSkills.Default;
+        var table = skillTable ?? new SkillTable(static (_, _) => null, settings, new DatapackEffectFactory());
+        var registry = new WorldRegistry(grid, clock, movement, combat ?? TestCombat.Shared, settings, parties ?? TestParties.Default, effects, casts, table);
         return new WorldFixture(registry, scheduler, time);
     }
 

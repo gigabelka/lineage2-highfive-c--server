@@ -53,6 +53,54 @@ public sealed class EffectList
         }
     }
 
+    /// <summary>The buffs, in the order they were added. A cancel or a steal reads them.</summary>
+    public IReadOnlyList<BuffInfo> Buffs
+    {
+        get
+        {
+            lock (_gate)
+            {
+                return [.. _buffs];
+            }
+        }
+    }
+
+    /// <summary>The triggered buffs, in the order they were added. A cancel or a steal reads them with the buffs.</summary>
+    public IReadOnlyList<BuffInfo> TriggeredBuffs
+    {
+        get
+        {
+            lock (_gate)
+            {
+                return [.. _triggered];
+            }
+        }
+    }
+
+    /// <summary>The dances, in the order they were added. A cancel or a steal reads them with the buffs.</summary>
+    public IReadOnlyList<BuffInfo> Dances
+    {
+        get
+        {
+            lock (_gate)
+            {
+                return [.. _dances];
+            }
+        }
+    }
+
+    /// <summary>The debuffs, in the order they were added. A cancel or a steal of the debuff slot reads them.</summary>
+    public IReadOnlyList<BuffInfo> Debuffs
+    {
+        get
+        {
+            lock (_gate)
+            {
+                return [.. _debuffs];
+            }
+        }
+    }
+
     /// <summary>The passives. A passive is known for as long as the character knows its skill.</summary>
     public IReadOnlyList<BuffInfo> Passives
     {

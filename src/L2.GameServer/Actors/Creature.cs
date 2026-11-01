@@ -103,6 +103,38 @@ public abstract class Creature(WorldRegistry registry, int objectId, string name
     /// <summary>Raised once when the creature dies. The connection of a player tells its client, and the AI reacts to it from M7 on.</summary>
     public event Action<Creature>? Died;
 
+    /// <summary>Raised on the attacker when its physical attack damages a creature. The reference's listeners run at once for this one.</summary>
+    public event Action<DamageNotice>? DamageDealt;
+
+    /// <summary>
+    /// Raised on the target when a physical attack damages it. The reference runs these listeners on another thread; the port runs them on the tick that
+    /// lands the hit, which is the same tick the damage is applied on.
+    /// </summary>
+    public event Action<DamageNotice>? DamageReceived;
+
+    /// <summary>Raised on the target when it avoids a physical attack.</summary>
+    public event Action<AttackAvoidNotice>? AttackAvoided;
+
+    /// <summary>Raised on the caster when it starts a skill, after the checks of the cast pass.</summary>
+    public event Action<SkillUseNotice>? SkillUsed;
+
+    /// <summary>
+    /// Notifies the damage of a physical attack that this creature dealt to the target: the notice goes to the listeners of this creature, and then to those
+    /// of the target, as the reference's <c>notifyDamageReceived</c> does. The damage must have been applied first.
+    /// </summary>
+    public void NotifyDamage(Creature target, double damage, bool critical)
+    {
+        var notice = new DamageNotice(this, target, damage, Skill: null, critical, DamageOverTime: false);
+        DamageDealt?.Invoke(notice);
+        target.DamageReceived?.Invoke(notice);
+    }
+
+    /// <summary>Notifies that the target avoided an attack of this creature, to the listeners of the target.</summary>
+    public void NotifyAttackAvoid(Creature target) => target.AttackAvoided?.Invoke(new AttackAvoidNotice(this, target, DamageOverTime: false));
+
+    /// <summary>Notifies that this creature starts a skill against the target, to its own listeners.</summary>
+    public void NotifySkillUse(Skill skill, Creature? target) => SkillUsed?.Invoke(new SkillUseNotice(this, skill, target));
+
     /// <summary>
     /// Kills the creature: its current HP is zero, it is dead, its effects that do not stay through a death end, and <see cref="Died"/> is raised. A
     /// creature that is dead already is not killed again.
@@ -476,6 +508,16 @@ public abstract class Creature(WorldRegistry registry, int objectId, string name
     /// <summary>Whether the creature cannot be hurt: an effect with the invulnerability flag is on it.</summary>
     public virtual bool IsInvul => Effects.IsAffected(EffectFlagKind.Invul);
 
+    /// <summary>Whether a buff holds the creature in place: the immobilised state, which the Immobile Buff sets and ends, as the reference's setImmobilized does.</summary>
+    public bool IsImmobilized { get; set; }
+
+    /// <summary>
+    /// Whether the creature cannot move: it is dead, immobilised, stunned, rooted, asleep or paralysed. The reference's check also covers the overload and
+    /// the teleport, which the port does not have.
+    /// </summary>
+    public bool IsMovementDisabled => IsDead || IsImmobilized || Effects.IsAffected(EffectFlagKind.Stunned) || Effects.IsAffected(EffectFlagKind.Rooted)
+        || Effects.IsAffected(EffectFlagKind.Sleep) || Effects.IsAffected(EffectFlagKind.Paralyzed);
+
     /// <summary>Whether the creature cannot be resurrected: an effect with the resurrection-block flag is on it.</summary>
     public bool IsResurrectionBlocked => Effects.IsAffected(EffectFlagKind.BlockResurrection);
 
@@ -555,6 +597,12 @@ public abstract class Creature(WorldRegistry registry, int objectId, string name
     /// </summary>
     public bool MoveToLocation(int x, int y, int z, int offset = 0)
     {
+        // A creature that cannot move refuses the walk, as the reference's movement checks do before it asks for one.
+        if (IsMovementDisabled)
+        {
+            return false;
+        }
+
         lock (_moveGate)
         {
             var speed = MoveSpeed;
