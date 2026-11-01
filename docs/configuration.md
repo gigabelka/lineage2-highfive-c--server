@@ -121,7 +121,8 @@ character is level 1 with no skill points and no adena, at the sandbox point, as
 
 The party reads `AltPartyRange`, `AltLeavePartyLeader` and the `PartyXpCutoff...` keys of `Player.ini`, and `RatePartyXp` and `RatePartySp` of
 `Rates.ini`. The shipped `RatePartyXp` is 0, so a party of two or more shares no experience, as the shipped file gives. The keys, their defaults
-and what they do are in [party.md](party.md#settings).
+and what they do are in [party.md](party.md#settings). The items read `RateExtractable` of `Rates.ini` (`ItemSettings`), the multiplier of the
+counts an extractable item or a restoration gives; the shipped value is 1. See [items-enchant-henna.md](items-enchant-henna.md).
 
 ## Hardening keys
 

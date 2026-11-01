@@ -411,19 +411,47 @@ the trap effects, which no milestone of PLAN.md brings yet, and the item effects
 ## Conditions
 
 `SkillConditions` (`src/L2.GameServer/Skills/SkillConditions.cs`) evaluates the trees that the datapack writes: `all`, `any` and `not` over the
-attribute checks of a `player`, `target` and `using` element. A skill level holds when every one of its blocks holds, and an effect holds when its
-attach condition and its apply condition do. The checks the first wave evaluates are:
+attribute checks of a `player`, `target`, `using` and `game` element. A skill level holds when every one of its blocks holds, and an effect holds
+when its attach condition and its apply condition do. The evaluation is shared with the use of an item, whose template also carries conditions
+(see [items-enchant-henna.md](items-enchant-henna.md)). The checks the port evaluates are:
 
 | Element and name | Holds when |
 |---|---|
 | `player canResurrect` | The target is a dead character or summon that is not resurrection-blocked and has no offer waiting. A skill with an affect range always holds. The value of the datapack decides. |
 | `player canSummon` | The caster is a character with no summon out. The mount and the protection checks are not ported. |
+| `player races` | The character's race is one of the comma-separated names. Kamael is read, though no Kamael character can be created. |
+| `player level`, `levelrange` | The level is at least the value, or inside the `from;to` range, both ends included. |
+| `player sex` | The value is 1 for a female and 0 for a male, as the reference's appearance does. |
+| `player pkcount` | The character's PK count is at most the value. |
+| `player ishero`, `chaotic`, `ispvpflagged`, `subclass`, `haspet` | The port has no hero, no PvP flag, no subclass and no pet, so each answers false, and the karma of the character answers `chaotic`. |
+| `player flymounted`, `vehiclemounted` | The port has neither, so both answer false. |
+| `player cloakstatus` | The cloak flag of the character, which the Enable Cloak effect sets. |
+| `player instanceid` | Never: the port's instances have ids but no template ids, which is what the check compares. |
+| `player pledgeclass`, `castle`, `clanhall`, `fort`, `siegeside` | The port has no clan, castle, clan hall, fort or siege side, so the checks that read them answer false when a value is asked for and true when "none" (zero) is asked for. |
+| `player siegezone` | Only the check's "not in a siege zone" bit holds, because the port has no castle and no fort; the territory-war bits never hold. |
+| `player insidezoneid` | The character is inside one of the comma-separated zones, as the zone memberships of the world say. |
+| `player categorytype` | The class of the character (or the id of a monster) belongs to one of the named categories of `CategoryData.xml`. A world built without the category data answers false. |
+| `player weight` | The carried weight is below the named percentage of the limit. The bonus weight penalty and the diet mode are not ported. |
+| `player invsize`, `target invsize` | The carried non-quest items leave the named number of places free in the inventory's limit (80, or 100 for a dwarf). |
+| `player hp`, `mp`, `cp` | The vital, as a percentage of its maximum, is at most the value (HP and MP) or at least it (CP). |
+| `player transformationid`, `agathionid`, `souls`, `charges` | The port has no transformation, agathion, soul or charge, so the values are zero. |
+| `player class_id_restriction`, `target class_id_restriction` | The character's class is one of the comma-separated ids. |
+| `player active_skill_id`, `active_skill_id_lvl` | The character knows the skill at the named level or above. |
+| `player active_effect_id`, `active_effect_id_lvl` | The effect of the named skill is on the character at the named level or above. |
+| `player canescape`, `cantransform`, `canuntransform`, `cantakefort`, `cansweep`, `cancreatebase`, `cancreateoutpost`, `canrefuelairship`, `cansummonsiegegolem`, `cantakecastle`, `callpc` | The reference's answer for a character with none of its special systems: a live character can escape and transform, and the siege, base, airship, sweep and call-player checks answer false. |
 | `target race` | The target's race is the value. A monster's race is its template's `race` element, and a character's is its race. |
+| `target level`, `levelrange` | The level of the target is past the value, or inside the range. |
+| `target playable` | The target is a character or a summon. |
+| `target npcid` | The target is a monster of one of the named template ids. The reference reads the caster's chosen target instead; the port has no such target, so it reads the creature the skill is applied to. |
+| `target mypartyexceptme` | The target is another character of the caster's party. |
 | `using kind` | The names are weapon classes and armour classes, as the reference's `ConditionUsingItemType` reads them. A monster's attack type is one of the weapon names, and no armour name holds for it. A character's weapon is the class of the weapon in its right hand, its shield is the shield in its left hand, and its armour is read from its chest and legs as the reference reads them (a full armour is its chest; a chest and legs of different classes hold only `NONE`). |
 
-Every other check throws `NotSupportedException`, so a skill that needs one is refused before it takes effect, and a name the registry does not know
-throws `InvalidDataException`. The reference's messages for a failed check are not sent. A failed precondition refuses the cast with
-`Conditions`. A stat function with a condition is refused, because the calculator would need the effector of the buff to evaluate it.
+The checks that need a system the port does not have, or that the first waves did not reach, still throw `NotSupportedException`: the abnormal
+state checks (`checkabnormal`, the target's `abnormal`), the target's active skill and effect ids, the target's NPC type, the monster in a
+radius, the resting, moving, running, standing and flying states, the game's night and chance, and the using slot and skill. A skill that needs
+one is refused before it takes effect, and a name the registry does not know throws `InvalidDataException`. The reference's messages for a
+failed check are not sent. A failed precondition refuses the cast with `Conditions`. A stat function with a condition is refused, because the
+calculator would need the effector of the buff to evaluate it.
 
 The trainers' skills that need the character's weapon (Power Strike and Mortal Blow, with their `using kind`, and Shield Stun) are cast when the
 character wears the class they name. Before M9a the check of a character threw `NotSupportedException`, and the bridge counted every such cast as a
@@ -506,9 +534,9 @@ Two differences of the port from the reference's code:
 - **Party-scoped affect scope.** `PARTY` is resolved by `PartyScope` (M6b, see [party.md](party.md)). The reference declares `PARTY_PLEDGE`
   and reads it nowhere, so the port has no code for it. The target type `PARTY_CLAN` covers what the name suggests: the caster's party and
   clan in range.
-- **Effect handlers.** The first three waves are in, with the M7 wave and the M10a `Summon`; the other 107 are stubs until their waves, listed under
-  [The third effect wave](#the-third-effect-wave).
-- **Conditions.** Four checks are evaluated, and the rest throw `NotSupportedException`; see [Conditions](#conditions).
+- **Effect handlers.** The first three waves are in, with the M7 wave, the M10a `Summon` and the M9b restorations; the other 105 are stubs until their
+  waves, listed under [The third effect wave](#the-third-effect-wave).
+- **Conditions.** The checks in [Conditions](#conditions) are evaluated, and the rest throw `NotSupportedException`; the rest are listed there.
 - **Channelling.** The fields are read (`ChannelingSkillId` and the tick times), and the operate types CA1 and CA5 are channelling. A cast of a
   channelled skill is refused with `NotSupportedException` until the loop that casts it on each tick is ported.
 - **Enchanting** (the books, the success rates, the reset) is M9b. The route and the step of a level are read; the enchant functions
@@ -548,3 +576,7 @@ weapon checks, its target, its reuse and its removal, and two that go through `A
 cancels and the slots they read, the cloak of a character and not of a monster, the immobilised state and the movement it refuses, and a dead
 creature that does not walk. The counts `EffectHandlersTests` and `DatapackRegistryTests` assert are 53 handlers and 112 stubs. The triggers
 roll their chance; the tests keep the default of one hundred, which passes every roll, so their outcome does not depend on the random draw.
+
+M9b adds the two restorations that give an item (`Restoration` and `RestorationRandom`), which brings the handlers to 60 and the stubs to 105,
+and `Effects/ItemEffectTests` covers them. The condition checks the item use needed are covered by `Items/ItemConditionsTests`; the counts
+`EffectHandlersTests` and `DatapackRegistryTests` now assert 60 handlers and 105 stubs.

@@ -274,9 +274,11 @@ and after the kick the account can play again.
 | server to client | `0x87` | `EnchantResult` | `EnchantResultPacket` | |
 | server to client | `0x21` | `InventoryUpdate` | `InventoryUpdatePacket` | |
 
-- **A use.** `UseItem` names the item by its object id and says whether the use was forced. A wearable item is put on or taken off. Any other item goes to
-  the handler its template's `handler` name gives: the item table holds `EnchantScrolls`, which starts the enchant. An item whose handler the port does
-  not have is logged and nothing else happens. The packet's own flood protector is the `UseItem` row of `FloodProtector.ini`.
+- **A use.** `UseItem` names the item by its object id and says whether the use was forced. A carried item's conditions are checked first, as the
+  reference's packet checks them. A wearable item is then put on or taken off. Any other item goes to the handler its template's `handler` name gives: the
+  item table holds `EnchantScrolls`, which starts the enchant, `ItemSkills`/`ItemSkillsTemplate`/`Elixir`, which apply the item's skills, `Shots`, and
+  `ExtractableItems`, which gives the products. An item whose handler the port does not have is logged and nothing else happens. The packet's own flood
+  protector is the `UseItem` row of `FloodProtector.ini`.
 - **The four steps of an enchant** are in [items-enchant-henna.md](items-enchant-henna.md): the scroll (`UseItem`), the target and the support item
   (the two extended packets), and the attempt (`RequestEnchantItem`). The scroll's `ChooseInventoryItem` asks the client for the target.
 - **The inventory update.** `InventoryUpdate` carries the number of changes and, for each, its kind (one added, two modified, three removed) and the

@@ -2,8 +2,8 @@
 
 This page covers the item layer of M9. Its first part, M9a, is the contract minimum: the item templates, the inventory and the paperdoll, the penalties of
 weight and grade, the armour sets, the shots and the arrows, and the bridge's items. The second part, M9b, is the client-demo features: the warehouse, the
-enchanting, the hennas and the remaining item handlers. M9b is in progress: the enchant functions, the enchant process, the client's path to it and the
-hennas are in code, and the warehouse is not.
+enchanting, the hennas and the remaining item handlers. M9b is in progress: the enchant functions, the enchant process, the client's path to it, the hennas, the conditions of an item,
+the item skills and the extractable items are in code, and the warehouse is not.
 
 ## The item templates
 
@@ -75,6 +75,40 @@ the kind is charged for the character's next attack. The attack then doubles its
 - A bow takes one arrow for each shot, a crossbow one bolt. Without one, the attack is refused, as the reference's attack is.
 - From a client, `UseItem` on a shot reaches the `Shots` item handler, which charges it through the same rule; this closes the client's half of the M9a
   shot criterion, which had only the bridge's automatic shots.
+
+## The conditions of an item and the item's skills
+
+A carried item's conditions are checked before it is used or worn, as the reference's `UseItem` checks them (`ItemConditions`, over the same
+evaluator as a skill's condition). The item is both the effector and the target of the check, as the reference passes the player twice. A check
+the port cannot evaluate refuses the use and is logged once; a failed check sends the port's "You cannot use this item now" line, because the
+port has no system-message packet. A worn item is not checked again, as the reference does not check it either. The checks the evaluator
+supports are in [skills-effects-conditions.md](skills-effects-conditions.md#conditions).
+
+An item whose `handler` is `ItemSkills`, `ItemSkillsTemplate` or `Elixir` gives the skills of its `<skills>` block (`Player.UseItemSkills`):
+
+- each skill is built from the datapack and applied at once, with no cast time, through the trigger path of the cast flow, so its reuse starts
+  and its effects land as a normal cast's would;
+- an item skill with a stub effect, a condition the port cannot test, a reuse that has not passed, or an item the skill spends that the
+  character lacks refuses the use before anything changes;
+- the item is spent by its default action (`CAPSULE` and `SKILL_REDUCE` with `immediate_effect`, and no skill of its own spending an item),
+  and the client is sent the change and its new information.
+
+The item's own reuse delay (`reuse_delay`) is not tracked: the port has no item-reuse table, and the skill's own reuse stands for it. The
+reference's `checkReuse` of the item is not made for the same reason.
+
+An item whose `handler` is `ExtractableItems` gives the products of its `<capsuled_items>` (`Items.Handlers.ExtractableItems`): the pack is
+spent first, each product's chance is rolled, its count is multiplied by `RateExtractable`, and the products are added. A stackable product is
+one stack; a non-stackable one gives one item for each count. The use is refused when the inventory is over 80 per cent of its places, as the
+reference refuses it. Two differences are recorded here: the chance is read as a percentage, as the data writes it (the reference's handler
+rolls it over 100000, which looks like a defect of the reference, and its own `RestorationRandom` reads its chances as percentages); and the
+reference's loop that repeats until the minimum number of products is extracted is cut off after a pass that adds nothing, because the
+reference's loop would never end when no chance passes.
+
+The two effects that give items to a capsule's or an extractable item's skill are handlers now (`Effects.Restoration` and
+`Effects.RestorationRandom`). `Restoration` gives one item of its fixed count without the extractable rate, as the reference does;
+`RestorationRandom` rolls its groups as a chance out of 100 and gives the items of the group the roll falls in, each count multiplied by
+`RateExtractable` and enchanted in its range. Both send the item list; the reference's per-item "you obtained" lines are not sent, since the
+port has no system-message packet.
 
 ## Enchanting
 
@@ -184,6 +218,12 @@ statements are not run against a database in this milestone's checks.
 - The attribute bonuses of the armour sets, which need the attribute functions.
 - The fishing shot: the port has no fishing, so the handler is refused.
 - The warehouse, the freight, the refund and the elemental attributes (M9b). The hennas are in code.
+- The remaining item handlers, each with the reason it waits: `Book` (the `data/html/help` pages are not in the trimmed datapack), `Calculator`
+  and `RollingDice` (their packets are not ported), `SummonItems` and `PetFood` (the pets are M10b), `EnchantAttribute` (the elemental
+  attributes), and the handlers of the unported systems (`Bypass`, `Maps`, `Recipes`, `MercTicket`, `Seed`, `Harvester`, `Disguise`,
+  `NicknameColor`, `CharmOfCourage`, `TeleportBookmark`, `SpecialXMas`, `SevenSignsRecord`, `EventItem`). An item that names one of them is
+  logged once and its use does nothing.
+- The item's own reuse delay and the extractable rate of the reference's chance roll (see above).
 - The client check: no client has equipped an item, fired a shot or enchanted anything in the port.
 - The shot count per attack is the weapon's datapack attribute, as the port reads it. The reference's handler is the source to confirm it against when a
   client run is possible.

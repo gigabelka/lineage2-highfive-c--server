@@ -81,6 +81,10 @@ M10a adds three more files that follow GPL reference files, under the same open 
 (`Summon.java`), its intelligence (`SummonAI.java`) and the decay and the follow task managers are MIT in the reference, so their ports are
 MIT without a question.
 
+M9b adds one more file under the same open decision: `src/L2.GameServer/Items/Handlers/ItemSkills.cs` follows
+`ref:dist/game/data/scripts/handlers/items/ItemSkillsTemplate.java`, which carries the GPL header, while the `ItemSkills.java` and `Elixir.java`
+it extends are MIT. The port's file carries the MIT header, and `NOTICE` records it.
+
 M13 adds the second password under the same open decision: `src/L2.GameServer/Security/SecondaryAuthConfig.cs`, `SecondaryAuthStore.cs` and
 `SecondaryPasswordAuth.cs`, and `src/L2.GameServer/Clients/SecondaryAuthPackets.cs`, follow `data/xml/SecondaryAuthData.java`,
 `security/SecondaryPasswordAuth.java` and the six `RequestEx2ndPassword*`/`Ex2ndPassword*` packets, which carry the GPL header. The reference's
@@ -310,8 +314,18 @@ has the reference's slots (none for a base class, two for a first profession, th
 is calculated with the five-point cap, and the client's packets (`0xC3`, `0xC4`, `0x6F`, `0x70`, `0x71`, `0x72`) are answered with the reference's
 `0xEE`, `0xE4`, `0xE6`, `0xE7` and `0xE5`. The window has no symbol maker NPC in the sandbox, so `//henna` opens it. The worn hennas are read and written
 with the character in `character_hennas` (`class_index` zero; the reference writes each change at once). The tests are `HennasTests`,
-`PlayerHennasTests` and the loopback `HennaClientTests`. The warehouse, the freight, the refund, the elemental attributes and the remaining item
-handlers are not started.
+`PlayerHennasTests` and the loopback `HennaClientTests`.
+The item handlers of M9b are in code too: the conditions of a carried item are checked before it is used or worn (`Items.ItemConditions` over the
+evaluator of the skills, extended with the player, target, zone and category checks the item data uses), and an item's skills are applied at once
+by `Player.UseItemSkills` through the item handlers `ItemSkills`/`ItemSkillsTemplate`/`Elixir` (an item skill with a stub effect or an untestable
+condition is refused before anything changes, and the item is spent by its default action). The extractable items are
+`Items.Handlers.ExtractableItems` with the `RateExtractable` rate of `Rates.ini` (now `ItemSettings`), and the two item-granting effects
+`Restoration` and `RestorationRandom` are handlers, which brings the effect stubs to 105. The chance of an extractable product is read as a
+percentage, which is recorded as a difference from the reference's handler (its own `RestorationRandom` reads percentages), and its
+minimum-count loop is cut off when a pass adds nothing, because the reference's loop would not end. The item's own reuse delay is not tracked.
+The tests are `ItemConditionsTests`, `ItemSkillsHandlerTests`, `ExtractableItemsHandlerTests`, `ItemEffectTests`, the loopback
+`UseItemClientTests`, and the new cases of `SkillConditionTests`. The warehouse, the freight, the refund, the elemental attributes, the
+`Book`/`Calculator`/`RollingDice`/`SummonItems`/`PetFood`/`EnchantAttribute` handlers and the enchant options and skills are not started.
 
 *Implementation notes (M10a):* The servitor is `L2.GameServer.Actors.Servitor`, a `Summon`: the abstract base, which holds the owner, the intelligence and
 the placement beside the owner. Kat the Cat is summoned through its skill's `Summon` effect (`Effects/Handlers/SummonEffects.cs`), which makes it
