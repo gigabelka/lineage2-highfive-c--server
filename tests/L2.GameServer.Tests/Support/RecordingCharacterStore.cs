@@ -93,7 +93,9 @@ internal static class CharacterRecords
         int level = 1,
         long lastAccess = 0,
         long deleteTime = 0,
-        int accessLevel = 0) => new()
+        int accessLevel = 0,
+        int karma = 0,
+        int clanId = 0) => new()
     {
         ObjectId = objectId,
         Name = name,
@@ -115,10 +117,10 @@ internal static class CharacterRecords
         CurrentMp = 50,
         MaxCp = 60,
         CurrentCp = 60,
-        Karma = 0,
+        Karma = karma,
         PkKills = 0,
         PvpKills = 0,
-        ClanId = 0,
+        ClanId = clanId,
         X = 82512,
         Y = 148649,
         Z = -3495,

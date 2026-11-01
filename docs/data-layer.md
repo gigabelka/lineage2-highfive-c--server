@@ -121,8 +121,8 @@ four (`ApplySkillEffects`, `BlockAction`, `CpHealOverTime` and `EnlargeAbnormalS
 `ConditionRegistry` holds the 91 attribute names of the reference's condition switches, by element: 64 for `player`, 19 for `target`, 5 for `using` and
 3 for `game`. Matching is case-insensitive, as the reference's `toLowerCase` makes it.
 
-Every entry is a stub at M4: `Implemented` is false, and the handler that builds the effect or the condition arrives with its wave (M6c and M6d for the
-effects, and the condition handlers with the milestones that need them). A stub resolves its name and the datapack's check or effect is read. The
+Every entry is a stub at M4: `Implemented` is false, and the handler that builds the effect or the condition arrives with its wave (M6d for the effects,
+and the condition handlers with the milestones that need them). A stub resolves its name and the datapack's check or effect is read. The
 registry test reports every name the datapack uses that is not in the table, so a name missing from the table is a failing test, not a silent drop.
 
 ## The counts, and two figures of the plan
@@ -150,7 +150,7 @@ port's own count and moves only when the datapack does.
 
 - The Stat enum of M5 is in place (`StatNames`); funcs keep their XML stat names and the datapack test checks that each one resolves.
 - The enchant item data (`EnchantItem*.xml`) is M9b, and it is not loaded.
-- The typed readers of the element records named above, and the stub waves of M6c and M6d.
+- The typed readers of the element records named above, and the stub waves of M6d.
 
 ## Tests
 

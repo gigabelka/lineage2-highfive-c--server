@@ -10,13 +10,16 @@ namespace L2.GameServer.Tests.Support;
 /// </summary>
 internal static class NpcFixtures
 {
-    public static NpcTemplate Template(int id, int level = 40, string type = "Monster", double walk = 80, double run = 174)
+    /// <summary>A monster's template. The clans, when given, are the names of its AI clan list, such as ORC or ALL.</summary>
+    public static NpcTemplate Template(int id, int level = 40, string type = "Monster", double walk = 80, double run = 174, params string[] clans)
     {
         var name = $"Test monster {id}";
         var walkText = walk.ToString(CultureInfo.InvariantCulture);
         var runText = run.ToString(CultureInfo.InvariantCulture);
+        var clanList = clans.Length == 0 ? string.Empty : $"<ai><clanList>{string.Concat(clans.Select(clan => $"<clan>{clan}</clan>"))}</clanList></ai>";
         var source = XElement.Parse($"""
             <npc id="{id}" level="{level}" type="{type}" name="{name}">
+              {clanList}
               <stats>
                 <vitals hp="1000" hpRegen="4.5" mp="500" mpRegen="1.8" />
                 <attack physical="150" magical="120" random="30" critical="4" accuracy="4" attackSpeed="253" type="SWORD" range="40" />

@@ -346,6 +346,12 @@ public abstract class Creature(WorldRegistry registry, int objectId, string name
     /// <summary>Whether the creature is a servitor. Only a servitor takes the share of its master's statistics.</summary>
     public virtual bool IsServitor => false;
 
+    /// <summary>Whether the creature is a pet. The pets come with M10b.</summary>
+    public virtual bool IsPet => false;
+
+    /// <summary>Whether the creature is a summon: a servitor or a pet.</summary>
+    public bool IsSummon => this is Summon;
+
     /// <summary>Whether the creature is channelling a skill. The reference's channelled skills come with M6a, so no creature channels yet.</summary>
     public virtual bool IsChanneling => false;
 

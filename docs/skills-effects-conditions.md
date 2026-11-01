@@ -1,12 +1,13 @@
 # Skills, effects and the effect list
 
-This page covers M6a, the core of the skill engine: the skill model, the enumerations the datapack names, the catalogue of the 165
-effect handlers, the effect base that the handlers of M6d extend, and the effect list of a creature with its stacking, its limits,
-its timers and its flags. The reference's description is `ref:docs/18-skills-effects-conditions.md`, and where that document and the
-code disagree the code is followed (see [Corrections to the reference's document](#corrections-to-the-reference-s-document)).
+This page covers two parts of the skill engine. M6a is the core: the skill model, the enumerations the datapack names, the catalogue of
+the 165 effect handlers, the effect base that the handlers of M6d extend, and the effect list of a creature with its stacking, its
+limits, its timers and its flags. M6c is the target handlers: the 34 handlers that select the objects a skill reaches, and the checks
+they share. The reference's description is `ref:docs/18-skills-effects-conditions.md`, and where that document and the code disagree the
+code is followed (see [Corrections to the reference's document](#corrections-to-the-reference-s-document)).
 
-Not in this part: casting, target handlers, effect handlers, conditions, channelling, enchanting, the skill trees, and the packets
-that show buffs to a client. Each is listed with its milestone under [What is not here](#what-is-not-here).
+Not in this part: casting, effect handlers, conditions, channelling, enchanting, the skill trees, and the packets that show buffs to a
+client. Each is listed with its milestone under [What is not here](#what-is-not-here).
 
 ## The skill model
 
@@ -186,6 +187,60 @@ run it when a timed buff joins it, through a queue that any thread may fill; onl
 taken in the wrong order. A list leaves the task when it has no timed buff left. The reference runs a task per creature and a task per
 effect; the port has one, because the game tick is the only clock the port has.
 
+## Target handlers
+
+`Skill.GetTargetList(caster, onlyFirst, target, groundPoint)` is the reference's `Skill.getTargetList`. It finds the handler of the skill's
+target type in `TargetHandlers` and returns what the handler selects. The table holds 34 handlers, one for each target type the reference
+implements (`ref:dist/game/data/scripts/handlers/skill/targets/`), from a fixed list rather than by reflection. The reference has no handler
+for `AREA_UNDEAD`, `CORPSE`, `NONE` and `UNDEAD`, so a skill of one of them reaches nothing, as it does in the reference.
+
+A handler is an `ITargetTypeHandler` that takes a `SkillTargetRequest`: the skill, the caster, whether the first target is enough, the
+creature the caster targets, and the point of a ground skill. It returns the objects in the reference's order. The reference reads the
+target and the ground point from the caster; the port takes them as arguments, because a caster has no target before the casting that
+follows M6c. The handlers are in `src/L2.GameServer/Skills/Targets/`, grouped by family, and each file names the Java classes it ports:
+`SingleTargets.cs`, `SummonTargets.cs`, `PartyTargets.cs`, `ClanTargets.cs`, `CorpseTargets.cs` and `AreaTargets.cs`.
+
+The checks the families share are in `TargetRules.cs`: `CheckForAreaOffensiveSkills` (the reference's
+`Skill.checkForAreaOffensiveSkills`), `CheckPvpSkill` (`Player.checkPvpSkill`), `AddCharacter` and `AddSummon` (the radius and the death
+state), and the party and clan relations. `AreaSearch` holds the steps the three area handlers share. A summon acts for its owner, as the
+reference's `Summon.asPlayer` does: its party, its clan and its player are its owner's.
+
+What the reference reads and the port does not have yet, with the milestone that brings each:
+
+- **Zones.** No zone is loaded before M7, so no creature stands in an arena (`TargetRules.InArena` is false). The peace-zone and siege
+  branches are not written.
+- **The PvP flag.** It comes with O1, and no player has one. Karma is the only sign of a player that a harmful skill reaches, so a harmful
+  skill does not reach a player with no karma.
+- **Duels, the Olympiad, events, observers and auto-play.** Not ported, so their branches are absent.
+- **Alliances and command channels.** Not ported. A clan is the `ClanId` of a player, and a command channel is the caster's party.
+- **The Ctrl key.** A skill request carries no Ctrl flag, so a harmful skill does not reach a party member, which the reference allows with
+  Ctrl held.
+- **Doors, chests, artefacts and flag poles.** None exists. `HOLY` and `UNLOCKABLE` select nothing, and `FLAGPOLE` selects the target a
+  player names.
+- **Geodata.** The line-of-sight check (`GeoEngine.canSeeTarget`) is not ported, so every creature in range is visible, as in the
+  no-geodata mode of M3c.
+- **Messages.** The reference sends the caster a system message when the target is wrong. The port has no system-message layer and sends
+  none.
+- **Summons.** `Player.Summon` is null until M10a and M10b, so the handlers that select a servitor or a pet select nothing for now. The
+  tests give the summons of their own (`TestServitor` and `TestPet`).
+- **Monsters and guards.** No `Monster` class exists before M7, so every attackable NPC is a monster for the handlers, through
+  `IsAttackable`. The split of guards from monsters comes with M7.
+- **Corpse age.** The reference's `isOldCorpse` check, which stops an HP-draining skill on a corpse that is too old, needs the decay timer
+  of M7, so it is not in `CorpseMob`.
+- **NPC clans.** A template's clans are read from its `ai/clanList` as names. The clan `ALL` is every clan, as the reference reads it. The
+  reference maps names to ids; the port compares names, which gives the same answers.
+
+Three things of the reference the port does not copy:
+
+- `Skill.getTargetList` drops the players from a monster's result, but only when that result is a `LinkedList`, and no handler returns one.
+  The filter never runs in the reference, so the port has none.
+- The servitor check of `CorpseMob` (a summon skill on a servitor) cannot apply, because the handler refuses every target that is not an
+  attackable, and a servitor is not one. The port leaves it out.
+- The `CharComparator` of `AreaFriendly` is never used, so it is not ported.
+
+One case is not reproduced: for a monster caster with no cast range and the first-only request, the reference's `AREA_FRIENDLY` returns the
+target before it fails on the caster's player, and the port returns nothing.
+
 ## Corrections to the reference's document
 
 The counts that `ref:docs/18-skills-effects-conditions.md` and PLAN.md give differ from the reference's code, and the code is followed:
@@ -202,14 +257,16 @@ Two differences of the port from the reference's code:
 
 ## What is not here
 
-- **Casting** (`doCast`, the hit and cool times, the MP and item consumption, the reuse check, the range check) comes with the targets of
-  M6c, because a cast resolves its targets through the target handlers. `Creature.IsCastingNow` is false until then.
-- **Target handlers** (the 38 target types) are M6c. Until then the target type is read and not resolved.
-- **Party-scoped affect scope.** `PARTY` is resolved by `PartyScope` (M6b, see [party.md](party.md)). The reference declares `PARTY_PLEDGE` and
-  reads it nowhere, so the port has no code for it yet.
+- **Casting** (`doCast`, the hit and cool times, the MP and item consumption, the reuse check, the range check) is not in M6c. It resolves
+  its targets through the table above, and it applies effects, so it comes with the first effect wave of M6d, where a cast can be checked
+  end to end. `Creature.IsCastingNow` is false until then.
+- **Party-scoped affect scope.** `PARTY` is resolved by `PartyScope` (M6b, see [party.md](party.md)). The reference declares `PARTY_PLEDGE`
+  and reads it nowhere, so the port has no code for it. The target type `PARTY_CLAN` covers what the name suggests: the caster's party and
+  clan in range.
 - **Effect handlers** (165) are M6d, in waves ordered by how many skills use them. The stub count is still 165.
-- **Conditions** (the preconditions of a level, the conditions of an effect and of a function) are evaluated from M6c on. A level that has one
-  can be built, and its check throws `NotSupportedException`.
+- **Conditions** (the preconditions of a level, the conditions of an effect and of a function) are not evaluated yet. A level that has one
+  can be built, and its check throws `NotSupportedException`. The plan names no milestone for them; they come with the first effect wave of
+  M6d, which is the first code that reads them.
 - **Channelling.** The fields are read (`ChannelingSkillId` and the tick times), and the operate types CA1 and CA5 are channelling. The loop
   that casts the channelled skill on each tick runs with the casting.
 - **Enchanting** (the books, the success rates, the reset) is M9b. The route and the step of a level are read; the enchant functions
@@ -226,6 +283,8 @@ Two differences of the port from the reference's code:
 ## Tests
 
 `L2.GameServer.Tests` holds the enumeration and name tests (`SkillEnumsTests`), the `Skill` tests, the settings tests, the catalogue and
-the stat-function tests, and the effect-list tests, which step the world's tick and check each rule above. `L2.Integration.Tests` builds
-every level of the trimmed datapack into a `Skill` with no handler loaded, and reads the shipped `Player.ini`. Without the database the
-solution passes 834 tests, and the 22 that need it are skipped.
+the stat-function tests, and the effect-list tests, which step the world's tick and check each rule above. The target tests are in
+`Skills/Targets/`: `TargetHandlersTests` checks the table against the 38 target types, `TargetRulesTests` the shared checks, and the four
+family files place players, summons and monsters in a world and check the objects each handler selects. `Actors/NpcClanTests` checks the
+clans of the templates. `L2.Integration.Tests` builds every level of the trimmed datapack into a `Skill` with no handler loaded, and reads
+the shipped `Player.ini`. Without the database the solution passes 936 tests, and the 22 that need it are skipped.

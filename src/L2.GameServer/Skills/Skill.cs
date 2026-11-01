@@ -1,11 +1,14 @@
 #nullable enable
 // Ported from L2J Mobius CT 2.6, java/org/l2jmobius/gameserver/mechanics/skill/Skill.java (the fields a skill level reads from its datapack set, the predicates on them, the power, and the application of the effects by scope) (MIT, Copyright (c) 2013 L2jMobius).
 // See NOTICE in the repository root.
+using L2.Commons.Util;
 using L2.GameServer.Actors;
 using L2.GameServer.Data;
 using L2.GameServer.Documents;
 using L2.GameServer.Effects;
+using L2.GameServer.Skills.Targets;
 using L2.GameServer.Stats;
+using L2.GameServer.World;
 
 namespace L2.GameServer.Skills;
 
@@ -590,6 +593,28 @@ public sealed class Skill : IFormulaSkill
 
         return created;
     }
+
+    /// <summary>
+    /// The objects the skill reaches when the caster uses it: the reference's Skill.getTargetList, through the handler of the target type. A target type
+    /// with no handler reaches nothing. <paramref name="target"/> is the creature the caster targets, and <paramref name="groundPoint"/> the point a
+    /// ground skill is cast at.
+    /// </summary>
+    public IReadOnlyList<WorldObject> GetTargetList(Creature caster, bool onlyFirst, Creature? target, Location? groundPoint = null)
+    {
+        var handler = TargetHandlers.Find(TargetType);
+        if (handler is null)
+        {
+            return [];
+        }
+
+        return handler.GetTargetList(new SkillTargetRequest(this, caster, onlyFirst, target, groundPoint));
+    }
+
+    /// <summary>
+    /// The number of targets an area may hold. The datapack gives a range, and the reference draws a number in it at random for each use; zero is no
+    /// limit.
+    /// </summary>
+    public int RollAffectLimit() => AffectLimit.Low + Rnd.Get(AffectLimit.High);
 
     public override string ToString() => $"Skill {Id} level {Level} ({Name})";
 }

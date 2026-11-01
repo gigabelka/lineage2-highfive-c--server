@@ -96,8 +96,9 @@ usual. The port keeps the shipped value, so that the behaviour is the reference'
 caster alone when it has no party and is alive and in range.
 
 `PARTY_PLEDGE` is declared by the reference and read nowhere. The port has no code for it, so a skill that names it has no targets from this
-function. PLAN.md asked for both scopes; the reference gives behaviour only for the first, and the choice of what `PARTY_PLEDGE` means
-belongs to the target handlers of M6c.
+function. PLAN.md asked for both scopes; the reference gives behaviour only for the first. The reference's party-and-clan target is the
+target type `PARTY_CLAN`, which M6c implements in `Skills/Targets/PartyTargets.cs`: the caster, and the players in range that share its
+party or its clan, with their summons.
 
 ## Range
 
@@ -151,7 +152,7 @@ Each item is named with the milestone that owns it, or with the reason it has no
   has no premium rate.
 - **The command channel, the dimensional rift, the duel, the festival and the party-match rooms.** Each is a separate subsystem, and none is
   in scope. Their hooks in `removePartyMember` and `addPartyMember` are left out with them.
-- **Abort of a channelling on leaving**: channelling comes with M6c's casting.
+- **Abort of a channelling on leaving**: channelling comes with the casting that follows M6c (see [skills-effects-conditions.md](skills-effects-conditions.md)).
 
 ## Tests
 
@@ -164,6 +165,6 @@ by hand in the test.
 
 ## Exit
 
-The exit criterion of M6 is "a party buff lands on all members". That needs the target handlers of M6c and the buff effects of M6d; M6b
-provides the membership and the members' list the buff reads, through `PartyScope`. M6b's own checks are the tests above and the shipped
-configuration test.
+The exit criterion of M6 is "a party buff lands on all members". The target handlers of M6c are in code: `PARTY`, `PARTY_MEMBER`,
+`PARTY_NOTME`, `PARTY_OTHER`, `TARGET_PARTY`, `PARTY_CLAN` and `COMMAND_CHANNEL` select the members. What is still missing is the casting
+that applies the buff, and the buff effects of M6d. M6b's own checks are the tests above and the shipped configuration test.

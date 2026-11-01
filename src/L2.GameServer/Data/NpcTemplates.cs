@@ -10,7 +10,17 @@ namespace L2.GameServer.Data;
 /// One NPC template of <c>stats/npcs</c>: its id, name, type and level. <see cref="Source"/> is the element, which the typed readers of M5 (stats) and
 /// M7 (AI and drops) read; M4 loads and identifies the templates and keeps the rest for them.
 /// </summary>
-public sealed record NpcTemplate(int Id, string Name, string Type, int Level, XElement Source);
+public sealed record NpcTemplate(int Id, string Name, string Type, int Level, XElement Source)
+{
+    /// <summary>The clans the template names in its AI clan list, such as ORC or ALL. A template with no clan list names none.</summary>
+    public IReadOnlySet<string> Clans { get; } = ReadClans(Source);
+
+    private static HashSet<string> ReadClans(XElement source)
+    {
+        var clans = source.Element("ai")?.Element("clanList")?.Elements("clan") ?? Enumerable.Empty<XElement>();
+        return new HashSet<string>(clans.Select(clan => clan.Value.Trim()));
+    }
+}
 
 /// <summary>The NPC templates of the datapack, keyed by id. A custom template replaces the base one with the same id.</summary>
 public sealed class NpcTemplates
