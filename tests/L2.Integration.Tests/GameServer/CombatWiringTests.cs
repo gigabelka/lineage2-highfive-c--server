@@ -3,6 +3,7 @@ using L2.Commons.Config;
 using L2.Commons.Scheduling;
 using L2.GameServer;
 using L2.GameServer.Data;
+using L2.GameServer.Groups;
 using L2.GameServer.Skills;
 using L2.GameServer.Stats;
 using L2.GameServer.World;
@@ -52,7 +53,8 @@ public sealed class CombatWiringTests
             DatapackFixture.Root,
             DatapackOptions.Shipped,
             combat,
-            SkillSettings.From(IniConfigReader.Parse(string.Empty)));
+            SkillSettings.From(IniConfigReader.Parse(string.Empty)),
+            PartySettings.From(IniConfigReader.Parse(string.Empty), IniConfigReader.Parse(string.Empty)));
 
         using var provider = services.BuildServiceProvider();
         var world = provider.GetRequiredService<WorldRegistry>();

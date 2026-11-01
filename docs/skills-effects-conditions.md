@@ -205,6 +205,8 @@ Two differences of the port from the reference's code:
 - **Casting** (`doCast`, the hit and cool times, the MP and item consumption, the reuse check, the range check) comes with the targets of
   M6c, because a cast resolves its targets through the target handlers. `Creature.IsCastingNow` is false until then.
 - **Target handlers** (the 38 target types) are M6c. Until then the target type is read and not resolved.
+- **Party-scoped affect scope.** `PARTY` is resolved by `PartyScope` (M6b, see [party.md](party.md)). The reference declares `PARTY_PLEDGE` and
+  reads it nowhere, so the port has no code for it yet.
 - **Effect handlers** (165) are M6d, in waves ordered by how many skills use them. The stub count is still 165.
 - **Conditions** (the preconditions of a level, the conditions of an effect and of a function) are evaluated from M6c on. A level that has one
   can be built, and its check throws `NotSupportedException`.

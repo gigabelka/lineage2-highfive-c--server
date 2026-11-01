@@ -50,6 +50,6 @@ internal static class PlayerFixtures
         return new Player(registry, CharacterRecords.Create(objectId, name, account: "account"), FighterTemplate, LevelUps, new PlayerInventory([sword]));
     }
 
-    public static Player Create(WorldRegistry registry, int objectId, string name) =>
-        new(registry, CharacterRecords.Create(objectId, name, account: "account"), FighterTemplate, LevelUps, new PlayerInventory([]));
+    public static Player Create(WorldRegistry registry, int objectId, string name, int level = 1) =>
+        new(registry, CharacterRecords.Create(objectId, name, account: "account", level: level), FighterTemplate, LevelUps, new PlayerInventory([]));
 }

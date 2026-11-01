@@ -1,6 +1,7 @@
 #nullable enable
 using L2.GameServer.Characters;
 using L2.GameServer.Data;
+using L2.GameServer.Groups;
 using L2.GameServer.Items;
 using L2.GameServer.Stats;
 using L2.GameServer.World;
@@ -89,6 +90,12 @@ public sealed class Player : Playable
     public int PvpKills { get; }
 
     public int ClanId { get; }
+
+    /// <summary>The party this character is in, or null. The party sets it when the character joins or leaves.</summary>
+    public Party? Party { get; internal set; }
+
+    /// <summary>True while the character is in a party.</summary>
+    public bool IsInParty => Party is not null;
 
     /// <summary>A negative access level marks a banned character. The enter-world packet is refused for it.</summary>
     public int AccessLevel { get; }

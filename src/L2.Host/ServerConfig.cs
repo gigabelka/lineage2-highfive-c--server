@@ -2,6 +2,7 @@ using L2.Commons.Config;
 using L2.GameServer.Characters;
 using L2.GameServer.Clients;
 using L2.GameServer.Data;
+using L2.GameServer.Groups;
 using L2.GameServer.Link;
 using L2.GameServer.Sandbox;
 using L2.GameServer.Skills;
@@ -37,7 +38,8 @@ public sealed record ServerConfig(
     SandboxConfig? GameSandbox,
     DatapackOptions? GameDatapack,
     CombatSettings? GameCombat,
-    SkillSettings? GameSkills)
+    SkillSettings? GameSkills,
+    PartySettings? GameParty)
 {
     /// <summary>Reads the configuration files of <paramref name="configDirectory"/> for <paramref name="role"/>.</summary>
     public static ServerConfig Load(string configDirectory, ServerRole role, ILogger logger)
@@ -69,6 +71,7 @@ public sealed record ServerConfig(
         DatapackOptions? gameDatapack = null;
         CombatSettings? gameCombat = null;
         SkillSettings? gameSkills = null;
+        PartySettings? gameParty = null;
         if (role != ServerRole.Login)
         {
             var general = IniConfigReader.Load(Path.Combine(configDirectory, "General.ini"), logger: logger);
@@ -91,6 +94,7 @@ public sealed record ServerConfig(
                 general,
                 IniConfigReader.Load(Path.Combine(custom, "ClassBalance.ini"), logger: logger));
             gameSkills = SkillSettings.From(player);
+            gameParty = PartySettings.From(player, IniConfigReader.Load(Path.Combine(configDirectory, "Rates.ini"), logger: logger));
         }
 
         return new ServerConfig(
@@ -111,7 +115,8 @@ public sealed record ServerConfig(
             gameSandbox,
             gameDatapack,
             gameCombat,
-            gameSkills);
+            gameSkills,
+            gameParty);
     }
 }
 

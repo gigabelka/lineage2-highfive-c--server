@@ -4,6 +4,7 @@
 using System.Collections.Concurrent;
 using L2.GameServer.Actors;
 using L2.GameServer.Effects;
+using L2.GameServer.Groups;
 using L2.GameServer.Instances;
 using L2.GameServer.Movement;
 using L2.GameServer.Skills;
@@ -38,6 +39,7 @@ public sealed class WorldRegistry
         MovementTaskManager movement,
         CombatTables combat,
         SkillSettings skills,
+        PartySettings parties,
         EffectTaskManager effects)
     {
         Grid = grid;
@@ -45,6 +47,7 @@ public sealed class WorldRegistry
         Movement = movement;
         Combat = combat;
         Skills = skills;
+        Parties = parties;
         Effects = effects;
         _instances[MultiverseInstanceId] = new InstanceWorld(MultiverseInstanceId, pvp: false, exitLocation: null);
         _instances[UniverseInstanceId] = new InstanceWorld(UniverseInstanceId, pvp: false, exitLocation: null);
@@ -63,6 +66,9 @@ public sealed class WorldRegistry
 
     /// <summary>The settings of the skills and the effects: the buff limits, the effect tick, and the duration and reuse overrides.</summary>
     public SkillSettings Skills { get; }
+
+    /// <summary>The settings of the parties: the range of a shared kill, the leader rule, the experience cutoff and the party rates.</summary>
+    public PartySettings Parties { get; }
 
     /// <summary>The effect task. A creature's effect list registers with it when it holds a timed buff.</summary>
     public EffectTaskManager Effects { get; }

@@ -1,4 +1,5 @@
 using L2.GameServer.Effects;
+using L2.GameServer.Groups;
 using L2.GameServer.Movement;
 using L2.GameServer.Skills;
 using L2.GameServer.Stats;
@@ -36,7 +37,7 @@ internal sealed class WorldFixture
         NeighborTurnOnTime: TimeSpan.FromSeconds(1),
         NeighborTurnOffTime: TimeSpan.FromSeconds(90));
 
-    public static WorldFixture Create(WorldConfig? config = null, CombatTables? combat = null, SkillSettings? skills = null)
+    public static WorldFixture Create(WorldConfig? config = null, CombatTables? combat = null, SkillSettings? skills = null, PartySettings? parties = null)
     {
         var scheduler = new ManualScheduler();
         var time = new FakeTimeProvider(LocalMidnight());
@@ -44,7 +45,7 @@ internal sealed class WorldFixture
         var movement = new MovementTaskManager(scheduler, NullLogger<MovementTaskManager>.Instance);
         var effects = new EffectTaskManager(scheduler, clock, NullLogger<EffectTaskManager>.Instance);
         var grid = new WorldRegionGrid(scheduler, config ?? DefaultConfig);
-        var registry = new WorldRegistry(grid, clock, movement, combat ?? TestCombat.Shared, skills ?? TestSkills.Default, effects);
+        var registry = new WorldRegistry(grid, clock, movement, combat ?? TestCombat.Shared, skills ?? TestSkills.Default, parties ?? TestParties.Default, effects);
         return new WorldFixture(registry, scheduler, time);
     }
 

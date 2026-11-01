@@ -5,6 +5,7 @@ using L2.GameServer.Characters;
 using L2.GameServer.Clients;
 using L2.GameServer.Data;
 using L2.GameServer.Effects;
+using L2.GameServer.Groups;
 using L2.GameServer.Instances;
 using L2.GameServer.Link;
 using L2.GameServer.Movement;
@@ -31,18 +32,21 @@ public static class GameServerRegistration
     /// <param name="datapack">The custom-file switches of <c>General.ini</c>.</param>
     /// <param name="combat">The combat settings: the formula settings and the class multipliers.</param>
     /// <param name="skills">The skill and effect settings: the buff limits, the effect tick, and the duration and reuse overrides.</param>
+    /// <param name="parties">The party settings: the range of a shared kill, the leader rule, the experience cutoff and the party rates.</param>
     public static IServiceCollection AddGameWorld(
         this IServiceCollection services,
         WorldConfig config,
         string datapackRoot,
         DatapackOptions datapack,
         CombatSettings combat,
-        SkillSettings skills)
+        SkillSettings skills,
+        PartySettings parties)
     {
         services.AddSingleton(config);
         services.AddSingleton(_ => GameData.Load(datapackRoot, datapack));
         services.AddSingleton(provider => CombatTables.From(provider.GetRequiredService<GameData>(), combat.Rules, combat.ClassBalance));
         services.AddSingleton(skills);
+        services.AddSingleton(parties);
         services.AddSingleton<WorldRegionGrid>();
         services.AddSingleton<GameTimeTaskManager>();
         services.AddSingleton<MovementTaskManager>();

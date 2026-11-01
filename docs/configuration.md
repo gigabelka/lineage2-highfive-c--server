@@ -118,6 +118,10 @@ reference, and the server logs a warning. `StartingLevel`, `StartingSP`, `Starti
 character is level 1 with no skill points and no adena, at the sandbox point, as the shipped values give. See
 [game-network-protocol.md](game-network-protocol.md#creation-screen-selection-and-deletion).
 
+The party reads `AltPartyRange`, `AltLeavePartyLeader` and the `PartyXpCutoff...` keys of `Player.ini`, and `RatePartyXp` and `RatePartySp` of
+`Rates.ini`. The shipped `RatePartyXp` is 0, so a party of two or more shares no experience, as the shipped file gives. The keys, their defaults
+and what they do are in [party.md](party.md#settings).
+
 ## Datapack keys
 
 The game half reads these three keys of `General.ini`. Each one decides whether a `custom` subdirectory of the datapack is read. A custom file
