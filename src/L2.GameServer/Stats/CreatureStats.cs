@@ -113,4 +113,50 @@ public sealed class CreatureStats
 
     /// <summary>Whether the creature cannot be hurt by the trait. The reference counts the invulnerabilities, and the port has none.</summary>
     public bool IsTraitInvul(TraitType trait) => _traitsInvul[(int)trait] > 0;
+
+    /// <summary>
+    /// Adds a defence trait of the class, from a buff or a debuff that resists it. A multiplier below 2 scales the resistance; one of 2 or more makes the
+    /// creature immune to the trait. The reference's <c>DefenceTrait</c> effect calls this when it starts.
+    /// </summary>
+    public void AddDefenceTrait(TraitType trait, float multiplier)
+    {
+        var index = (int)trait;
+        if (multiplier < 2f)
+        {
+            _defenceTraits[index] *= multiplier;
+            _defenceTraitsCount[index]++;
+        }
+        else
+        {
+            _traitsInvul[index]++;
+        }
+    }
+
+    /// <summary>
+    /// Takes back a defence trait that <see cref="AddDefenceTrait"/> added with the same multiplier. A count that is already zero is left as it is, as the
+    /// reference does.
+    /// </summary>
+    public void RemoveDefenceTrait(TraitType trait, float multiplier)
+    {
+        var index = (int)trait;
+        if (multiplier < 2f)
+        {
+            if (_defenceTraitsCount[index] == 0)
+            {
+                return;
+            }
+
+            _defenceTraits[index] /= multiplier;
+            _defenceTraitsCount[index]--;
+        }
+        else
+        {
+            if (_traitsInvul[index] == 0)
+            {
+                return;
+            }
+
+            _traitsInvul[index]--;
+        }
+    }
 }

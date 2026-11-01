@@ -1,12 +1,14 @@
 # Skills, effects and the effect list
 
-This page covers two parts of the skill engine. M6a is the core: the skill model, the enumerations the datapack names, the catalogue of
-the 165 effect handlers, the effect base that the handlers of M6d extend, and the effect list of a creature with its stacking, its
-limits, its timers and its flags. M6c is the target handlers: the 34 handlers that select the objects a skill reaches, and the checks
-they share. The reference's description is `ref:docs/18-skills-effects-conditions.md`, and where that document and the code disagree the
-code is followed (see [Corrections to the reference's document](#corrections-to-the-reference-s-document)).
+This page covers three parts of the skill engine. M6a is the core: the skill model, the enumerations the datapack names, the catalogue of
+the 165 effect handlers, the effect base, and the effect list of a creature with its stacking, its limits, its timers and its flags. M6c
+is the target handlers: the 34 handlers that select the objects a skill reaches, and the checks they share. M6d, the first wave, is the
+casting of a skill from its start to its landing, the conditions the trainers' skills use, and 19 of the 165 effect handlers: the buffs,
+the heals, the damage, the holds and the dispel that the four trainer profiles and the roster need. The reference's description is
+`ref:docs/18-skills-effects-conditions.md`, and where that document and the code disagree the code is followed (see
+[Corrections to the reference's document](#corrections-to-the-reference-s-document)).
 
-Not in this part: casting, effect handlers, conditions, channelling, enchanting, the skill trees, and the packets that show buffs to a
+Not in this part: the other 146 effect handlers, channelling, enchanting, the skill trees, and the packets that show buffs and casts to a
 client. Each is listed with its milestone under [What is not here](#what-is-not-here).
 
 ## The skill model
@@ -87,9 +89,9 @@ as constants: the type it returns from `getEffectType`, the flags it returns fro
 - 101 classes return true from `isInstant`. An instant effect is applied once and never stays on the list.
 
 The table was read from the reference's handler classes (`dist/game/data/scripts/handlers/skill/effects/*.java`) by a script, and the
-tests count the results: 165 entries, 101 instant, 24 with flags. The handlers themselves come with M6d, and each one must return the
-same constants; the catalogue is the reference's, so a skill can read an effect's type without the handler being loaded. The
-`EffectRegistry` of M4 still names the 165 handlers, and every catalogue name is in it.
+tests count the results: 165 entries, 101 instant, 24 with flags. A handler takes its type, its flags and its instant-ness from this table
+through the effect base, so it cannot disagree with the reference, and a skill can read an effect's type without the handler being
+loaded. The `EffectRegistry` of M4 still names the 165 handlers, and every catalogue name is in it.
 
 An effect whose name the catalogue does not hold cannot be read: `EffectCatalogue.Find` throws `KeyNotFoundException`. The reference drops
 such an effect with a warning; the port refuses it, because a silent drop is the failure the plan's registries exist to prevent.
@@ -112,8 +114,9 @@ function's order is the datapack's, or the operation's default, which is the ref
 owned by the effect, so the effect list takes them back by the effect when it ends.
 
 `IEffectFactory` creates an effect from its datapack template when the effect is first applied, not when the skill is loaded. The
-production factory, `DatapackEffectFactory`, names the effect it cannot make: every one of the 165 is a stub until its wave of M6d lands.
-So the datapack loads in full, and a skill whose effect has no handler fails only when it is applied.
+production factory, `DatapackEffectFactory`, makes the 19 effects of the first wave through the table `EffectHandlers`, and names any
+other effect it cannot make: those 146 are stubs until their waves. So the datapack loads in full, and a skill whose effect has no handler
+fails when the effect is created, which a cast does before it spends anything (see [Casting](#casting)).
 
 ### Scopes
 
@@ -187,6 +190,123 @@ run it when a timed buff joins it, through a queue that any thread may fill; onl
 taken in the wrong order. A list leaves the task when it has no timed buff left. The reference runs a task per creature and a task per
 effect; the port has one, because the game tick is the only clock the port has.
 
+## Casting
+
+`SkillCastFlow` (`src/L2.GameServer/Skills/SkillCastFlow.cs`) casts a skill as the reference's `beginCast`, `checkDoCastConditions` and magic
+finalizer do, without the packets. `Start` checks, in the reference's order:
+
+1. The caster is alive (`Dead`), and the skill is not a passive (`Passive`).
+2. A channelled skill, and a skill that spends an item, are refused with `NotSupportedException`: the channelling loop and the inventory come later.
+3. The effects of the skill are created now. A stub effect throws here, before the caster changes anything.
+4. A toggle that is running is stopped, and the result says so (`Toggled`).
+5. The caster is not casting (`Busy`), not in the reuse delay of the skill (`Reuse`), and, for a magic skill that is not static, not muted (`Muted`).
+6. The MP covers the skill's cost and its initial cost (`NotEnoughMp`), and the HP is above the skill's HP cost (`NotEnoughHp`).
+7. The preconditions of the level hold for the caster and the target (`Conditions`, see [Conditions](#conditions)).
+8. The objects the skill reaches are decided, and the cast's target is chosen as the reference does: an aura or a ground skill is aimed at the
+   caster; an area-summon skill at the caster's summon; a skill that reaches the caster or a group, a continuous buff or a heal at the first object
+   it reaches; any other skill at the target the caster chose. No target is refused (`NoTarget`).
+9. The target is within the cast range, measured from the caster to the target's edge, or to the point of a ground skill (`OutOfRange`). A skill of
+   range zero or less has none.
+10. The effects that end on an action stop, the initial MP is spent, the reuse delay starts, and the cast is queued with `SkillCastTaskManager`.
+
+The cast takes its hit time plus its cool time. A skill that is not static goes through the attack speed; a magic skill with a spiritshot
+charged takes 60 per cent of that; a magic skill is raised to 550 ms when its base is over 550 ms, and a physical one to 500 ms when its base
+is 500 ms or more, so the client can show the animation. The
+cast lands at the game tick that many milliseconds later, and a damage can break it only until two ticks before that (`CanAbortCast`).
+
+`Tick` lands a cast when its tick comes, and `SkillCastTaskManager` calls it on each game tick, as the `EffectTaskManager` does for the effects:
+
+- A dead caster's cast does not land.
+- The rest of the MP is spent. A caster with too little MP at that point does not land: the reference's magic finalizer aborts it.
+- The HP cost is taken from the caster.
+- The skill is applied to each target: the effects with their chances, and the buff or debuff reflection of the target, which sends the
+  effects back to the caster. A toggle that is already running is not applied again.
+- The self effects land on the caster, and a self effect that is already on it is replaced.
+- The shot the skill uses is spent: the spiritshot for a magic skill, the soulshot for a physical skill with a physical attack.
+- A suicide skill kills its caster.
+
+A magic or static cast is broken by a damage that reaches it before its interrupt tick (`Creature.BreakCast`); a physical one is not. An attack
+is broken by `BreakAttack`. The state is on the creature: `Cast` (null when none), `IsCastingNow`, `CanAbortCast`, `IsSkillDisabled` and
+`DisableSkill` (the reuse, by the skill's reuse key), `MpConsumeOf` and `MpInitialConsumeOf` (the MP through the consumption functions and the rate
+of the skill's kind), `ReduceCurrentMp`, and `MaxRecoverableHp`, `MaxRecoverableMp` and `MaxRecoverableCp`.
+
+Not in the casting, with its milestone: the channelling loop (a later part of M6d); the item a skill spends (M9a); the move of a character to a
+target that is out of range, which the client and the AI do (M7 and M8); the raid curse, and the blocks of a raid's heal and buff, which need
+the raid's AI of M7; the Olympiad, event and auto-play checks; the `isOverhit` flag and the attack after a cast (`nextActionIsAttack`); the
+recharge of the automatic shots; the line of sight of a ground skill, which needs the geodata; and the messages of the cast, which the packet
+layer sends.
+
+## The first effect wave
+
+The first wave is the 19 effect handlers the four trainer profiles and the Timak and Ragna roster use, in `EffectHandlers`
+(`src/L2.GameServer/Effects/EffectHandlers.cs`), with the classes in `src/L2.GameServer/Effects/Handlers/`. The reference's classes are in
+`ref:dist/game/data/scripts/handlers/skill/effects/`, and each file names the ones it ports.
+
+| Effect | File | What it does |
+|---|---|---|
+| `Buff` | `BuffEffects.cs` | Its stat functions are its effect. It keeps ticking only while its skill is a passive or a toggle. |
+| `Debuff` | `BuffEffects.cs` | A buff of the harmful kind. |
+| `DefenceTrait` | `BuffEffects.cs` | Scales the resistance to each trait its values name (`-50` halves it); a value of 100 or more makes the creature immune. Both are taken back when the buff ends. |
+| `MpConsumePerLevel` | `BuffEffects.cs` | The upkeep of a toggle: on each tick, the power times the ticks times (level − 1) / 7.5, in MP. A toggle stops when the MP does not cover a tick. |
+| `Root` | `ControlEffects.cs` | Stops a movement under way; the flag holds the creature. |
+| `Sleep` | `ControlEffects.cs` | Aborts the attack and the cast of the creature; the flag holds it. |
+| `Stun` | `ControlEffects.cs` | The flag holds it. It does not start on a raid. |
+| `Heal` | `HealEffects.cs` | The power, plus the square root of the caster's magic attack times the shot multiplier, for a skill that is not static, through the heal effect of the target. A magic critical triples it, and a character's class multiplies it for a skill that spends no item. |
+| `CpHeal` | `HealEffects.cs` | CP, up to the recoverable maximum. |
+| `ManaHeal` | `HealEffects.cs` | MP through the MP charge function, unless the skill is static, up to the recoverable maximum. |
+| `ManaHealByLevel` | `HealEffects.cs` | The same, less above the skill's level: 90 per cent at six levels above, 10 per cent at fourteen, and nothing from fifteen. |
+| `HpByLevel` | `HealEffects.cs` | The caster's own HP, up to its maximum. The reference's effector is the one healed. |
+| `MagicalDamage` | `DamageEffects.cs` | The magic damage of the formulas. It may break the target's attack and cast, the target's vengeance may send it back, and a suicide skill kills its caster. |
+| `PhysicalDamage` | `DamageEffects.cs` | The physical damage of the formulas, unless the target evades it. A critical when the skill's base rate is positive. A physical reflection. |
+| `HpDrain` | `DamageEffects.cs` | A magic damage whose part past the target's CP the caster takes as HP, by the power. |
+| `FatalBlow` | `DamageEffects.cs` | A blow damage, doubled on a critical, when the blow rolls. |
+| `DamOverTime` | `DamageEffects.cs` | The power, times the ticks, from the target's HP on each tick. It stops short of killing, unless `canKill` says it may. |
+| `Resurrection` | `RecoveryEffects.cs` | A character's resurrection of a dead character offers it (`Player.PendingRevive`, with the restore of the skill's power). The answer is a packet, which is not ported. A monster's or a summon's resurrection is refused until M7 and M10a. |
+| `DispelBySlot` | `RecoveryEffects.cs` | Takes off the buffs of the named abnormal types whose level is at most the given one, or every one when the given level is negative. |
+
+Three shared rules of the wave:
+
+- A damage that lands on a raid does not break the raid's attack or cast, as in the reference.
+- The formulas draw random rolls (the critical, the shield, the magic failure), so the tests check the direction and the relation of an attack,
+  and not its value. The damage over time has no roll, and its value is exact.
+- The reference's packets and the AI notifications of an effect (`notifyDamageReceived`, the root's and the sleep's AI wake) are not sent. The
+  damage, the heal and the stats are the reference's.
+
+What is not in the wave, and the milestone that brings each:
+
+- `GetAgro`, `TargetMe` and `DeleteHate` (the trainers' Aggression and Peace) need the hate list of the AI: M7.
+- `ConsumeBody` (Corpse Life Drain) needs the decay of a corpse: M7.
+- `Summon`, `SummonPet`, `SummonNpc` and the servitor effects (Summon Kat the Cat, and the servitor heal and recharge) need the servitor of M10a.
+- The other 146 handlers are stubs until their waves. The counter is `EffectRegistry.Count` less `EffectHandlers.Count`, which is 146, and the
+  datapack test asserts it.
+
+Where the port differs from the reference, and why:
+
+- The weapon's crystal grade multiplies a heal by a magic skill when the weapon is S80 or S84 grade. The port has no weapon grade until M9a. The
+  trainers wear C-grade weapons, which give the multiplier of no weapon, so their heals are the reference's.
+- A raid is not stunned. The reference leaves the flag unset and keeps the buff with no effect; the port does not start the effect, so the buff
+  holds only an empty entry, which the reference also keeps (the reference's `EffectList.add` takes an empty buff).
+
+## Conditions
+
+`SkillConditions` (`src/L2.GameServer/Skills/SkillConditions.cs`) evaluates the trees that the datapack writes: `all`, `any` and `not` over the
+attribute checks of a `player`, `target` and `using` element. A skill level holds when every one of its blocks holds, and an effect holds when its
+attach condition and its apply condition do. The checks the first wave evaluates are:
+
+| Element and name | Holds when |
+|---|---|
+| `player canResurrect` | The target is a dead character or summon that is not resurrection-blocked and has no offer waiting. A skill with an affect range always holds. The value of the datapack decides. |
+| `player canSummon` | The caster is a character with no summon out. The mount and the protection checks are not ported. |
+| `target race` | The target's race is the value. A monster's race is its template's `race` element, and a character's is its race. |
+| `using kind` | A monster's attack type is one of the names. A character's weapon is refused with `NotSupportedException` until M9a, which gives the item templates their weapon type. |
+
+Every other check throws `NotSupportedException`, so a skill that needs one is refused before it takes effect, and a name the registry does not know
+throws `InvalidDataException`. The reference's messages for a failed check are not sent. A failed precondition refuses the cast with
+`Conditions`. A stat function with a condition is refused, because the calculator would need the effector of the buff to evaluate it.
+
+The trainers' skills that need the character's weapon (Power Strike and Mortal Blow, with their `using kind`, and Shield Stun) cannot be cast
+until M9a. Disrupt Undead is cast on an undead monster, and Resurrection on a dead character.
+
 ## Target handlers
 
 `Skill.GetTargetList(caster, onlyFirst, target, groundPoint)` is the reference's `Skill.getTargetList`. It finds the handler of the skill's
@@ -257,18 +377,15 @@ Two differences of the port from the reference's code:
 
 ## What is not here
 
-- **Casting** (`doCast`, the hit and cool times, the MP and item consumption, the reuse check, the range check) is not in M6c. It resolves
-  its targets through the table above, and it applies effects, so it comes with the first effect wave of M6d, where a cast can be checked
-  end to end. `Creature.IsCastingNow` is false until then.
+- **Casting and its gaps.** The casting is in place, and its gaps are listed under [Casting](#casting). `Creature.IsCastingNow` is true from
+  the start of a cast until it lands or is broken.
 - **Party-scoped affect scope.** `PARTY` is resolved by `PartyScope` (M6b, see [party.md](party.md)). The reference declares `PARTY_PLEDGE`
   and reads it nowhere, so the port has no code for it. The target type `PARTY_CLAN` covers what the name suggests: the caster's party and
   clan in range.
-- **Effect handlers** (165) are M6d, in waves ordered by how many skills use them. The stub count is still 165.
-- **Conditions** (the preconditions of a level, the conditions of an effect and of a function) are not evaluated yet. A level that has one
-  can be built, and its check throws `NotSupportedException`. The plan names no milestone for them; they come with the first effect wave of
-  M6d, which is the first code that reads them.
-- **Channelling.** The fields are read (`ChannelingSkillId` and the tick times), and the operate types CA1 and CA5 are channelling. The loop
-  that casts the channelled skill on each tick runs with the casting.
+- **Effect handlers.** The first wave is in; the other 146 are stubs until their waves, listed under [The first effect wave](#the-first-effect-wave).
+- **Conditions.** Four checks are evaluated, and the rest throw `NotSupportedException`; see [Conditions](#conditions).
+- **Channelling.** The fields are read (`ChannelingSkillId` and the tick times), and the operate types CA1 and CA5 are channelling. A cast of a
+  channelled skill is refused with `NotSupportedException` until the loop that casts it on each tick is ported.
 - **Enchanting** (the books, the success rates, the reset) is M9b. The route and the step of a level are read; the enchant functions
   (`enchant`, `enchanthp`) throw `NotSupportedException` until M9b.
 - **Skill trees and the hero, Grand Master and clan flags.** The trees of the special categories are not read by the port yet, so those flags
@@ -276,7 +393,7 @@ Two differences of the port from the reference's code:
 - **Packets.** The buff icons, the abnormal status update and the system messages are not sent. Nothing reaches the client from the list yet.
 - **The visual effects** of an abnormal state, the short buff, and the subclass-change stay are not ported.
 - **Protection against a skill** (the reference's `isInvulAgainst`). The per-creature map of protected skills is not ported. The effects that
-  fill it come with M6d.
+  fill it are not in the first wave.
 - **The skill's own functions.** A func written in a skill's own block is refused at load (M4, see [data-layer.md](data-layer.md)), so no
   skill carries one.
 
@@ -287,4 +404,11 @@ the stat-function tests, and the effect-list tests, which step the world's tick 
 `Skills/Targets/`: `TargetHandlersTests` checks the table against the 38 target types, `TargetRulesTests` the shared checks, and the four
 family files place players, summons and monsters in a world and check the objects each handler selects. `Actors/NpcClanTests` checks the
 clans of the templates. `L2.Integration.Tests` builds every level of the trimmed datapack into a `Skill` with no handler loaded, and reads
-the shipped `Player.ini`. Without the database the solution passes 936 tests, and the 22 that need it are skipped.
+the shipped `Player.ini`. Without the database the solution passes 999 tests, and the 22 that need it are skipped.
+
+The first wave adds 62 tests to `L2.GameServer.Tests` (622 in all): `Effects/EffectHandlersTests` (the table, and the stubs' refusal),
+`HealEffectTests`, `DamageEffectTests`, `ControlEffectTests` and `RecoveryEffectTests`, one file for each family of the wave;
+`Skills/SkillCastFlowTests` (the start, the refusals, the time and the reuse, the landing, the breaking, the shots and the toggle),
+`Skills/SkillConditionTests` (the four checks and the trees) and `Skills/PartyBuffTests`, which is the M6 exit criterion of the party buff.
+`Integration`'s `DatapackRegistryTests` asserts the stub count, 146. The effects that roll are tested by their direction and their relation:
+the magic failure of the rules is switched off in the damage tests, because it is a roll of its own.

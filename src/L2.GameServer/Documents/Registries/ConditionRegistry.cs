@@ -4,10 +4,10 @@
 namespace L2.GameServer.Documents.Registries;
 
 /// <summary>
-/// A name of an attribute condition. <see cref="Implemented"/> is false for a stub: the name resolves and the datapack's check is read, but the condition
-/// throws <see cref="NotSupportedException"/> when it is evaluated, until its handler lands.
+/// A name of an attribute condition. The name only resolves; the checks that are evaluated are in <c>SkillConditions</c>, and any other name throws
+/// <see cref="NotSupportedException"/> when it is evaluated.
 /// </summary>
-public sealed record ConditionEntry(ConditionScope Scope, string Name, bool Implemented);
+public sealed record ConditionEntry(ConditionScope Scope, string Name);
 
 /// <summary>
 /// The attribute conditions by their element and name. The reference matches the names without regard to case, and an attribute it does not list is
@@ -131,7 +131,7 @@ public static class ConditionRegistry
                 entries.Add(scope, names);
             }
 
-            names.Add(name, new ConditionEntry(scope, name, Implemented: false));
+            names.Add(name, new ConditionEntry(scope, name));
         }
 
         return entries;

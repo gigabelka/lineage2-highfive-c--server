@@ -51,6 +51,10 @@ public sealed class StatSet
     public float GetFloat(string name, float defaultValue) =>
         Contains(name) ? float.Parse(GetString(name), NumberStyles.Float, CultureInfo.InvariantCulture) : defaultValue;
 
+    /// <summary>The value under the name as a double, or the default when none is set. The reference reads an effect's power as a double.</summary>
+    public double GetDouble(string name, double defaultValue) =>
+        Contains(name) ? double.Parse(GetString(name), NumberStyles.Float, CultureInfo.InvariantCulture) : defaultValue;
+
     /// <summary>The value under the name read as true or false, or the default when none is set. The datapack writes <c>true</c> and <c>false</c>.</summary>
     public bool GetBool(string name, bool defaultValue) =>
         Contains(name) ? string.Equals(GetString(name), "true", StringComparison.OrdinalIgnoreCase) : defaultValue;

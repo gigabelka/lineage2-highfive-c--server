@@ -51,6 +51,7 @@ public static class GameServerRegistration
         services.AddSingleton<GameTimeTaskManager>();
         services.AddSingleton<MovementTaskManager>();
         services.AddSingleton<EffectTaskManager>();
+        services.AddSingleton<SkillCastTaskManager>();
         services.AddSingleton<WorldRegistry>();
         services.AddSingleton<IInstanceManager, InstanceManager>();
         services.AddHostedService<GameWorldBootstrap>();

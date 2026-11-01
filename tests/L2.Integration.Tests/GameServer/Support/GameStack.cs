@@ -76,6 +76,7 @@ internal sealed class GameStack : IAsyncDisposable
         var grid = new WorldRegionGrid(scheduler, new WorldConfig(GridsAlwaysOn: false, NeighborTurnOnTime: TimeSpan.FromSeconds(1), NeighborTurnOffTime: TimeSpan.FromSeconds(90)));
         var combat = CombatTables.From(data, CombatRules.From(IniConfigReader.Parse(string.Empty), IniConfigReader.Parse(string.Empty), IniConfigReader.Parse(string.Empty)), ClassBalance.Neutral);
         var effects = new EffectTaskManager(scheduler, clock, NullLogger<EffectTaskManager>.Instance);
+        var casts = new SkillCastTaskManager(scheduler, clock, NullLogger<SkillCastTaskManager>.Instance);
         var world = new WorldRegistry(
             grid,
             clock,
@@ -83,7 +84,8 @@ internal sealed class GameStack : IAsyncDisposable
             combat,
             SkillSettings.From(IniConfigReader.Parse(string.Empty)),
             PartySettings.From(IniConfigReader.Parse(string.Empty), IniConfigReader.Parse(string.Empty)),
-            effects);
+            effects,
+            casts);
         var ids = new IdAllocator(new IdManagerConfig(false, 100_000, 200_000, 1_000, 0.8, 1.5), []);
         var sandbox = new SandboxConfig(new Location(82512, 148649, -3495));
         var creation = new CharacterCreation(

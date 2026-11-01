@@ -116,14 +116,16 @@ The reference's maps behave the same way: a later definition replaces an earlier
 handler map by name, case-sensitively, and drops an effect whose name it does not hold, with a warning. The datapack uses 161 of the names; the other
 four (`ApplySkillEffects`, `BlockAction`, `CpHealOverTime` and `EnlargeAbnormalSlot`) are used by no datapack file.
 
-`EffectCatalogue` (M6a) holds the static part of each of those handlers: its type, its flags, and whether it is instant. The handlers come with M6d; see [skills-effects-conditions.md](skills-effects-conditions.md).
+`EffectCatalogue` (M6a) holds the static part of each of those handlers: its type, its flags, and whether it is instant. The handlers are in waves; the
+first wave of M6d, 19 of them, is in `EffectHandlers`, and the other 146 are stubs. See [skills-effects-conditions.md](skills-effects-conditions.md).
 
 `ConditionRegistry` holds the 91 attribute names of the reference's condition switches, by element: 64 for `player`, 19 for `target`, 5 for `using` and
 3 for `game`. Matching is case-insensitive, as the reference's `toLowerCase` makes it.
 
-Every entry is a stub at M4: `Implemented` is false, and the handler that builds the effect or the condition arrives with its wave (M6d for the effects,
-and the condition handlers with the milestones that need them). A stub resolves its name and the datapack's check or effect is read. The
-registry test reports every name the datapack uses that is not in the table, so a name missing from the table is a failing test, not a silent drop.
+An entry is a name and nothing more: which names have a handler is the table of the effects (`EffectHandlers`, M6d) and of the conditions
+(`SkillConditions`, M6d), so a name without a handler is a stub. A stub resolves its name and the datapack's check or effect is read, and it throws
+when it is used. The registry test reports every name the datapack uses that is not in the table, so a name missing from the table is a failing
+test, not a silent drop.
 
 ## The counts, and two figures of the plan
 

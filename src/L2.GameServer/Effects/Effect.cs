@@ -46,18 +46,18 @@ public abstract class Effect
     public int FlagMask { get; }
 
     /// <summary>
-    /// Whether the effect's conditions pass. The effect's own conditions are evaluated from M6c on, so an effect that has one cannot be applied yet.
+    /// Whether the effect's conditions pass for its effector and the creature it is applied to: the attach condition and the apply condition the datapack
+    /// writes on the effect. A check the port does not evaluate throws <see cref="NotSupportedException"/>.
     /// </summary>
-    /// <exception cref="NotSupportedException">The effect has a condition.</exception>
-    public bool TestConditions()
-    {
-        if (Template.AttachCondition is not null || Template.ApplyCondition is not null)
-        {
-            throw new NotSupportedException($"The effect {Name} has a condition; conditions are evaluated from M6c on.");
-        }
+    public bool TestConditions(Creature effector, Creature effected, Skill skill) =>
+        (Template.AttachCondition is null || SkillConditions.Check(Template.AttachCondition, effector, effected, skill))
+        && (Template.ApplyCondition is null || SkillConditions.Check(Template.ApplyCondition, effector, effected, skill));
 
-        return true;
-    }
+    /// <summary>
+    /// The number of ticks the effect has, scaled by the tick ratio of <c>Player.ini</c>, as the reference's <c>getTicksMultiplier</c> computes it: a
+    /// float, so the value is the reference's. The effect's damage or its cost per tick is its power times this.
+    /// </summary>
+    protected double TicksMultiplier(Creature creature) => (float)(Ticks * creature.Registry.Skills.EffectTickRatio) / 1000f;
 
     /// <summary>Whether an instant effect lands on the target. A continuous effect is not asked: its chance is the skill's.</summary>
     public virtual bool CalcSuccess(Creature effector, Creature effected, Skill skill) => true;

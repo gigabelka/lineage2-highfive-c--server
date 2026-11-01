@@ -34,4 +34,13 @@ internal static class NpcFixtures
             """);
         return new NpcTemplate(id, name, type, level, source);
     }
+
+    /// <summary>A monster's template of the given race, as the template's <c>race</c> element writes it, such as UNDEAD.</summary>
+    public static NpcTemplate TemplateOfRace(int id, string race, int level = 40)
+    {
+        var template = Template(id, level);
+        var source = new XElement(template.Source);
+        source.Add(new XElement("race", race));
+        return new NpcTemplate(id, template.Name, template.Type, level, source);
+    }
 }

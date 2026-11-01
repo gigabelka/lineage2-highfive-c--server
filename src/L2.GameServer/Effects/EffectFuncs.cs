@@ -9,7 +9,7 @@ namespace L2.GameServer.Effects;
 /// <summary>
 /// Builds the stat function of a datapack <c>add</c>, <c>sub</c>, <c>mul</c>, <c>div</c>, <c>set</c> or <c>share</c> element. A datapack order of -1 means the
 /// operation's default, which is the reference's <c>StatFunction</c> table. The <c>enchant</c> and <c>enchanthp</c> functions belong to the items and come
-/// with M9b; a function with a condition waits for the condition evaluation of M6c and M6d.
+/// with M9b; a function with a condition is refused until the calculator evaluates conditions, which needs the effector of the buff at the time of the calculation.
 /// </summary>
 public static class EffectFuncs
 {
@@ -27,7 +27,7 @@ public static class EffectFuncs
     {
         if (template.AttachCondition is not null || template.ApplyCondition is not null)
         {
-            throw new NotSupportedException($"The {template.Name} function of {template.Stat} has a condition; conditions are evaluated from M6c on.");
+            throw new NotSupportedException($"The {template.Name} function of {template.Stat} has a condition; the calculator does not evaluate conditions yet.");
         }
 
         var stat = StatNames.FromXmlName(template.Stat);

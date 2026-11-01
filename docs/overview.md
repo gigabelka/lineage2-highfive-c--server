@@ -16,8 +16,9 @@ status and the size estimates the plan asks for.
 | M5 Stats and combat | Done and committed on branch `m3-game-world` (`70d74bd`). The 127 statistics, the calculators and the curves, the regeneration, the damage, the hit, the shield, the effects and the attack flow are in code; the casting, the effect list, the paperdoll and the sieges are not (see [combat-and-formulas.md](combat-and-formulas.md)). The formulas are tested, and the real-client check is not run. |
 | M6a Skills core | Committed on branch `m3-game-world` (`f42eecd`). The skill model, the enumerations, the catalogue of the 165 handlers, the effect base and the effect list (stacking, limits, timers, flags) are in code; casting, the targets, the effect handlers, the conditions and the packets are not (see [skills-effects-conditions.md](skills-effects-conditions.md)). |
 | M6b Party | Committed on branch `m3-game-world` (`4da68af`). The `Party` object (members, leader, dispersal, notices), the loot rules and the vote on them, the choice of the looter, the split of the adena and of the experience with the bonus and the cutoffs, and the `PARTY` affect scope are in code; the packets, the requests, the inventory, the experience and the level-up are not (see [party.md](party.md)). |
-| M6c Target handlers | In code in the working tree of `m3-game-world`, not committed. The 34 target handlers, `Skill.GetTargetList` and the checks they share (the area, the PvP and the party and clan relations) are in code; casting, the effects, the conditions and the zones are not (see [skills-effects-conditions.md](skills-effects-conditions.md)). |
-| M6d to M13, O1, O2 | Not started |
+| M6c Target handlers | Committed on branch `m3-game-world` (`6508301`). The 34 target handlers, `Skill.GetTargetList` and the checks they share (the area, the PvP and the party and clan relations) are in code; the zones are not (see [skills-effects-conditions.md](skills-effects-conditions.md)). |
+| M6d Effect handlers, first wave | In code in the working tree of `m3-game-world`, not committed. Casting from its start to its landing, the four conditions the trainers' skills need, and 19 of the 165 effect handlers (buffs, heals, damage, holds, the dispel and the resurrection offer). The other 146 are stubs until their waves; the hate, the corpse decay and the servitor effects wait for M7 and M10a (see [skills-effects-conditions.md](skills-effects-conditions.md)). |
+| M6d waves 2 onward, M7 to M13, O1, O2 | Not started |
 
 M1 delivers: the Blowfish engine with the protocol's word order; the checksum and the XOR pass; the login cipher with its
 static and session phases; the game cipher with its rolling counter; the modulus scramble and raw RSA without padding; the
@@ -129,6 +130,17 @@ M6a delivers the skill and the effect engine, with the parts of M6 that need no 
 M6b delivers the party, as [party.md](party.md) describes it. `Party` holds up to nine members with a leader, the level of the party, the dispersal rules of the reference and a notice for each change. The loot rules are chosen by `ChooseLooter`, a loot change is approved by the members within 15 seconds, and the adena and the experience of a kill are split by `PartyRewards`, which takes the bonus of the party, the cutoff and the squared levels from the reference. `PartyScope` gives the `PARTY` affect scope. The solution passes 881 tests without the database (505 in `L2.GameServer.Tests`, 40 in `L2.LoginServer.Tests`, 119 in `L2.Integration.Tests`, 74 in `L2.Network.Tests`, 143 in `L2.Commons.Tests`) and skips the same 22. Those 22 were not run.
 
 M6c delivers the target handlers, as [skills-effects-conditions.md](skills-effects-conditions.md) describes them. `Skill.GetTargetList` finds the handler of the skill's target type in a table of 34, one for each target type the reference implements, and each handler selects the objects in the reference's order. The checks the handlers share are the reference's `checkForAreaOffensiveSkills` and `checkPvpSkill`, written with the state the port has: no zone, no PvP flag and no alliance yet, so the gaps are listed in the page. The solution passes 936 tests without the database (560 in `L2.GameServer.Tests`, 40 in `L2.LoginServer.Tests`, 119 in `L2.Integration.Tests`, 74 in `L2.Network.Tests`, 143 in `L2.Commons.Tests`) and skips the same 22. Those 22 were not run.
+
+M6d's first wave delivers the casting, the conditions the trainers' skills use, and 19 effect handlers. `SkillCastFlow` starts a cast with the
+reference's checks in its order (the state, the reuse, the MP and the HP, the conditions, the target and the range), and lands it on its tick
+through `SkillCastTaskManager`, which the game-world bootstrap starts with the other tasks. `SkillConditions` evaluates the four checks the
+trainers' skills need (the resurrection and the summon of a character, the race of a target, and the weapon of a monster), and throws on any other
+check. `EffectHandlers` holds the 19 handlers, which the datapack factory now uses; every other name is a stub that throws when it is created, and
+the registries lost their `Implemented` flag, which nothing read. The helpers that were missing are small: the trait defence of a creature, the
+recoverable HP, the MP cost of a skill, the monster race, `StatSet.GetDouble`, and `Player.RequestRevive`. The solution passes 999 tests without
+the database (622 in `L2.GameServer.Tests`, 40 in `L2.LoginServer.Tests`, 120 in `L2.Integration.Tests`, 74 in `L2.Network.Tests`, 143 in
+`L2.Commons.Tests`) and skips the 22 that need it. The trainers' Power Strike, Mortal Blow and Shield Stun wait for M9a, and the trainers' Aggression
+and Peace for M7; the real-client check and the bridge run are not run.
 
 ## What M3d found in the reference
 

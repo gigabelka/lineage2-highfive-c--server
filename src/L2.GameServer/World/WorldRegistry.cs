@@ -40,7 +40,8 @@ public sealed class WorldRegistry
         CombatTables combat,
         SkillSettings skills,
         PartySettings parties,
-        EffectTaskManager effects)
+        EffectTaskManager effects,
+        SkillCastTaskManager casts)
     {
         Grid = grid;
         Clock = clock;
@@ -49,6 +50,7 @@ public sealed class WorldRegistry
         Skills = skills;
         Parties = parties;
         Effects = effects;
+        Casts = casts;
         _instances[MultiverseInstanceId] = new InstanceWorld(MultiverseInstanceId, pvp: false, exitLocation: null);
         _instances[UniverseInstanceId] = new InstanceWorld(UniverseInstanceId, pvp: false, exitLocation: null);
     }
@@ -72,6 +74,9 @@ public sealed class WorldRegistry
 
     /// <summary>The effect task. A creature's effect list registers with it when it holds a timed buff.</summary>
     public EffectTaskManager Effects { get; }
+
+    /// <summary>The cast task. A creature that starts a cast registers with it, and the task lands the cast when its tick comes.</summary>
+    public SkillCastTaskManager Casts { get; }
 
     public IEnumerable<Player> Players => _players.Values;
 

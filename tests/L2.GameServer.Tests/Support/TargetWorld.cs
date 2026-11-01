@@ -1,6 +1,7 @@
 using L2.GameServer.Actors;
 using L2.GameServer.Groups;
 using L2.GameServer.Skills;
+using L2.GameServer.Stats;
 using L2.GameServer.World;
 
 namespace L2.GameServer.Tests.Support;
@@ -9,13 +10,16 @@ namespace L2.GameServer.Tests.Support;
 /// A world for the target handler tests: players, summons, parties and monsters placed by the test, and skills built from datapack values. Every
 /// object is spawned in the shared world, at the point the test gives, with a heading of zero.
 /// </summary>
-internal sealed class TargetWorld
+internal sealed class TargetWorld(CombatTables? combat = null)
 {
-    private readonly WorldFixture _world = WorldFixture.Create();
+    private readonly WorldFixture _world = WorldFixture.Create(combat: combat);
 
     public WorldRegistry Registry => _world.Registry;
 
     public ManualScheduler Scheduler => _world.Scheduler;
+
+    /// <summary>Advances the world by one game tick: the clock, the movement, the effects and the casts.</summary>
+    public void Step() => _world.Step();
 
     /// <summary>A player, spawned at the point, in the clan and with the karma given.</summary>
     public Player Player(string name, int x = 0, int y = 0, int clanId = 0, int karma = 0, int classId = 0)

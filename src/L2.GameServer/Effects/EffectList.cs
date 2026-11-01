@@ -490,7 +490,7 @@ public sealed class EffectList
 
     private void AddPassive(BuffInfo info)
     {
-        if (!info.Skill.CheckCondition())
+        if (!info.Skill.CheckConditions(info.Effector, info.Effected))
         {
             return;
         }

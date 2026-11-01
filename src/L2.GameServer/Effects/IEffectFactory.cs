@@ -16,13 +16,12 @@ public interface IEffectFactory
 }
 
 /// <summary>
-/// The factory of the datapack's effects. The 165 handlers are stubs until their waves of M6d land, so every creation names the effect it cannot make.
-/// The effects that the tests need come from a factory of their own.
+/// The factory of the datapack's effects. The effects with a handler in <see cref="EffectHandlers"/> are made; every other of the 165 names is a stub, and
+/// its creation names the effect it cannot make. The effects that the tests need come from a factory of their own.
 /// </summary>
 public sealed class DatapackEffectFactory : IEffectFactory
 {
     /// <inheritdoc />
-    /// <exception cref="NotSupportedException">Always, until the handlers of M6d land.</exception>
-    public Effect Create(EffectTemplate effectTemplate) =>
-        throw new NotSupportedException($"The effect {effectTemplate.Name} has no handler yet; its wave comes with M6d.");
+    /// <exception cref="NotSupportedException">The effect is a stub: its handler is not ported yet.</exception>
+    public Effect Create(EffectTemplate effectTemplate) => EffectHandlers.Create(effectTemplate);
 }

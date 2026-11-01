@@ -16,7 +16,7 @@ namespace L2.GameServer.Skills;
 /// <param name="MinAbnormalStateSuccessRate">The lowest chance, in per cent, an abnormal state can have.</param>
 /// <param name="MaxAbnormalStateSuccessRate">The highest chance, in per cent, an abnormal state can have.</param>
 /// <param name="DurationOverrides">The abnormal time of a skill, in seconds, by skill id, when the datapack's time is to be replaced.</param>
-/// <param name="ReuseOverrides">The reuse delay of a skill, in seconds, by skill id.</param>
+/// <param name="ReuseOverrides">The reuse delay of a skill, in milliseconds as the datapack writes it, by skill id.</param>
 public sealed record SkillSettings(
     int MaxBuffAmount,
     int MaxTriggeredBuffAmount,

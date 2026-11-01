@@ -4,10 +4,10 @@
 namespace L2.GameServer.Documents.Registries;
 
 /// <summary>
-/// A name of an effect handler. <see cref="Implemented"/> is false for a stub: the name resolves and the datapack's effect is read, but the handler throws
-/// <see cref="NotSupportedException"/> when the effect is used, until its wave of M6d lands.
+/// A name of an effect handler. The name only resolves; which names have a handler is the table of the effects (<c>EffectHandlers</c>), so a name without one
+/// is a stub and throws <see cref="NotSupportedException"/> when the effect is used.
 /// </summary>
-public sealed record EffectEntry(string Name, bool Implemented);
+public sealed record EffectEntry(string Name);
 
 /// <summary>
 /// The effect handlers, by the name a datapack <c>effect</c> element gives. The reference keys its handler map by the class's simple name, case-sensitively, and
@@ -16,7 +16,7 @@ public sealed record EffectEntry(string Name, bool Implemented);
 /// </summary>
 public static class EffectRegistry
 {
-    /// <summary>The 165 effect handler names of the reference. Every one is a stub at M4.</summary>
+    /// <summary>The 165 effect handler names of the reference.</summary>
     private static readonly string[] Names =
     [
         "AddHate",
@@ -186,7 +186,7 @@ public static class EffectRegistry
         "VitalityPointUp",
     ];
 
-    private static readonly Dictionary<string, EffectEntry> Entries = Names.ToDictionary(name => name, name => new EffectEntry(name, Implemented: false), StringComparer.Ordinal);
+    private static readonly Dictionary<string, EffectEntry> Entries = Names.ToDictionary(name => name, name => new EffectEntry(name), StringComparer.Ordinal);
 
     /// <summary>The number of effect names the registry holds.</summary>
     public static int Count => Entries.Count;

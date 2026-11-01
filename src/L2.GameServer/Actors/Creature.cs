@@ -84,6 +84,13 @@ public abstract class Creature(WorldRegistry registry, int objectId, string name
 
     public int MaxCp => (int)Stats.Calc(Stat.MaxCp, Base.CpMax(Level), null, null);
 
+    /// <summary>The HP, MP and CP a heal may raise the creature to: the maximum, through the recoverable function, as the reference's getMaxRecoverable reads it.</summary>
+    public int MaxRecoverableHp => (int)CalcStat(Stat.MaxRecoverableHp, MaxHp, null, null);
+
+    public int MaxRecoverableMp => (int)CalcStat(Stat.MaxRecoverableMp, MaxMp, null, null);
+
+    public int MaxRecoverableCp => (int)CalcStat(Stat.MaxRecoverableCp, MaxCp, null, null);
+
     public double CurrentHp { get; set; }
 
     public double CurrentMp { get; set; }
@@ -355,14 +362,90 @@ public abstract class Creature(WorldRegistry registry, int objectId, string name
     /// <summary>Whether the creature is channelling a skill. The reference's channelled skills come with M6a, so no creature channels yet.</summary>
     public virtual bool IsChanneling => false;
 
-    /// <summary>Whether the creature is casting a skill now. The casting comes with M6a, so no creature casts yet.</summary>
-    public virtual bool IsCastingNow => false;
+    /// <summary>The cast the creature is making: the skill, and the tick it lands at. It is null when the creature casts nothing.</summary>
+    public SkillCast? Cast { get; internal set; }
+
+    /// <summary>Whether the creature is casting a skill now: a cast has started and has neither landed nor been broken.</summary>
+    public bool IsCastingNow => Cast is not null;
+
+    /// <summary>Whether a damage can still break the cast: the game tick has not reached the tick from which the cast is protected, as the reference's cast interrupt time says.</summary>
+    public bool CanAbortCast => Cast is not null && Registry.Clock.GameTicks < Cast.InterruptTick;
 
     /// <summary>Whether the creature is attacking now: its attack has not ended yet, as the reference's attack end time says.</summary>
     public bool IsAttackingNow => Registry.Clock.GameTicks < Attacks.AttackEndTick;
 
     /// <summary>The attack state: when the attack ends, when the bow is ready, when the stance ends, and the hit that is pending.</summary>
     public AttackState Attacks { get; } = new();
+
+    /// <summary>The tick at which the reuse delay of each skill ends, by the skill's reuse key. A skill with no entry, or with an entry in the past, is ready.</summary>
+    private readonly Dictionary<int, int> _reuseEndTicks = [];
+
+    /// <summary>Whether the skill is still in its reuse delay, so the creature cannot cast it yet.</summary>
+    public bool IsSkillDisabled(Skill skill) => _reuseEndTicks.TryGetValue(skill.ReuseKey, out var endTick) && Registry.Clock.GameTicks < endTick;
+
+    /// <summary>
+    /// Starts the reuse delay of a skill, in milliseconds. The delay ends on the game tick that many milliseconds later, rounded down to a whole tick, as the
+    /// reference's timestamps are read.
+    /// </summary>
+    public void DisableSkill(Skill skill, int reuseMilliseconds) =>
+        _reuseEndTicks[skill.ReuseKey] = Registry.Clock.GameTicks + (reuseMilliseconds / GameTimeTaskManager.MillisInTick);
+
+    /// <summary>The MP a cast of the skill takes at its start: the reference's getMpInitialConsume, through the MP consumption function.</summary>
+    public int MpInitialConsumeOf(Skill skill) => (int)CalcStat(Stat.MpConsume, skill.MpInitialConsume, null, skill);
+
+    /// <summary>
+    /// The MP a skill costs this creature: the reference's getMpConsume, through the MP consumption function and the rate of the kind of the skill. The
+    /// extra cost of each dance the creature holds is not ported; the shipped configuration does not turn it on.
+    /// </summary>
+    public int MpConsumeOf(Skill skill)
+    {
+        var mpConsume = CalcStat(Stat.MpConsume, skill.MpConsume, null, skill);
+        if (skill.IsDance)
+        {
+            return (int)CalcStat(Stat.DanceMpConsumeRate, mpConsume, null, null);
+        }
+
+        if (skill.IsMagic)
+        {
+            return (int)CalcStat(Stat.MagicalMpConsumeRate, mpConsume, null, null);
+        }
+
+        return (int)CalcStat(Stat.PhysicalMpConsumeRate, mpConsume, null, null);
+    }
+
+    /// <summary>Spends MP. The MP is clamped at zero, as the reference clamps it.</summary>
+    public void ReduceCurrentMp(double amount) => CurrentMp = Math.Max(0, CurrentMp - amount);
+
+    /// <summary>
+    /// Breaks the cast when a damage hits the creature. Only a magic or a static skill can be broken, and only while the cast can still be interrupted, as the
+    /// reference's breakCast reads it.
+    /// </summary>
+    public void BreakCast()
+    {
+        if (Cast is { } cast && CanAbortCast && (cast.Skill.IsMagic || cast.Skill.IsStatic))
+        {
+            AbortCast();
+        }
+    }
+
+    /// <summary>Aborts the cast: the skill does not land, and the creature is free to act. The reference's abortCast.</summary>
+    public void AbortCast() => Cast = null;
+
+    /// <summary>Breaks the attack when a damage hits the creature, as the reference's breakAttack does: the pending hit is dropped, if the creature is attacking.</summary>
+    public void BreakAttack()
+    {
+        if (IsAttackingNow)
+        {
+            AbortAttack();
+        }
+    }
+
+    /// <summary>Aborts the attack: its hit is dropped, and the creature may attack again at once.</summary>
+    public void AbortAttack()
+    {
+        Attacks.Hit = null;
+        Attacks.AttackEndTick = 0;
+    }
 
     /// <summary>The ammunition of a bow or a crossbow. Only a character can carry arrows, from M9a; a creature with none cannot shoot.</summary>
     public virtual IAmmunition? Ammunition => null;
@@ -375,6 +458,9 @@ public abstract class Creature(WorldRegistry registry, int objectId, string name
 
     /// <summary>Whether the creature cannot be hurt: an effect with the invulnerability flag is on it.</summary>
     public virtual bool IsInvul => Effects.IsAffected(EffectFlagKind.Invul);
+
+    /// <summary>Whether the creature cannot be resurrected: an effect with the resurrection-block flag is on it.</summary>
+    public bool IsResurrectionBlocked => Effects.IsAffected(EffectFlagKind.BlockResurrection);
 
     /// <summary>
     /// The buffs the creature can have: the configured limit, and one more for each level of Divine Inspiration it knows, as the reference's maximum buff

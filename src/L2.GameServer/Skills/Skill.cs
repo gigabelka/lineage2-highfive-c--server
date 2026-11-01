@@ -216,7 +216,7 @@ public sealed class Skill : IFormulaSkill
     /// <summary>The key of the skill's level in the reuse table, which is <see cref="SkillKey"/>.</summary>
     public int ReuseKey { get; }
 
-    /// <summary>The reuse delay in seconds, after the override of <c>Player.ini</c> when it is on.</summary>
+    /// <summary>The reuse delay in milliseconds, as the datapack writes it, after the override of <c>Player.ini</c> when it is on.</summary>
     public int ReuseDelay { get; }
 
     /// <summary>The range of the area the skill affects.</summary>
@@ -415,17 +415,25 @@ public sealed class Skill : IFormulaSkill
     /// <summary>Whether the skill is one of the Seven Signs skills, which take no buff slot.</summary>
     public bool Is7Signs => Id is > SevenSignsFirstId and < SevenSignsLastId;
 
-    /// <summary>Whether the skill's preconditions pass. The preconditions are evaluated from M6c on, so a level that has any cannot be checked yet.</summary>
-    /// <exception cref="NotSupportedException">The level has a precondition.</exception>
-    public bool CheckCondition()
-    {
-        if (_template.Conditions.Count > 0)
-        {
-            throw new NotSupportedException($"The skill {Id} level {Level} has a precondition; preconditions are evaluated from M6c on.");
-        }
+    /// <summary>Whether the skill spends the soulshot of its caster: a physical attack effect, as the reference's <c>useSoulShot</c> reads it.</summary>
+    public bool UseSoulShot => HasEffectType(EffectType.PhysicalAttack) || HasEffectType(EffectType.PhysicalAttackHpLink);
 
-        return true;
-    }
+    /// <summary>Whether the skill spends the spiritshot of its caster: a magic skill, a magic flag of 1, as the reference's <c>useSpiritShot</c> reads it.</summary>
+    public bool UseSpiritShot => _magic == MagicMagic;
+
+    /// <summary>
+    /// Whether the skill's preconditions hold for its caster and the creature it is cast at. Every block of the level must hold. A check whose name the port
+    /// does not evaluate yet throws <see cref="NotSupportedException"/>, from <see cref="SkillConditions"/>.
+    /// </summary>
+    public bool CheckConditions(Creature caster, Creature? target) =>
+        _template.Conditions.All(block => SkillConditions.Check(block.Condition, caster, target, this));
+
+    /// <summary>
+    /// Creates the effects of the skill now. A skill whose effect has no handler throws here, before its caster changes anything, so a cast can be refused
+    /// before it starts; the effects are otherwise created on the first use.
+    /// </summary>
+    /// <exception cref="NotSupportedException">An effect has no handler yet.</exception>
+    public void EnsureEffects() => _effects ??= CreateEffects();
 
     /// <summary>Applies the effects of one scope to a buff. An instant effect lands at once; a continuous one joins the buff when it can start.</summary>
     /// <param name="scope">The scope to apply. A null scope applies nothing, which is how a target that is neither a monster nor a player gets no PvE or PvP effects.</param>
@@ -438,6 +446,11 @@ public sealed class Skill : IFormulaSkill
 
         foreach (var effect in GetEffects(scope.Value))
         {
+            if (!effect.TestConditions(info.Effector, info.Effected, this))
+            {
+                continue;
+            }
+
             if (effect.IsInstant)
             {
                 if (applyInstantEffects && effect.CalcSuccess(info.Effector, info.Effected, this))
@@ -515,6 +528,19 @@ public sealed class Skill : IFormulaSkill
             ApplyEffectScope(EffectScope.Passive, info, applyInstantEffects: false, addContinuousEffects: true);
             effector.Effects.Add(info);
         }
+    }
+
+    /// <summary>
+    /// Applies the skill to a target that reflects it, as the reference's activateSkill does: the target's effects go back to the caster, and the instant
+    /// effects of the buff's scopes land on the target, with the caster as the effector.
+    /// </summary>
+    public void ApplyReflectedEffects(Creature caster, Creature target)
+    {
+        ApplyEffects(target, caster, instant: false, abnormalTime: 0);
+        var info = new BuffInfo(caster, target, this);
+        ApplyEffectScope(EffectScope.General, info, applyInstantEffects: true, addContinuousEffects: false);
+        ApplyEffectScope(PvpOrPveScope(caster, target), info, applyInstantEffects: true, addContinuousEffects: false);
+        ApplyEffectScope(EffectScope.Channeling, info, applyInstantEffects: true, addContinuousEffects: false);
     }
 
     /// <summary>The power a hit gets against the kind of target: the monster variant against a monster, the player one against a player.</summary>

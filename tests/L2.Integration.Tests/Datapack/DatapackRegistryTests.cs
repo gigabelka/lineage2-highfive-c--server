@@ -5,6 +5,7 @@ using L2.GameServer.Stats;
 using L2.GameServer.Documents;
 using L2.GameServer.Documents.Registries;
 using L2.GameServer.Actors;
+using L2.GameServer.Effects;
 using L2.GameServer.Items;
 using L2.Integration.Tests.Support;
 using Xunit;
@@ -89,6 +90,18 @@ public sealed class DatapackRegistryTests
         usedEffects.Count.Should().Be(161, "the data uses 161 effect names once the table reference is resolved");
         EffectRegistry.Count.Should().Be(165, "the reference has 165 effect handlers");
         ConditionRegistry.Count.Should().Be(91, "the reference's condition switches list 91 names");
+    }
+
+    /// <summary>
+    /// The stub counter of M6d. A handler the table holds is a name of the registry; every other name is a stub, which throws when the effect is created, and
+    /// the count of the stubs falls as each wave of M6d lands.
+    /// </summary>
+    [Fact]
+    public void The_effect_handlers_are_names_of_the_registry_and_the_rest_are_counted_as_stubs()
+    {
+        EffectHandlers.Names.Should().OnlyContain(name => EffectRegistry.Find(name) != null);
+
+        (EffectRegistry.Count - EffectHandlers.Count).Should().Be(146, "165 names less the 19 handlers of the first wave of M6d; the others are stubs until their waves");
     }
 
     private static string DatapackData()

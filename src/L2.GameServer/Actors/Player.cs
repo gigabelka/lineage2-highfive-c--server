@@ -103,6 +103,29 @@ public sealed class Player : Playable
     /// <summary>Whether the class of the character is a mage class. The reference reads it from its class table.</summary>
     public bool IsMageClass => PlayerClasses.Get(ClassId).IsMage;
 
+    /// <summary>The resurrection another character offered this one and that waits for its answer, or null when none is offered.</summary>
+    public ReviveRequest? PendingRevive { get; private set; }
+
+    /// <summary>Whether a resurrection is offered to the character and has not been answered.</summary>
+    public bool IsReviveRequested => PendingRevive is not null;
+
+    /// <summary>
+    /// Offers a resurrection to this dead character from another character, as the reference's <c>reviveRequest</c> does. Nothing is offered when the
+    /// character is alive, cannot be resurrected, or already has an offer waiting. The percent of the restore is the skill's power, read through the wit of
+    /// the reviver. The character's answer is a packet, which is not ported; until it is, the offer stays pending.
+    /// </summary>
+    /// <returns>Whether the offer was made.</returns>
+    public bool RequestRevive(Creature reviver, double power)
+    {
+        if (!IsDead || IsResurrectionBlocked || IsReviveRequested)
+        {
+            return false;
+        }
+
+        PendingRevive = new ReviveRequest(reviver, Formulas.CalculateSkillResurrectRestorePercent(power, reviver));
+        return true;
+    }
+
     /// <summary>A negative access level marks a banned character. The enter-world packet is refused for it.</summary>
     public int AccessLevel { get; }
 

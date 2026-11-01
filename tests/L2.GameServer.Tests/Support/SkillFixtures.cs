@@ -20,7 +20,7 @@ internal static class SkillFixtures
 
     /// <summary>A skill level with the given values. Its operate type is A1 (an instant skill) unless the values say otherwise.</summary>
     public static SkillTemplate Level(int id, int level = 1, IReadOnlyDictionary<string, string>? values = null,
-        IReadOnlyDictionary<EffectScope, IReadOnlyList<EffectTemplate>>? effects = null)
+        IReadOnlyDictionary<EffectScope, IReadOnlyList<EffectTemplate>>? effects = null, IReadOnlyList<ConditionBlock>? conditions = null)
     {
         var set = new StatSet();
         set.Set("skill_id", id.ToString(CultureInfo.InvariantCulture));
@@ -32,7 +32,7 @@ internal static class SkillFixtures
         }
 
         var route = level >= 100 ? level / 100 : 0;
-        return new SkillTemplate(id, $"Skill {id}", level, route, set, [], effects ?? NoEffects);
+        return new SkillTemplate(id, $"Skill {id}", level, route, set, conditions ?? [], effects ?? NoEffects);
     }
 
     /// <summary>A datapack effect with the given name, ticks, and funcs.</summary>

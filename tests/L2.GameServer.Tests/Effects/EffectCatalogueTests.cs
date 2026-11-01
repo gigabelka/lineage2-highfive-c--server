@@ -108,7 +108,7 @@ public sealed class EffectFuncsTests
     }
 
     [Fact]
-    public void A_function_with_a_condition_waits_for_the_conditions_of_m6c()
+    public void A_function_with_a_condition_is_refused_until_the_calculator_evaluates_conditions()
     {
         var condition = new ConditionCheck(ConditionScope.Player, "level", "40");
         var act = () => EffectFuncs.Create(new FuncTemplate("add", "pAtk", -1, 10, condition, null), owner: this);

@@ -210,12 +210,12 @@ public sealed class SkillTests
     public void An_effect_with_no_handler_yet_lets_the_level_load_and_fails_only_when_it_is_created()
     {
         var skill = SkillFixtures.Make(
-            SkillFixtures.Level(1, 1, effects: Effects(EffectScope.General, "Buff")),
+            SkillFixtures.Level(1, 1, effects: Effects(EffectScope.General, "Paralyze")),
             new DatapackEffectFactory());
 
-        skill.HasEffectType(EffectType.Buff).Should().BeTrue("the type comes from the catalogue, without the handler");
+        skill.HasEffectType(EffectType.Paralyze).Should().BeTrue("the type comes from the catalogue, without the handler");
         var act = () => skill.GetEffects(EffectScope.General);
-        act.Should().Throw<NotSupportedException>().WithMessage("*Buff*");
+        act.Should().Throw<NotSupportedException>().WithMessage("*Paralyze*", "the paralysis is one of the stubs of the waves after the first");
     }
 
     [Fact]
@@ -291,9 +291,11 @@ public sealed class SkillTests
     [Fact]
     public void A_passive_level_without_a_precondition_checks_true()
     {
+        var world = WorldFixture.Create();
+        var caster = PlayerFixtures.Create(world.Registry, WorldFixture.NextObjectId(), "Caster");
         var skill = SkillFixtures.Make(SkillFixtures.Level(1, 1, Values(("operateType", "P"))));
 
-        skill.CheckCondition().Should().BeTrue();
+        skill.CheckConditions(caster, target: null).Should().BeTrue();
     }
 
     [Fact]

@@ -15,10 +15,19 @@ public sealed record NpcTemplate(int Id, string Name, string Type, int Level, XE
     /// <summary>The clans the template names in its AI clan list, such as ORC or ALL. A template with no clan list names none.</summary>
     public IReadOnlySet<string> Clans { get; } = ReadClans(Source);
 
+    /// <summary>The race the template writes in its <c>race</c> element, which a race condition reads. A template with none is <see cref="CreatureRace.None"/>.</summary>
+    public CreatureRace Race { get; } = ReadRace(Source);
+
     private static HashSet<string> ReadClans(XElement source)
     {
         var clans = source.Element("ai")?.Element("clanList")?.Elements("clan") ?? Enumerable.Empty<XElement>();
         return new HashSet<string>(clans.Select(clan => clan.Value.Trim()));
+    }
+
+    private static CreatureRace ReadRace(XElement source)
+    {
+        var text = source.Element("race")?.Value.Trim();
+        return text is null ? CreatureRace.None : CreatureRaces.Datapack.Parse(text);
     }
 }
 

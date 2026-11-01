@@ -152,7 +152,7 @@ Each item is named with the milestone that owns it, or with the reason it has no
   has no premium rate.
 - **The command channel, the dimensional rift, the duel, the festival and the party-match rooms.** Each is a separate subsystem, and none is
   in scope. Their hooks in `removePartyMember` and `addPartyMember` are left out with them.
-- **Abort of a channelling on leaving**: channelling comes with the casting that follows M6c (see [skills-effects-conditions.md](skills-effects-conditions.md)).
+- **Abort of a channelling on leaving**: channelling is not ported yet; a cast of a channelled skill is refused (see [skills-effects-conditions.md](skills-effects-conditions.md)).
 
 ## Tests
 
@@ -165,6 +165,7 @@ by hand in the test.
 
 ## Exit
 
-The exit criterion of M6 is "a party buff lands on all members". The target handlers of M6c are in code: `PARTY`, `PARTY_MEMBER`,
-`PARTY_NOTME`, `PARTY_OTHER`, `TARGET_PARTY`, `PARTY_CLAN` and `COMMAND_CHANNEL` select the members. What is still missing is the casting
-that applies the buff, and the buff effects of M6d. M6b's own checks are the tests above and the shipped configuration test.
+The exit criterion of M6 is "a party buff lands on all members". The target handlers of M6c select the members: `PARTY`, `PARTY_MEMBER`,
+`PARTY_NOTME`, `PARTY_OTHER`, `TARGET_PARTY`, `PARTY_CLAN` and `COMMAND_CHANNEL`. The casting and the buff effect of M6d-1 are in code, so a
+party buff cast by a member lands on each member in range when the cast lands (`PartyBuffTests`). The real-client check is not run, and the
+party's packets and its items and experience are not ported. M6b's own checks are the tests above and the shipped configuration test.

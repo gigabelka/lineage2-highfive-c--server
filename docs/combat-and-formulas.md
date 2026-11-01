@@ -186,7 +186,7 @@ configuration and passes to the world, which holds the `CombatTables` (`WorldReg
 - **Sieges.** `FuncGatesPDefMod` and `FuncGatesMDefMod` read the seven signs, which are not ported.
 - **Champions.** `ChampionMonsters.ini` is not read. The sandbox spawns no champions, so no champion multiplier is applied.
 - **Residences and festivals.** The regeneration bonuses of clan halls, castles, forts and the festival are not ported.
-- **Casting.** The casting time formula is here, but no creature casts until the casting part of M6, after the targets of M6c; `IsCastingNow` is false (see [skills-effects-conditions.md](skills-effects-conditions.md)).
+- **Casting.** The casting time formula is used by the casting of M6d, which is in code (see [skills-effects-conditions.md](skills-effects-conditions.md)).
 - **Cancel and steal.** `calcCancelStealEffects` and `calcCancelSuccess` read the effect list, which M6a has; their handlers are M6d.
 - **Cubics** are not ported; they are not in the sandbox.
 - **Messages.** The formulas do not send the system messages the reference sends with them.
