@@ -17,3 +17,9 @@ public sealed record AttackAvoidNotice(Creature Attacker, Creature Target, bool 
 
 /// <summary>A skill that a creature starts to use, after its checks pass and before its cast starts.</summary>
 public sealed record SkillUseNotice(Creature Caster, Skill Skill, Creature? Target);
+
+/// <summary>
+/// A creature that died. The killer is the creature whose damage killed it, or null when the death had no attacker. The reference's death holder carries
+/// the same two creatures.
+/// </summary>
+public sealed record DeathNotice(Creature? Killer, Creature Target);

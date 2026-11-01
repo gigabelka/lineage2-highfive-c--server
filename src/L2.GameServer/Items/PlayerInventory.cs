@@ -1,31 +1,165 @@
 #nullable enable
-// Ported from L2J Mobius CT 2.6, java/org/l2jmobius/gameserver/entity/itemcontainer/Inventory.java and PlayerInventory.java (the skeleton: the items, and the paperdoll slot each worn item takes) (MIT, Copyright (c) 2013 L2jMobius).
+// Ported from L2J Mobius CT 2.6, java/org/l2jmobius/gameserver/entity/itemcontainer/Inventory.java and PlayerInventory.java (the paperdoll: the slot of each body part, the two-handed weapon, the shield, the full armour and the rings and the earrings, and the equip and unequip rules) (MIT, Copyright (c) 2013 L2jMobius).
 // See NOTICE in the repository root.
 using L2.GameServer.Characters;
 
 namespace L2.GameServer.Items;
 
-/// <summary>An item a character owns, with its template resolved. <see cref="Slot"/> is read as in <see cref="StoredItem"/>.</summary>
-public sealed record ItemInstance(int ObjectId, ItemTemplate Template, long Count, int EnchantLevel, ItemLocation Location, int Slot)
+/// <summary>
+/// The listener of the paperdoll: it is told of each item that is worn and each that comes off, so that the character can apply and remove the item's stat
+/// functions and recompute what depends on what it carries.
+/// </summary>
+public interface IEquipListener
 {
-    /// <summary>Whether the item is worn. A worn item is in the paperdoll slot <see cref="Slot"/>.</summary>
-    public bool IsEquipped => Location == ItemLocation.Paperdoll;
+    /// <summary>The item was put on, and is in its paperdoll slot.</summary>
+    void OnEquipped(ItemInstance item);
+
+    /// <summary>The item came off, and is in the inventory.</summary>
+    void OnUnequipped(ItemInstance item);
+
+    /// <summary>A count of an item in the inventory changed, or an item was added or removed: the weight may have changed with it.</summary>
+    void OnInventoryChanged();
 }
 
 /// <summary>
-/// The items of a character. It holds the items as the store gives them and answers the paperdoll lookups the packets need. The equip, unequip and
-/// stacking rules, and the weight and the slot limit, come with M9a; until then the inventory only reports what the character has.
+/// The items of a character: the inventory and the paperdoll. The paperdoll takes the body parts of the items, through the slots of <see cref="Paperdoll"/>,
+/// and the rules of the reference decide what a new item displaces: a two-handed weapon and a shield do not go together, a full armour takes the legs, and
+/// a ring or an earring takes the free one of its pair.
 /// </summary>
-public sealed class PlayerInventory(IEnumerable<ItemInstance> items)
+public sealed class PlayerInventory : ItemContainer
 {
-    private readonly List<ItemInstance> _items = [.. items];
+    /// <param name="items">The items the store gives the character.</param>
+    /// <param name="nextObjectId">The source of object ids for the items the inventory creates, such as the arrows an agent is given.</param>
+    public PlayerInventory(IEnumerable<ItemInstance> items, Func<int>? nextObjectId = null)
+        : base(items, nextObjectId)
+    {
+    }
 
-    /// <summary>Every item the character owns, in the order they were given.</summary>
-    public IReadOnlyList<ItemInstance> Items => _items;
+    /// <summary>The listener of the paperdoll: the character that owns the inventory.</summary>
+    public IEquipListener? Listener { get; set; }
+
+    /// <summary>The armour sets of the datapack, which the character's worn pieces are checked against. Empty when the datapack has none.</summary>
+    public IReadOnlyList<ArmorSetRules> ArmorSets { get; set; } = [];
 
     /// <summary>The item worn in a paperdoll slot, or null when the slot is empty.</summary>
-    public ItemInstance? ItemInSlot(int slot) => _items.Find(item => item.IsEquipped && item.Slot == slot);
+    public ItemInstance? ItemInSlot(int slot) => Items.FirstOrDefault(item => item.IsEquipped && item.Slot == slot);
+
+    /// <summary>A change of the items tells the listener, whose weight and penalties depend on what the inventory holds.</summary>
+    protected override void OnChanged() => Listener?.OnInventoryChanged();
 
     /// <summary>The weapon in the right hand, or null when none is worn.</summary>
     public ItemInstance? Weapon => ItemInSlot(Paperdoll.RightHand);
+
+    /// <summary>
+    /// Puts an item on. It displaces what is in the slot it takes, and what the rules of its body part displace. The item must be one the inventory holds
+    /// and one a character can wear.
+    /// </summary>
+    /// <returns>Whether the item is worn after the call. An item that is worn already is worn.</returns>
+    public bool Equip(ItemInstance item)
+    {
+        if (item.IsEquipped)
+        {
+            return true;
+        }
+
+        if (!item.Template.IsEquipable || !Items.Contains(item))
+        {
+            return false;
+        }
+
+        var slot = ChooseSlot(item.Template.BodyPart);
+        if (slot is null)
+        {
+            return false;
+        }
+
+        var bodyPart = item.Template.BodyPart;
+        Displace(slot.Value);
+        if (bodyPart == BodyPart.LRHand)
+        {
+            Displace(Paperdoll.LeftHand);
+        }
+
+        if (bodyPart == BodyPart.LHand && ItemInSlot(Paperdoll.RightHand) is { } weapon && weapon.Template.BodyPart == BodyPart.LRHand)
+        {
+            Unequip(weapon);
+        }
+
+        if (bodyPart == BodyPart.FullArmor)
+        {
+            Displace(Paperdoll.Legs);
+        }
+
+        if (bodyPart == BodyPart.Legs && ItemInSlot(Paperdoll.Chest) is { } fullArmor && fullArmor.Template.BodyPart == BodyPart.FullArmor)
+        {
+            Unequip(fullArmor);
+        }
+
+        item.Location = ItemLocation.Paperdoll;
+        item.Slot = slot.Value;
+        Listener?.OnEquipped(item);
+        return true;
+    }
+
+    /// <summary>Takes a worn item off, and puts it in the first place after the inventory's last item.</summary>
+    /// <returns>Whether the item was worn, and so came off.</returns>
+    public bool Unequip(ItemInstance item)
+    {
+        if (!item.IsEquipped)
+        {
+            return false;
+        }
+
+        item.Location = ItemLocation.Inventory;
+        item.Slot = NextInventorySlot();
+        Listener?.OnUnequipped(item);
+        return true;
+    }
+
+    /// <summary>Takes the item off the slot, when one is worn there.</summary>
+    private void Displace(int slot)
+    {
+        if (ItemInSlot(slot) is { } old)
+        {
+            Unequip(old);
+        }
+    }
+
+    /// <summary>
+    /// The paperdoll slot a body part takes: the first of its candidate slots that is free, or the first candidate when none is free. A body part that the
+    /// paperdoll does not take has no slot.
+    /// </summary>
+    private int? ChooseSlot(BodyPart bodyPart)
+    {
+        int[] candidates = bodyPart switch
+        {
+            BodyPart.RHand or BodyPart.LRHand => [Paperdoll.RightHand],
+            BodyPart.LHand => [Paperdoll.LeftHand],
+            BodyPart.Head => [Paperdoll.Head],
+            BodyPart.Gloves => [Paperdoll.Gloves],
+            BodyPart.Chest or BodyPart.AllDress or BodyPart.FullArmor => [Paperdoll.Chest],
+            BodyPart.Legs => [Paperdoll.Legs],
+            BodyPart.Feet => [Paperdoll.Feet],
+            BodyPart.Back => [Paperdoll.Cloak],
+            BodyPart.Belt => [Paperdoll.Belt],
+            BodyPart.Underwear => [Paperdoll.Under],
+            BodyPart.Neck => [Paperdoll.Neck],
+            BodyPart.Hair or BodyPart.HairAll => [Paperdoll.Hair],
+            BodyPart.Hair2 => [Paperdoll.Hair2],
+            BodyPart.REar or BodyPart.LREar => [Paperdoll.Rear, Paperdoll.Lear],
+            BodyPart.LEar => [Paperdoll.Lear, Paperdoll.Rear],
+            BodyPart.RFinger or BodyPart.LRFinger => [Paperdoll.Rfinger, Paperdoll.Lfinger],
+            BodyPart.LFinger => [Paperdoll.Lfinger, Paperdoll.Rfinger],
+            BodyPart.RBracelet => [Paperdoll.RBracelet],
+            BodyPart.LBracelet => [Paperdoll.LBracelet],
+            BodyPart.Deco => [Paperdoll.Deco1, Paperdoll.Deco2, Paperdoll.Deco3, Paperdoll.Deco4, Paperdoll.Deco5, Paperdoll.Deco6],
+            _ => [],
+        };
+        if (candidates.Length == 0)
+        {
+            return null;
+        }
+
+        return candidates.Cast<int?>().FirstOrDefault(slot => ItemInSlot(slot!.Value) is null) ?? candidates[0];
+    }
 }

@@ -25,14 +25,16 @@ public sealed class SandboxSpawner(WorldRegistry registry, NpcTemplates template
     /// <param name="y">The y of the spawn point.</param>
     /// <param name="z">The z of the spawn point.</param>
     /// <param name="instanceId">The instance the monster is spawned in. The shared world is 0.</param>
+    /// <param name="heading">The heading the monster faces, in the client's units.</param>
     /// <returns>The monster, which is in the world.</returns>
     /// <exception cref="ArgumentException">The datapack has no template with the id.</exception>
     /// <exception cref="NotSupportedException">The template's type is not one the sandbox spawns yet.</exception>
-    public Attackable Spawn(int npcId, int x, int y, int z, int instanceId = WorldRegistry.UniverseInstanceId)
+    public Attackable Spawn(int npcId, int x, int y, int z, int instanceId = WorldRegistry.UniverseInstanceId, int heading = 0)
     {
         var template = templates.Find(npcId) ?? throw new ArgumentException($"There is no NPC template {npcId}.", nameof(npcId));
         var npc = Create(template, nextObjectId());
         npc.MarkSpawned(new Location(x, y, z), registry.Clock.GameTicks);
+        npc.SetHeading(heading);
         npc.SpawnMe(x, y, z, instanceId);
         npc.Ai.RollGlobalAggro();
         return npc;

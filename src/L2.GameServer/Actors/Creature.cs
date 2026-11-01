@@ -109,6 +109,12 @@ public abstract class Creature(WorldRegistry registry, int objectId, string name
 
     public double CurrentCp { get; set; }
 
+    /// <summary>
+    /// The object the creature is aiming at: the target a character selected, or the one a skill was cast on. Null when it has none. The AI of a monster
+    /// keeps its own target, which the observations read first.
+    /// </summary>
+    public WorldObject? Target { get; set; }
+
     /// <summary>Whether the creature is dead. A dead creature stays where it fell until it is revived.</summary>
     public bool IsDead { get; private set; }
 
@@ -139,6 +145,7 @@ public abstract class Creature(WorldRegistry registry, int objectId, string name
         var notice = new DamageNotice(this, target, damage, Skill: null, critical, DamageOverTime: false);
         DamageDealt?.Invoke(notice);
         target.DamageReceived?.Invoke(notice);
+        Registry.Notices.OnDamage(notice);
     }
 
     /// <summary>Notifies that the target avoided an attack of this creature, to the listeners of the target.</summary>
@@ -148,10 +155,11 @@ public abstract class Creature(WorldRegistry registry, int objectId, string name
     public void NotifySkillUse(Skill skill, Creature? target) => SkillUsed?.Invoke(new SkillUseNotice(this, skill, target));
 
     /// <summary>
-    /// Kills the creature: its current HP is zero, it is dead, its effects that do not stay through a death end, and <see cref="Died"/> is raised. A
-    /// creature that is dead already is not killed again.
+    /// Kills the creature: its current HP is zero, it is dead, its effects that do not stay through a death end, and <see cref="Died"/> is raised, then the
+    /// death is raised on the world. A creature that is dead already is not killed again.
     /// </summary>
-    public void Die()
+    /// <param name="killer">The creature whose damage killed this one, or null when none is known.</param>
+    public void Die(Creature? killer = null)
     {
         if (IsDead)
         {
@@ -162,6 +170,7 @@ public abstract class Creature(WorldRegistry registry, int objectId, string name
         CurrentHp = 0;
         Effects.StopAllEffectsExceptThoseThatLastThroughDeath();
         Died?.Invoke(this);
+        Registry.Notices.OnDeath(new DeathNotice(killer, this));
     }
 
     /// <summary>
@@ -178,7 +187,7 @@ public abstract class Creature(WorldRegistry registry, int objectId, string name
 
         if (CurrentHp < 1)
         {
-            Die();
+            Die(ReferenceEquals(attacker, this) ? null : attacker);
         }
     }
 
@@ -453,6 +462,15 @@ public abstract class Creature(WorldRegistry registry, int objectId, string name
     public void DisableSkill(Skill skill, int reuseMilliseconds) =>
         _reuseEndTicks[skill.ReuseKey] = Registry.Clock.GameTicks + (reuseMilliseconds / GameTimeTaskManager.MillisInTick);
 
+    /// <summary>The milliseconds left in the reuse delay of a skill, or zero when it is ready.</summary>
+    public int SkillRemainingReuseMs(Skill skill) =>
+        _reuseEndTicks.TryGetValue(skill.ReuseKey, out var endTick)
+            ? Math.Max(0, (endTick - Registry.Clock.GameTicks) * GameTimeTaskManager.MillisInTick)
+            : 0;
+
+    /// <summary>Clears every reuse delay, so that every skill is ready. A bridge episode starts from this state.</summary>
+    public void ResetSkillReuse() => _reuseEndTicks.Clear();
+
     /// <summary>The MP a cast of the skill takes at its start: the reference's getMpInitialConsume, through the MP consumption function.</summary>
     public int MpInitialConsumeOf(Skill skill) => (int)CalcStat(Stat.MpConsume, skill.MpInitialConsume, null, skill);
 
@@ -563,6 +581,9 @@ public abstract class Creature(WorldRegistry registry, int objectId, string name
 
     /// <summary>Takes a skill away from the creature.</summary>
     public void RemoveSkill(int skillId) => _skills.Remove(skillId);
+
+    /// <summary>The skills the creature knows, one entry per skill id, at the level it has.</summary>
+    public IEnumerable<Skill> KnownSkills => _skills.Values;
 
     /// <summary>Whether the creature is a player.</summary>
     public bool IsPlayer => this is Player;

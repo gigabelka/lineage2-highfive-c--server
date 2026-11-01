@@ -176,12 +176,20 @@ public sealed class DamageEffectTests
     {
         var caster = _world.Player("Caster");
         var target = _world.Monster(0, 0);
-        target.CurrentMp = 1;
         var skill = HandlerFixtures.WithGeneral(1, [HandlerFixtures.Effect("MagicalDamageMp")], ("isMagic", "1"), ("power", "1000"), ("targetType", "ONE"));
 
-        skill.ApplyEffects(caster, target, instant: true, abnormalTime: 0);
+        // The effect rolls whether the magic affects the target, as the reference's does, so each try starts with the one point of MP again. A try that
+        // takes the point is the one the test checks, and the MP never goes below zero on any try.
+        var drained = false;
+        for (var attempt = 0; attempt < 200 && !drained; attempt++)
+        {
+            target.CurrentMp = 1;
+            skill.ApplyEffects(caster, target, instant: true, abnormalTime: 0);
+            target.CurrentMp.Should().BeGreaterThanOrEqualTo(0, "the damage never takes more MP than the target has");
+            drained = target.CurrentMp == 0;
+        }
 
-        target.CurrentMp.Should().Be(0, "the damage to the MP takes at most the one point of MP the target has");
+        drained.Should().BeTrue("the damage to the MP takes the one point of MP the target has, on one of its tries");
     }
 
     [Fact]

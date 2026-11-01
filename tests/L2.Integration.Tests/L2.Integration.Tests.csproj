@@ -13,6 +13,7 @@
     <ProjectReference Include="..\..\src\L2.Tools.DbInstaller\L2.Tools.DbInstaller.csproj" />
     <ProjectReference Include="..\..\src\L2.LoginServer\L2.LoginServer.csproj" />
     <ProjectReference Include="..\..\src\L2.GameServer\L2.GameServer.csproj" />
+    <ProjectReference Include="..\..\src\L2.GameServer.Rl\L2.GameServer.Rl.csproj" />
   </ItemGroup>
 
   <ItemGroup>

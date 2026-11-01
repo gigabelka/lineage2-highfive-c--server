@@ -1,5 +1,6 @@
 using L2.Commons.Config;
 using L2.GameServer.AI;
+using L2.GameServer.Combat;
 using L2.GameServer.Effects;
 using L2.GameServer.Groups;
 using L2.GameServer.Movement;
@@ -50,6 +51,7 @@ internal sealed class WorldFixture
         var casts = new SkillCastTaskManager(scheduler, clock, NullLogger<SkillCastTaskManager>.Instance);
         var zoneTasks = new ZoneTaskManager(scheduler, clock, NullLogger<ZoneTaskManager>.Instance);
         var attackableTasks = new AttackableTaskManager(scheduler, clock, NullLogger<AttackableTaskManager>.Instance);
+        var hits = new HitTaskManager(scheduler, NullLogger<HitTaskManager>.Instance);
         var grid = new WorldRegionGrid(scheduler, config ?? DefaultConfig);
         var settings = skills ?? TestSkills.Default;
         var table = skillTable ?? new SkillTable(static (_, _) => null, settings, new DatapackEffectFactory());
@@ -66,7 +68,8 @@ internal sealed class WorldFixture
             zones ?? ZoneManager.Empty,
             zoneTasks,
             ai ?? AiSettings.From(IniConfigReader.Parse(string.Empty)),
-            attackableTasks);
+            attackableTasks,
+            hits);
         return new WorldFixture(registry, scheduler, time);
     }
 
@@ -88,9 +91,9 @@ internal sealed class WorldFixture
     }
 
     /// <summary>
-    /// Advances one game tick: the fake clock by 100 ms, the in-game clock, then every moving creature, every effect list, every cast that is due and every
-    /// zone that has periodic work. The reference runs the clock, the movement, the effects, the casts and the zones on their own schedules; a test runs them
-    /// in a fixed order.
+    /// Advances one game tick: the fake clock by 100 ms, the in-game clock, then every moving creature, every effect list, every cast that is due, every
+    /// hit that is due and every zone that has periodic work. The reference runs the clock, the movement, the effects, the casts and the zones on their own
+    /// schedules; a test runs them in a fixed order.
     /// </summary>
     public void Step()
     {
@@ -99,6 +102,7 @@ internal sealed class WorldFixture
         Registry.Movement.Tick();
         Registry.Effects.Tick();
         Registry.Casts.Tick();
+        Registry.Hits.Tick();
         Registry.ZoneTasks.Tick();
     }
 

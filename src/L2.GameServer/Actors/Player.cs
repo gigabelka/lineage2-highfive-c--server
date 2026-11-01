@@ -1,4 +1,5 @@
 #nullable enable
+using L2.GameServer.AI;
 using L2.GameServer.Characters;
 using L2.GameServer.Data;
 using L2.GameServer.Groups;
@@ -13,11 +14,12 @@ namespace L2.GameServer.Actors;
 /// owns. Its statistics come from the class base and its calculators, which the character's curves join at the start; its skills come with M6. A
 /// character starts walking, as the reference's does: its run flag is false until the client asks for a run.
 /// </summary>
-public sealed class Player : Playable
+public sealed partial class Player : Playable
 {
     public Player(WorldRegistry registry, CharacterRecord record, PlayerTemplate template, PlayerLevelUps levelUps, PlayerInventory inventory)
         : base(registry, record.ObjectId, record.Name, new PlayerBaseStats(template, levelUps), record.Level)
     {
+        Ai = new PlayerAi(this);
         CharacterId = record.ObjectId;
         AccountName = record.AccountName;
         Race = record.Race;
@@ -53,6 +55,8 @@ public sealed class Player : Playable
         {
             Stats.AddFunc(curve);
         }
+
+        InitialiseEquipment();
     }
 
     /// <summary>The primary key of the character in the <c>characters</c> table. It is the same number as <see cref="WorldObject.ObjectId"/>.</summary>
@@ -99,6 +103,38 @@ public sealed class Player : Playable
 
     /// <summary>The summon that is out: a servitor or a pet. The summons come with M10a and M10b; until then a character has none.</summary>
     public Summon? Summon { get; internal set; }
+
+    /// <summary>
+    /// The intelligence that drives the character when no client does. A character that a client drives never thinks: the client sends its actions.
+    /// </summary>
+    public PlayerAi Ai { get; }
+
+    /// <summary>
+    /// Raises the character to a level and sets its experience to the amount of the level, as the bridge's agents are raised. A level is never lowered:
+    /// the caller checks it. The vitals are not touched, so the caller sets them to the new maxima.
+    /// </summary>
+    public void RaiseTo(int level, long exp)
+    {
+        Level = level;
+        Exp = exp;
+    }
+
+    /// <summary>
+    /// Accepts the resurrection that another character offered this one, when there is one. The vitals are restored by the percent the offer carries. Returns
+    /// whether an offer was accepted; a character that is alive, or has no offer, is left as it is.
+    /// </summary>
+    public bool AcceptRevive()
+    {
+        var request = PendingRevive;
+        if (request is null || !IsDead)
+        {
+            return false;
+        }
+
+        PendingRevive = null;
+        var share = request.RestorePercent / 100.0;
+        return Revive(share, share, share);
+    }
 
     /// <summary>Whether the cloak slot is enabled, which an Enable Cloak effect sets while it lasts. The reference's cloak status is read by the conditions and the packets.</summary>
     public bool CloakSlotEnabled { get; set; }

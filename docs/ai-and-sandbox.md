@@ -129,7 +129,7 @@ not read yet (see below).
   experience is not ported.
 - The spoil and the sweeping of a corpse.
 - The packets that show a monster's movement, attack and death to the client. The client layer is not written.
-- The `PlayerAI` and the `SummonAI`. The bridge drives the agents directly (M8), and the servitor's intelligence comes with M10a.
+- The `SummonAI`. The servitor's intelligence comes with M10a. The `PlayerAI` exists from M8, for a character with no client: `PlayerAi` walks to its attack target, strikes it again each time its attack ends, and gives the attack up when the target is gone. The reference's other character intentions (follow, pick up, interact, rest) are not ported.
 
 ## Licensing
 

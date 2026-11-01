@@ -11,9 +11,10 @@ namespace L2.GameServer.Characters;
 /// <summary>
 /// Turns a selected character into a <see cref="Player"/>, and writes it back when it leaves the world. The load reads the character's items and
 /// resolves each one's template. A class with no template, or an item that the datapack does not hold, fails the load with a message that names it;
-/// the client is then disconnected rather than entered with a partial character.
+/// the client is then disconnected rather than entered with a partial character. A character's items are written back with its place and vitals.
 /// </summary>
-public sealed class CharacterLoader(ICharacterStore store, GameData data, WorldRegistry world)
+/// <param name="nextObjectId">The source of object ids for the items a character is given while it plays, such as an agent's grants. Null when none is needed.</param>
+public sealed class CharacterLoader(ICharacterStore store, GameData data, WorldRegistry world, Func<int>? nextObjectId = null)
 {
     /// <summary>The character as a player, not yet placed in the world.</summary>
     /// <exception cref="InvalidDataException">The class or an item of the character is not in the datapack.</exception>
@@ -22,18 +23,30 @@ public sealed class CharacterLoader(ICharacterStore store, GameData data, WorldR
         var template = data.Templates.Find(record.ClassId)
             ?? throw new InvalidDataException($"Class {record.ClassId} of character {record.ObjectId} has no template in the datapack.");
         var items = store.ListItems(record.ObjectId).Select(stored => ToInstance(record.ObjectId, stored)).ToList();
-        return new Player(world, record, template, data.LevelUps, new PlayerInventory(items));
+        var inventory = new PlayerInventory(items, nextObjectId)
+        {
+            ArmorSets = data.Registries.ArmorSets.All.Select(ArmorSetRules.From).ToList(),
+        };
+        return new Player(world, record, template, data.LevelUps, inventory);
     }
 
-    /// <summary>Writes the place and the vitals of a player that leaves the world.</summary>
-    public void Save(Player player) => store.SaveState(new CharacterState(
-        player.ObjectId,
-        player.X,
-        player.Y,
-        player.Z,
-        player.CurrentHp,
-        player.CurrentMp,
-        player.CurrentCp));
+    /// <summary>Writes the place, the vitals and the items of a player that leaves the world.</summary>
+    public void Save(Player player)
+    {
+        store.SaveState(new CharacterState(
+            player.ObjectId,
+            player.X,
+            player.Y,
+            player.Z,
+            player.CurrentHp,
+            player.CurrentMp,
+            player.CurrentCp));
+        store.SaveItems(
+            player.ObjectId,
+            player.Inventory.Items
+                .Select(item => new StoredItem(item.ObjectId, item.ItemId, item.Count, item.EnchantLevel, item.Location, item.Slot))
+                .ToList());
+    }
 
     private ItemInstance ToInstance(int ownerId, StoredItem stored)
     {

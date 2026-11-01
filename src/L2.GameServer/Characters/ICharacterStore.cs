@@ -18,6 +18,12 @@ public interface ICharacterStore
     /// <summary>Writes the place and the vitals a character leaves the world with.</summary>
     void SaveState(CharacterState state);
 
+    /// <summary>
+    /// Replaces the items a character carries and wears with the given ones, keeping their object ids. An item the character no longer has is removed, and
+    /// an item it gained is inserted. The items that are not carried or worn (the warehouse, the pet) are not touched.
+    /// </summary>
+    void SaveItems(int ownerId, IReadOnlyList<StoredItem> items);
+
     /// <summary>Whether a character of that name exists. The comparison is the database's, which ignores case.</summary>
     bool NameExists(string name);
 

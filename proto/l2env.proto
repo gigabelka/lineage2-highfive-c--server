@@ -1,0 +1,395 @@
+// This file is part of the L2J Mobius project.
+//
+// This program is free software: you can redistribute it and/or modify
+// it under the terms of the GNU General Public License as published by
+// the Free Software Foundation, either version 3 of the License, or
+// (at your option) any later version.
+//
+// This program is distributed in the hope that it will be useful,
+// but WITHOUT ANY WARRANTY; without even the implied warranty of
+// MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See the GNU
+// General Public License for more details.
+//
+// You should have received a copy of the GNU General Public License
+// along with this program. If not, see [http://www.gnu.org/licenses/].
+
+syntax = "proto3";
+
+package l2env.v1;
+
+option java_package = "org.l2jmobius.gameserver.rl.proto";
+option java_multiple_files = true;
+option java_outer_classname = "L2EnvProto";
+
+// Remote control surface for reinforcement learning agents running inside the
+// game server. Every call is unary: Step answers only after the requested tick
+// has elapsed, so a Python trainer sees a classic request/response cycle.
+service L2Env
+{
+	// Liveness probe, also used to learn the bridge version.
+	rpc Ping(PingRequest) returns (PingResponse);
+
+	// Loads or creates a character and drops it into the world.
+	rpc CreateAgent(CreateAgentRequest) returns (CreateAgentResponse);
+
+	// Stores and removes agents from the world.
+	rpc RemoveAgent(RemoveAgentRequest) returns (RemoveAgentResponse);
+
+	// Allocates a private dynamic instance for an episode.
+	rpc CreateInstance(CreateInstanceRequest) returns (CreateInstanceResponse);
+
+	// Tears the instance down and returns its agents to their home points.
+	rpc DestroyInstance(DestroyInstanceRequest) returns (DestroyInstanceResponse);
+
+	// Spawns monsters owned by the bridge.
+	rpc SpawnNpc(SpawnNpcRequest) returns (SpawnNpcResponse);
+
+	// Despawns monsters previously spawned by the bridge.
+	rpc DespawnNpc(DespawnNpcRequest) returns (DespawnNpcResponse);
+
+	// Restores agents to full health at their home points and clears their events.
+	rpc Reset(ResetRequest) returns (ResetResponse);
+
+	// Applies one batch of actions and waits tick_ms before answering.
+	rpc Step(StepRequest) returns (StepResponse);
+
+	// Leak counters for long stress runs.
+	rpc Stats(StatsRequest) returns (StatsResponse);
+
+	// Puts agents into one party, the first one leading it.
+	rpc FormParty(FormPartyRequest) returns (FormPartyResponse);
+}
+
+message PingRequest
+{
+	int64 client_time_ms = 1;
+}
+
+message PingResponse
+{
+	int64 server_time_ms = 1;
+	string version = 2;
+	int32 agents = 3;
+}
+
+message CreateAgentRequest
+{
+	// Character name, unique in the server. Reused when it already exists.
+	string name = 1;
+	// Player class id, see PlayerClass.
+	int32 class_id = 2;
+	int32 x = 3;
+	int32 y = 4;
+	int32 z = 5;
+	// Dynamic instance to place the agent in, 0 for the open world.
+	int32 instance_id = 6;
+	// Level to raise the character to, 0 keeps it. Never lowers a level; class skills up to it are learned.
+	int32 level = 7;
+	// Items handed out when the character is created. Consumables are also topped up on every load and Reset.
+	repeated ItemGrant items = 8;
+	// Appearance of a character the request creates: female when set, male otherwise. Like the items it only applies
+	// at creation - a character that already exists keeps the sex stored in its row.
+	bool female = 9;
+}
+
+message ItemGrant
+{
+	int32 item_id = 1;
+	int64 count = 2;
+	// Put the item on when the character is created.
+	bool equip = 3;
+	// Soulshot or spiritshot to keep on automatic use; also marks the item as a consumable.
+	bool auto_shot = 4;
+	// Arrows and the like: topped up to count without being used as a shot.
+	bool consumable = 5;
+}
+
+message FormPartyRequest
+{
+	// Agents to group, the first one leads. Every one of them leaves its old party first.
+	repeated int32 agent_ids = 1;
+}
+
+message FormPartyResponse
+{
+	// Members of the new party, 0 when fewer than two agents were known.
+	int32 size = 1;
+}
+
+message CreateAgentResponse
+{
+	int32 agent_id = 1;
+	AgentObservation obs = 2;
+}
+
+message RemoveAgentRequest
+{
+	repeated int32 agent_ids = 1;
+}
+
+message RemoveAgentResponse
+{
+	int32 removed = 1;
+}
+
+message CreateInstanceRequest
+{
+	int32 x = 1;
+	int32 y = 2;
+	int32 z = 3;
+	bool pvp = 4;
+}
+
+message CreateInstanceResponse
+{
+	int32 instance_id = 1;
+}
+
+message DestroyInstanceRequest
+{
+	int32 instance_id = 1;
+}
+
+message DestroyInstanceResponse
+{
+	int32 destroyed = 1;
+}
+
+message SpawnNpcRequest
+{
+	int32 npc_id = 1;
+	int32 x = 2;
+	int32 y = 3;
+	int32 z = 4;
+	int32 heading = 5;
+	int32 instance_id = 6;
+	// An agent the monster hates from the start, 0 for none: it attacks at once, even when its template is not
+	// aggressive.
+	int32 aggro_object_id = 7;
+}
+
+message SpawnNpcResponse
+{
+	// Object id of the spawned NPC, 0 when the spawn failed.
+	int32 object_id = 1;
+}
+
+message DespawnNpcRequest
+{
+	repeated int32 object_ids = 1;
+}
+
+message DespawnNpcResponse
+{
+	int32 removed = 1;
+}
+
+message ResetRequest
+{
+	repeated int32 agent_ids = 1;
+	// Keep buffs and toggles, strip only debuffs; by default every effect is stripped. A dead agent has lost its
+	// buffs already.
+	bool keep_buffs = 2;
+}
+
+message ResetResponse
+{
+	repeated AgentObservation obs = 1;
+}
+
+message StepRequest
+{
+	repeated AgentAction actions = 1;
+	// Wall clock time to let the world run before observations are collected.
+	uint32 tick_ms = 2;
+}
+
+message StepResponse
+{
+	repeated AgentObservation obs = 1;
+	repeated Event events = 2;
+}
+
+message StatsRequest
+{
+}
+
+message StatsResponse
+{
+	int32 available_ids = 1;
+	int32 world_objects = 2;
+	int32 agents = 3;
+	int32 tracked_npcs = 4;
+}
+
+message AgentAction
+{
+	int32 agent_id = 1;
+	oneof action
+	{
+		NoOp noop = 2;
+		MoveTo move_to = 3;
+		MoveRelative move_relative = 4;
+		Attack attack = 5;
+		UseSkill use_skill = 6;
+		Stop stop = 7;
+		EquipItem equip_item = 8;
+	}
+}
+
+message NoOp
+{
+}
+
+message MoveTo
+{
+	int32 x = 1;
+	int32 y = 2;
+	int32 z = 3;
+}
+
+message MoveRelative
+{
+	int32 dx = 1;
+	int32 dy = 2;
+}
+
+message Attack
+{
+	int32 target_object_id = 1;
+}
+
+message UseSkill
+{
+	int32 skill_id = 1;
+	// Target of the skill, 0 casts on self.
+	int32 target_object_id = 2;
+	bool force_use = 3;
+}
+
+message Stop
+{
+}
+
+message EquipItem
+{
+	// Item template id; the first matching item in the inventory is put on.
+	int32 item_id = 1;
+}
+
+message AgentObservation
+{
+	int32 agent_id = 1;
+	SelfState self = 2;
+	repeated Neighbor neighbors = 3;
+	repeated SkillState skills = 4;
+	// Number of rejected actions since the last Reset.
+	int32 actions_failed = 5;
+}
+
+message SelfState
+{
+	// Current values are fractional, maxima are whole.
+	double hp = 1;
+	double max_hp = 2;
+	double mp = 3;
+	double max_mp = 4;
+	double cp = 5;
+	double max_cp = 6;
+	int32 x = 7;
+	int32 y = 8;
+	int32 z = 9;
+	int32 heading = 10;
+	int32 target_object_id = 11;
+	bool dead = 12;
+	bool casting = 13;
+	bool attacking = 14;
+	bool moving = 15;
+	int32 level = 16;
+	int64 exp = 17;
+	// Skill ids of every active effect (buffs, debuffs, toggles).
+	repeated int32 effect_skill_ids = 18;
+	// Template id of the weapon in hand, 0 when none.
+	int32 weapon_item_id = 19;
+	// Every active effect with its remaining time; effect_skill_ids lists the same skills.
+	repeated EffectState effects = 20;
+	// The character's servitor (summoned pet), 0 / absent when it has none. Current values are fractional, maxima whole.
+	int32 servitor_object_id = 21;
+	double servitor_hp = 22;
+	double servitor_max_hp = 23;
+	double servitor_mp = 24;
+	double servitor_max_mp = 25;
+	// Everything in the character's inventory; worn items carry their paperdoll slot.
+	repeated ItemState items = 26;
+}
+
+message ItemState
+{
+	int32 item_id = 1;
+	int64 count = 2;
+	// Paperdoll slot (Inventory.PAPERDOLL_*) when the item is worn, -1 when it is only carried.
+	int32 slot = 3;
+	int32 enchant = 4;
+}
+
+message EffectState
+{
+	int32 skill_id = 1;
+	// Remaining time of the effect, 0 for effects without one (toggles).
+	int32 remaining_ms = 2;
+}
+
+message Neighbor
+{
+	int32 object_id = 1;
+	// One of "agent", "player", "monster" or "npc".
+	string kind = 2;
+	// Template id for NPCs, 0 for players.
+	int32 npc_id = 3;
+	double distance = 4;
+	int32 dx = 5;
+	int32 dy = 6;
+	double hp_percent = 7;
+	bool dead = 8;
+	int32 target_object_id = 9;
+	// Monsters only: the aggro list (whoever it hates, agents or not) and whether the monster is stunned.
+	repeated Hate hate_list = 10;
+	bool stunned = 11;
+	// Monsters only: held in place (Dryad Root and the like); it still hits whoever stands in its reach.
+	bool rooted = 12;
+}
+
+message Hate
+{
+	int32 object_id = 1;
+	// The engine's hate, which picks the monster's target: damage plus hate from skills and heals.
+	int64 hate = 2;
+	int64 damage = 3;
+}
+
+message SkillState
+{
+	int32 skill_id = 1;
+	int32 remaining_reuse_ms = 2;
+	bool disabled = 3;
+}
+
+message Event
+{
+	EventKind kind = 1;
+	int32 attacker_object_id = 2;
+	int32 target_object_id = 3;
+	// Only set for damage events.
+	double damage = 4;
+	int32 skill_id = 5;
+	bool critical = 6;
+	bool damage_over_time = 7;
+	int64 time_ms = 8;
+}
+
+enum EventKind
+{
+	EVENT_KIND_UNSPECIFIED = 0;
+	EVENT_KIND_DAMAGE_RECEIVED = 1;
+	EVENT_KIND_CREATURE_DEATH = 2;
+}

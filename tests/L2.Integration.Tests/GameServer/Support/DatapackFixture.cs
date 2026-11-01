@@ -38,6 +38,7 @@ internal static class DatapackFixture
 
         WriteItems(Path.Combine(root, "data", "stats", "items"));
         Directory.CreateDirectory(Path.Combine(root, "data", "zones"));
+        Directory.CreateDirectory(Path.Combine(root, "data", "stats", "armorsets"));
         File.WriteAllText(Path.Combine(players, "initialEquipment.xml"), InitialEquipmentXml);
         return root;
     }

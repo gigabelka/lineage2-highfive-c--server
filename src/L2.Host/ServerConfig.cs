@@ -9,6 +9,7 @@ using L2.GameServer.Sandbox;
 using L2.GameServer.Skills;
 using L2.GameServer.Stats;
 using L2.GameServer.World;
+using L2.GameServer.Rl;
 using L2.GameServer.Zones;
 using L2.LoginServer;
 using L2.LoginServer.Config;
@@ -43,7 +44,8 @@ public sealed record ServerConfig(
     SkillSettings? GameSkills,
     PartySettings? GameParty,
     ZoneSettings? GameZones,
-    AiSettings? GameAi)
+    AiSettings? GameAi,
+    RlBridgeConfig? GameBridge)
 {
     /// <summary>Reads the configuration files of <paramref name="configDirectory"/> for <paramref name="role"/>.</summary>
     public static ServerConfig Load(string configDirectory, ServerRole role, ILogger logger)
@@ -78,6 +80,7 @@ public sealed record ServerConfig(
         PartySettings? gameParty = null;
         ZoneSettings? gameZones = null;
         AiSettings? gameAi = null;
+        RlBridgeConfig? gameBridge = null;
         if (role != ServerRole.Login)
         {
             var general = IniConfigReader.Load(Path.Combine(configDirectory, "General.ini"), logger: logger);
@@ -103,6 +106,7 @@ public sealed record ServerConfig(
             gameParty = PartySettings.From(player, IniConfigReader.Load(Path.Combine(configDirectory, "Rates.ini"), logger: logger));
             gameZones = ZoneSettings.From(general);
             gameAi = AiSettings.From(IniConfigReader.Load(Path.Combine(configDirectory, "NPC.ini"), logger: logger));
+            gameBridge = RlBridgeConfig.From(IniConfigReader.Load(Path.Combine(custom, "RlBridge.ini"), logger: logger));
         }
 
         return new ServerConfig(
@@ -126,7 +130,8 @@ public sealed record ServerConfig(
             gameSkills,
             gameParty,
             gameZones,
-            gameAi);
+            gameAi,
+            gameBridge);
     }
 }
 

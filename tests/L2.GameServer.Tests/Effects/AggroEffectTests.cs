@@ -45,13 +45,20 @@ public sealed class AggroEffectTests
         var monster = Mob(fixture);
         caster.SpawnMe(0, 0, 0);
         monster.SpawnMe(100, 0, 0);
-        monster.AddDamageHate(caster, 0, 500);
-        monster.Ai.SetIntentionAttack(caster);
         var skill = MakeSkill("DeleteHate");
 
-        skill.ApplyEffects(caster, monster, instant: true, abnormalTime: 0);
+        // The effect rolls its chance, as the reference's does, so one application may fail. Each try puts the hate back first. The chance of this
+        // monster against this caster is well above zero, so 200 tries miss every time only with a vanishing probability.
+        var cleared = false;
+        for (var attempt = 0; attempt < 200 && !cleared; attempt++)
+        {
+            monster.AddDamageHate(caster, 0, 500);
+            monster.Ai.SetIntentionAttack(caster);
+            skill.ApplyEffects(caster, monster, instant: true, abnormalTime: 0);
+            cleared = monster.GetMostHated() is null;
+        }
 
-        monster.GetMostHated().Should().BeNull("the hate list is empty");
+        cleared.Should().BeTrue("the effect clears the hate list on one of its tries");
         monster.Ai.Intention.Should().Be(Intention.Active);
     }
 

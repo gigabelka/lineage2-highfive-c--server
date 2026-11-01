@@ -64,6 +64,14 @@ internal sealed class FakeCharacterStore(params CharacterRecord[] characters) : 
         }
     }
 
+    public void SaveItems(int ownerId, IReadOnlyList<StoredItem> items)
+    {
+        lock (_lock)
+        {
+            _items[ownerId] = [.. items];
+        }
+    }
+
     public IReadOnlyList<int> Deleted
     {
         get
@@ -158,6 +166,9 @@ internal sealed class FailingCharacterStore : ICharacterStore
         throw new InvalidOperationException("The database is not reachable.");
 
     public void SaveState(CharacterState state) =>
+        throw new InvalidOperationException("The database is not reachable.");
+
+    public void SaveItems(int ownerId, IReadOnlyList<StoredItem> items) =>
         throw new InvalidOperationException("The database is not reachable.");
 
     public bool NameExists(string name) =>

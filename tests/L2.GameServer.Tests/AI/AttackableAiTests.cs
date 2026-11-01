@@ -26,6 +26,7 @@ public sealed class AttackableAiTests
     {
         var fixture = WorldFixture.Create(AlwaysOn);
         var player = Character(fixture, "Victim");
+        player.CurrentHp = 1_000_000;
         var monster = new TestMonster(fixture.Registry, WorldFixture.NextObjectId(), NpcFixtures.Mob(20583, aggroRange: 500, aggressive: true));
         player.SpawnMe(200, 0, 0);
         monster.SpawnMe(0, 0, 0);
@@ -161,6 +162,7 @@ public sealed class AttackableAiTests
         var table = new SkillTable((id, level) => id == 4100 && level == 1 ? skill : null, TestSkills.Default, new DatapackEffectFactory());
         var fixture = WorldFixture.Create(AlwaysOn, skillTable: table);
         var player = Character(fixture, "Target");
+        player.CurrentHp = 1_000_000;
         var monster = Mob(fixture, aggroRange: 500, aggressive: true, skills: [(4100, 1)]);
         player.SpawnMe(200, 0, 0);
         monster.SpawnMe(0, 0, 0);

@@ -16,6 +16,7 @@ public sealed class DatapackRegistries
     private readonly Lazy<ArmorSets> _armorSets;
     private readonly Lazy<CategoryData> _categories;
     private readonly Lazy<SkillTrees> _skillTrees;
+    private readonly Lazy<ClassSkillTrees> _classSkillTrees;
 
     /// <param name="dataDirectory">The datapack's <c>data</c> directory.</param>
     /// <param name="customNpcs">Whether the custom NPC files replace the base ones (<c>CustomNpcData</c>).</param>
@@ -31,6 +32,7 @@ public sealed class DatapackRegistries
         _armorSets = new Lazy<ArmorSets>(() => ArmorSets.Load(Path.Combine(stats, "armorsets")));
         _categories = new Lazy<CategoryData>(() => CategoryData.Load(Path.Combine(dataDirectory, "CategoryData.xml")));
         _skillTrees = new Lazy<SkillTrees>(() => SkillTrees.Load(Path.Combine(dataDirectory, "SkillLearn.xml")));
+        _classSkillTrees = new Lazy<ClassSkillTrees>(() => ClassSkillTrees.Load(Path.Combine(stats, "players", "skillTrees")));
     }
 
     /// <summary>The enchant groups that the skill routes refer to.</summary>
@@ -56,4 +58,7 @@ public sealed class DatapackRegistries
 
     /// <summary>The trainers' skill trees.</summary>
     public SkillTrees SkillTrees => _skillTrees.Value;
+
+    /// <summary>The class skill trees, of which the automatically learned skills are read.</summary>
+    public ClassSkillTrees ClassSkillTrees => _classSkillTrees.Value;
 }

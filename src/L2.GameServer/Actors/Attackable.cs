@@ -55,6 +55,12 @@ public abstract class Attackable : Npc
     /// <summary>The hate of a creature against this monster, which the list keeps as it is seen. A creature out of sight has none.</summary>
     public long GetHating(Creature target) => _aggro.HateOf(target, this);
 
+    /// <summary>The damage a creature has dealt to this monster in the fight, as the aggro list keeps it.</summary>
+    public long GetDamageOf(Creature target) => _aggro.DamageOf(target);
+
+    /// <summary>The creatures on the aggro list, in the order the list holds them. The bridge reports each one's hate and damage.</summary>
+    public IReadOnlyList<Creature> AggroAttackers => _aggro.Attackers;
+
     /// <summary>
     /// Adds damage and hate for an attacker, as the reference's <c>addDamageHate</c> does. An aggro value of zero adds one hate, so that a creature that
     /// merely comes near is noticed, and the monster leaves its idle state to watch for it.

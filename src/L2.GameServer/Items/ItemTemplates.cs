@@ -96,12 +96,32 @@ public sealed class ItemTemplates
     private static List<ItemTemplate> ReadFile(string path) =>
         new ItemDocument(path).Read().Select(definition => ToTemplate(definition, path)).ToList();
 
-    /// <summary>The fields of an item that the item layer reads, taken from its definition. The body part is the one its set names, or none.</summary>
+    /// <summary>
+    /// The fields of an item that the item layer reads, taken from its definition. The body part is the one its set names, or none. A weapon class the
+    /// datapack names and the port does not know is none; the grade, the armour and the etc item classes read as the reference reads them.
+    /// </summary>
     private static ItemTemplate ToTemplate(ItemDefinition definition, string path)
     {
-        var bodyPartName = definition.Set.Get("bodypart") ?? "none";
+        var set = definition.Set;
+        var bodyPartName = set.Get("bodypart") ?? "none";
         var bodyPart = BodyParts.FromName(bodyPartName)
             ?? throw new InvalidDataException($"{path}: item {definition.Id} has the body part '{bodyPartName}', which is not one the port knows.");
-        return new ItemTemplate(definition.Id, definition.Name, definition.Kind, bodyPart);
+        var weaponType = Enum.TryParse<WeaponType>(set.Get("weapon_type"), ignoreCase: true, out var parsed) ? parsed : WeaponType.None;
+        return new ItemTemplate(
+            definition.Id,
+            definition.Name,
+            definition.Kind,
+            bodyPart,
+            Weight: set.GetInt("weight", 0),
+            Grade: ItemGrades.Parse(set.Get("crystal_type")),
+            Stackable: set.GetBool("is_stackable", false),
+            EnchantEnabled: set.GetBool("enchant_enabled", false),
+            WeaponType: weaponType,
+            ArmorType: ArmorTypes.Parse(set.Get("armor_type")),
+            EtcType: EtcItemTypes.Parse(set.Get("etcitem_type")),
+            Handler: set.Get("handler") ?? string.Empty,
+            SoulShots: set.GetInt("soulshots", 0),
+            SpiritShots: set.GetInt("spiritshots", 0),
+            Funcs: definition.Funcs);
     }
 }

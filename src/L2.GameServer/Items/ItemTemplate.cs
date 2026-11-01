@@ -1,6 +1,8 @@
 #nullable enable
-// Ported from L2J Mobius CT 2.6, java/org/l2jmobius/gameserver/entity/item/ItemTemplate.java (the second type of the item list, TYPE2_*) and entity/item/instance/Item.java (the rules that assign it per class) (MIT, Copyright (c) 2013 L2jMobius).
+// Ported from L2J Mobius CT 2.6, java/org/l2jmobius/gameserver/entity/item/ItemTemplate.java (the second type of the item list, TYPE2_*; the weight, the grade, the stackable flag and the shot and ammunition classes) and entity/item/instance/Item.java (the rules that assign it per class) (MIT, Copyright (c) 2013 L2jMobius).
 // See NOTICE in the repository root.
+using L2.GameServer.Documents;
+
 namespace L2.GameServer.Items;
 
 /// <summary>The three item classes of the datapack's <c>type</c> attribute: weapons, armour and everything else.</summary>
@@ -12,10 +14,25 @@ public enum ItemKind
 }
 
 /// <summary>
-/// The fields of an item that the port reads so far: its id, name, class and body part. The full template (stats, grade, weight, skills) comes with
-/// the registry of M4b; until then the item layer needs only these.
+/// An item of the datapack: its id, name, class, body part and the attributes the item layer reads. The stat functions of the item are kept as the datapack
+/// gives them; the item applies them while it is worn. The enchant functions are not applied yet (M9b), and neither are the ones with a condition.
 /// </summary>
-public sealed record ItemTemplate(int Id, string Name, ItemKind Kind, BodyPart BodyPart)
+public sealed record ItemTemplate(
+    int Id,
+    string Name,
+    ItemKind Kind,
+    BodyPart BodyPart,
+    int Weight = 0,
+    ItemGrade Grade = ItemGrade.None,
+    bool Stackable = false,
+    bool EnchantEnabled = false,
+    WeaponType WeaponType = WeaponType.None,
+    ArmorType ArmorType = ArmorType.None,
+    EtcItemType EtcType = EtcItemType.None,
+    string Handler = "",
+    int SoulShots = 0,
+    int SpiritShots = 0,
+    IReadOnlyList<FuncTemplate>? Funcs = null)
 {
     /// <summary>The second type the item list writes: weapon.</summary>
     public const int Type2Weapon = 0;
@@ -35,8 +52,14 @@ public sealed record ItemTemplate(int Id, string Name, ItemKind Kind, BodyPart B
     private const int AdenaId = 57;
     private const int AncientAdenaId = 5575;
 
+    /// <summary>The stat functions of the item, which the item applies while it is worn. Empty for an item with none.</summary>
+    public IReadOnlyList<FuncTemplate> StatFuncs => Funcs ?? [];
+
     /// <summary>Whether a character can wear the item. Only weapons and armour have a body part the character can wear.</summary>
     public bool IsEquipable => BodyPart != BodyPart.None && Kind != ItemKind.EtcItem;
+
+    /// <summary>Whether the item is a weapon that shoots: a bow or a crossbow.</summary>
+    public bool IsRangedWeapon => Kind == ItemKind.Weapon && WeaponType.IsRanged();
 
     /// <summary>
     /// The second type of the item, as the reference assigns it: weapons, shields and armour, accessories, money and the rest. Quest items are not told

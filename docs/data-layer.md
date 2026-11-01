@@ -101,6 +101,7 @@ it the datapack's `data` directory and the custom switches of `General.ini`.
 | Armour sets (`ArmorSets`) | `stats/armorsets` | 204 | Keyed by set id. |
 | Categories (`CategoryData`) | `CategoryData.xml` | 170 | Keyed by name. |
 | Skill trees (`SkillTrees`) | `SkillLearn.xml` | 228 | Keyed by trainer NPC id. |
+| Class skill trees (`ClassSkillTrees`) | `stats/players/skillTrees/**` (the `classSkillTree` files) | 89 classes, 14,940 entries, 184 of them `autoGet` | Keyed by class id. Read for M8: the `autoGet` entries are taught at creation, to the highest level the character's level allows (`ClassSkillLearning`). The other trees (pledge, fishing, transform) are not read yet. |
 
 The player templates, the class list, the experience table, the level-up rows, the attribute bonuses and the starting equipment were read before
 M4 and are unchanged. The registries keep the element of each record (`Source`). The typed readers that use the fields, such as the NPC stats

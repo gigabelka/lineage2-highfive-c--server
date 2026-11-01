@@ -70,6 +70,15 @@ public sealed class MySqlCharacterStore(IDbConnectionFactory connections) : ICha
         VALUES (@OwnerId, @ObjectId, @ItemId, @Count, 0, @Location, @Slot, 0, 0, -1, 0)
         """;
 
+    // The items a character carries and wears are replaced on each save: the carried and worn rows are deleted, then each item is inserted with its enchant
+    // level, its place and its slot. The custom types and the mana take the defaults, as they do for a new item.
+    private const string DeleteCarriedItemsSql = "DELETE FROM items WHERE owner_id = @OwnerId AND loc IN ('INVENTORY', 'PAPERDOLL')";
+
+    private const string InsertCarriedItemSql = """
+        INSERT INTO items (owner_id, object_id, item_id, count, enchant_level, loc, loc_data, custom_type1, custom_type2, mana_left, time)
+        VALUES (@OwnerId, @ObjectId, @ItemId, @Count, @EnchantLevel, @Location, @Slot, 0, 0, -1, 0)
+        """;
+
     // The place and the vitals a character leaves the world with. The position is the reference's storeCharBase columns.
     private const string SaveStateSql = """
         UPDATE characters SET x = @X, y = @Y, z = @Z, curHp = @CurrentHp, curMp = @CurrentMp, curCp = @CurrentCp
@@ -127,6 +136,32 @@ public sealed class MySqlCharacterStore(IDbConnectionFactory connections) : ICha
             CurrentMp = (int)Math.Round(state.CurrentMp),
             CurrentCp = (int)Math.Round(state.CurrentCp),
         });
+    }
+
+    /// <summary>
+    /// Replaces the carried and worn items of a character, in one transaction: the old rows are deleted and the new ones inserted, so a failed insert leaves
+    /// the character with the rows it had.
+    /// </summary>
+    public void SaveItems(int ownerId, IReadOnlyList<StoredItem> items)
+    {
+        using var connection = connections.Open();
+        using var transaction = connection.BeginTransaction();
+        connection.Execute(DeleteCarriedItemsSql, new { OwnerId = ownerId }, transaction);
+        foreach (var item in items)
+        {
+            connection.Execute(InsertCarriedItemSql, new
+            {
+                OwnerId = ownerId,
+                item.ObjectId,
+                item.ItemId,
+                item.Count,
+                item.EnchantLevel,
+                Location = item.Location == ItemLocation.Paperdoll ? PaperdollLocation : InventoryLocation,
+                item.Slot,
+            }, transaction);
+        }
+
+        transaction.Commit();
     }
 
     /// <summary>The row and the items of a new character, in one transaction: a failed item leaves no row behind.</summary>

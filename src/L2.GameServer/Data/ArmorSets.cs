@@ -28,6 +28,9 @@ public sealed class ArmorSets
     /// <summary>The armour set with the id, or null when the datapack has none.</summary>
     public ArmorSet? Find(int id) => _sets.GetValueOrDefault(id);
 
+    /// <summary>Every armour set of the datapack, in no particular order.</summary>
+    public IEnumerable<ArmorSet> All => _sets.Values;
+
     /// <summary>Reads the armour set files at the top of <paramref name="armorSetsDirectory"/>.</summary>
     /// <exception cref="InvalidDataException">A file is malformed, or a set id is defined twice.</exception>
     public static ArmorSets Load(string armorSetsDirectory) =>

@@ -4,6 +4,7 @@
 using System.Collections.Concurrent;
 using L2.GameServer.Actors;
 using L2.GameServer.AI;
+using L2.GameServer.Combat;
 using L2.GameServer.Effects;
 using L2.GameServer.Groups;
 using L2.GameServer.Instances;
@@ -48,7 +49,8 @@ public sealed class WorldRegistry
         ZoneManager zones,
         ZoneTaskManager zoneTasks,
         AiSettings aiSettings,
-        AttackableTaskManager attackableTasks)
+        AttackableTaskManager attackableTasks,
+        HitTaskManager hits)
     {
         Grid = grid;
         SkillTable = skillTable;
@@ -63,6 +65,7 @@ public sealed class WorldRegistry
         ZoneTasks = zoneTasks;
         AiSettings = aiSettings;
         AttackableTasks = attackableTasks;
+        Hits = hits;
         _instances[MultiverseInstanceId] = new InstanceWorld(MultiverseInstanceId, pvp: false, exitLocation: null);
         _instances[UniverseInstanceId] = new InstanceWorld(UniverseInstanceId, pvp: false, exitLocation: null);
     }
@@ -104,6 +107,15 @@ public sealed class WorldRegistry
 
     /// <summary>The thinking of the monsters and the decay of their corpses. A monster joins it when it spawns.</summary>
     public AttackableTaskManager AttackableTasks { get; }
+
+    /// <summary>The landing of the physical hits. A creature that starts an attack asks the task to land its hit.</summary>
+    public HitTaskManager Hits { get; }
+
+    /// <summary>The notices of every creature: the damage that landed and the deaths. The bridge's event log listens here.</summary>
+    public WorldNotices Notices { get; } = new();
+
+    /// <summary>The number of objects in the world, of every kind and every instance. The bridge reports it to show that the world does not grow.</summary>
+    public int ObjectCount => _objects.Count;
 
     public IEnumerable<Player> Players => _players.Values;
 

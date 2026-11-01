@@ -536,6 +536,23 @@ public sealed class EffectList
         return _buffs;
     }
 
+    /// <summary>
+    /// Takes the passive skill with the id off the character: its functions are removed and it is no longer listed. The character's penalties and the armour
+    /// sets take their passives off this way, as a passive that stops applying is removed rather than finished.
+    /// </summary>
+    public void StopPassive(int skillId)
+    {
+        lock (_gate)
+        {
+            foreach (var old in _passives.Where(passive => passive.Skill.Id == skillId).ToArray())
+            {
+                old.IsInUse = false;
+                old.RemoveStats();
+                _passives.Remove(old);
+            }
+        }
+    }
+
     private void AddPassive(BuffInfo info)
     {
         if (!info.Skill.CheckConditions(info.Effector, info.Effected))

@@ -129,7 +129,7 @@ refuses a name with the key and entry (`ClassBalance`).
 ## The attack flow
 
 `AttackFlow.Start(attacker, target, skill)` decides an attack when it starts, as the reference's `doAttack` does, and `AttackFlow.Tick(attacker)` lands the hit
-when its tick has come.
+when its tick has come. The owner that calls it is the `HitTaskManager`, started by the game world.
 
 1. **Refusals.** A dead attacker or target, or an invulnerable target, is refused as `Dead`. An attacker still in its attack, or with a bow not yet ready, is
    `Busy`. A target beyond the physical range, less both collision radii, is `OutOfRange`. A bow with no arrow is `NoAmmunition`. The range check is the
@@ -146,8 +146,8 @@ when its tick has come.
 6. **The landing.** `Tick` applies the hit when it is due. A hit on a dead target is dropped. Otherwise the target takes the damage, the attacker takes the
    reflected part of it when the target reflects (`REFLECT_DAMAGE_PERCENT`), and the outcome says whether the target died.
 
-The owner of the creature calls `Tick` each game tick: the AI of M7 for a monster, and the bridge of M8 for an agent. A monster with no owner that calls
-nothing never lands its hit, so M7 must call it.
+`HitTaskManager` calls `Tick` each game tick for every creature that has started an attack, whether it is a monster or an agent. Before M8 nothing
+called it in the running server, so no physical hit landed in the game: the attacks were decided and their damage was never applied (found in M8, fixed there).
 
 `Creature.IsAttackingNow` is `GameTicks < Attacks.AttackEndTick`. `Creature.Ammunition` is null for every creature until the arrows of M9a. `PAtkSpd` is read
 through the calculator, and the bow is `HasActiveWeapon` with a ranged `AttackType`, which the weapon of M9a gives.

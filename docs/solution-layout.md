@@ -9,7 +9,7 @@ src/
   L2.Network/            transport (listener, client, frames, packet executor) and the login and game ciphers
   L2.LoginServer/        login half: client connection, login checks, server list, play request, the login side of the link
   L2.GameServer/         game half: the world (World/, Actors/, Instances/, Movement/, Time/), the link to the login half (Link/), the client side (Clients/), the characters, their table and their creation (Characters/), the sandbox point (Sandbox/), the datapack reader (Documents/: the shared dialect, the skill and item documents, the effect and condition name registries) and the tables and registries the game half reads (Data/, see data-layer.md) and the bootstrap section (Bootstrap/), the statistics and the combat formulas (Stats/, Combat/, see combat-and-formulas.md), the skills, their casting, their conditions, their target handlers and the effect list (Skills/, Skills/Targets/, Effects/, Effects/Handlers/, see skills-effects-conditions.md), and the parties and their rewards (Groups/, see party.md); nullable is disabled project-wide and enabled file by file (see below)
-  L2.GameServer.Rl/      empty until M8; the only project that will reference Grpc.*
+  L2.GameServer.Rl/      the gRPC training bridge (M8): the service on loopback, the agents, the episodes, the observations and the event log; the only project that references Grpc.* (see grpc-training-bridge.md). Its contract is proto/l2env.proto, compiled at build time
   L2.Host/               single entry point: --role login|game|both
   L2.Tools.DbInstaller/  schema installer and maintenance checks
 tests/
@@ -17,6 +17,7 @@ tests/
   L2.Network.Tests/      ciphers against reference vectors; the link framing; loopback tests of the transport on real sockets
   L2.LoginServer.Tests/  login checks, registry, subnets, bans and the server name table, with in-memory stores
   L2.GameServer.Tests/   the game half's hex id file and address table
+  L2.GameServer.Rl.Tests/  the bridge contract: every call and every action of proto/l2env.proto is carried out or declared unsupported, and the configuration keys
   L2.Integration.Tests/  installer, start-up cleanup, SQL tests, the login SQL, and the login end to end on loopback sockets;
                          database tests need L2_TEST_MYSQL
 config/                  merged configuration tree (see configuration.md)

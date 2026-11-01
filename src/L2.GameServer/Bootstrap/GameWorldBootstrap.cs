@@ -1,4 +1,5 @@
 #nullable enable
+using L2.GameServer.Combat;
 using L2.GameServer.Effects;
 using L2.GameServer.Movement;
 using L2.GameServer.Skills;
@@ -23,6 +24,8 @@ internal sealed class GameWorldBootstrap(
     MovementTaskManager movement,
     EffectTaskManager effects,
     SkillCastTaskManager casts,
+    HitTaskManager hits,
+    PlayerAiTaskManager playerAi,
     ZoneTaskManager zoneTasks,
     AttackableTaskManager attackableTasks,
     ILogger<GameWorldBootstrap> logger) : IHostedService
@@ -33,6 +36,8 @@ internal sealed class GameWorldBootstrap(
         movement.Start();
         effects.Start();
         casts.Start();
+        hits.Start();
+        playerAi.Start();
         zoneTasks.Start();
         attackableTasks.Start();
         logger.LogInformation("World: {Zones} zones loaded.", registry.Zones.Count);
@@ -62,6 +67,8 @@ internal sealed class GameWorldBootstrap(
     {
         attackableTasks.Stop();
         zoneTasks.Stop();
+        playerAi.Stop();
+        hits.Stop();
         casts.Stop();
         effects.Stop();
         movement.Stop();

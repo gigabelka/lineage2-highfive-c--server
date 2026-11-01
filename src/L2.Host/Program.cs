@@ -8,6 +8,7 @@ using L2.Commons.Database;
 using L2.Commons.Ids;
 using L2.Commons.Scheduling;
 using L2.GameServer;
+using L2.GameServer.Rl;
 using L2.Host;
 using L2.Host.Bootstrap;
 using L2.LoginServer;
@@ -97,6 +98,13 @@ static async Task<int> RunAsync(string[] args, StartupOptions options, ServerCon
             config.GameCreation,
             config.GameSandbox,
             () => state.ObjectIds);
+    }
+
+    // The bridge is registered last of all: it needs the world and the clients' character store, it starts after them, and it stops first, while the
+    // database is still up. A failure to bind it is logged and does not stop the server.
+    if (config.GameBridge is not null && config.GameWorld is not null && config.GameClient is not null && config.GameCreation is not null && config.GameDatapack is not null)
+    {
+        builder.Services.AddRlBridge(config.GameBridge, () => state.ObjectIds);
     }
 
     using var host = builder.Build();

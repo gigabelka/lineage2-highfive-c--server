@@ -2,7 +2,28 @@
 
   <PropertyGroup>
     <OutputType>Library</OutputType>
-    <Description>gRPC training bridge. The only project that references Grpc.*. Empty until milestone M8.</Description>
+    <Description>gRPC training bridge. The only project that references Grpc.*: it serves the l2env contract of proto/l2env.proto to a trainer on loopback.</Description>
   </PropertyGroup>
+
+  <!-- Grpc.AspNetCore runs on the ASP.NET Core host, which is a framework reference, not a package. -->
+  <ItemGroup>
+    <FrameworkReference Include="Microsoft.AspNetCore.App" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\L2.GameServer\L2.GameServer.csproj" />
+    <ProjectReference Include="..\L2.Commons\L2.Commons.csproj" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <PackageReference Include="Grpc.AspNetCore" />
+    <PackageReference Include="Grpc.Tools" PrivateAssets="All" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <!-- The client stub is generated too: the test harness and a trainer-side tool call the contract through it. The server does not use it. -->
+    <Protobuf Include="..\..\proto\l2env.proto" GrpcServices="Both" Link="Protos\l2env.proto" />
+  </ItemGroup>
+
 
 </Project>

@@ -37,6 +37,8 @@ internal sealed class RecordingCharacterStore(params CharacterRecord[] character
 
     public void SaveState(CharacterState state) => Saved.Add(state);
 
+    public void SaveItems(int ownerId, IReadOnlyList<StoredItem> items) => _items[ownerId] = [.. items];
+
     public bool NameExists(string name)
     {
         ThrowIfReadsFail();

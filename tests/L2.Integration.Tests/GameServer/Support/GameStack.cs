@@ -6,6 +6,7 @@ using L2.Commons.Scheduling;
 using L2.GameServer.AI;
 using L2.GameServer.Characters;
 using L2.GameServer.Clients;
+using L2.GameServer.Combat;
 using L2.GameServer.Data;
 using L2.GameServer.Effects;
 using L2.GameServer.Groups;
@@ -93,7 +94,8 @@ internal sealed class GameStack : IAsyncDisposable
             ZoneManager.Empty,
             zoneTasks,
             AiSettings.From(IniConfigReader.Parse(string.Empty)),
-            new AttackableTaskManager(scheduler, clock, NullLogger<AttackableTaskManager>.Instance));
+            new AttackableTaskManager(scheduler, clock, NullLogger<AttackableTaskManager>.Instance),
+            new HitTaskManager(scheduler, NullLogger<HitTaskManager>.Instance));
         var ids = new IdAllocator(new IdManagerConfig(false, 100_000, 200_000, 1_000, 0.8, 1.5), []);
         var sandbox = new SandboxConfig(new Location(82512, 148649, -3495));
         var creation = new CharacterCreation(

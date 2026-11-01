@@ -32,11 +32,10 @@ public sealed class AttackFlowTests
 
         AttackFlow.Tick(fighter).Should().BeNull("the hit is not due before its tick");
         Step(fixture, 5);
-        var outcome = AttackFlow.Tick(fighter);
 
-        outcome.Should().NotBeNull();
-        (outcome!.Missed || outcome.Damage >= 1).Should().BeTrue("a hit that is not a miss does at least one damage");
-        fighter.Attacks.Hit.Should().BeNull("the hit has landed");
+        fighter.Attacks.Hit.Should().BeNull("the world's tick landed the hit, which was due on this tick");
+        fixture.Registry.Hits.AttackerCount.Should().Be(0, "a creature with no hit pending leaves the hit task");
+        AttackFlow.Tick(fighter).Should().BeNull("nothing is pending any more");
     }
 
     [Fact]

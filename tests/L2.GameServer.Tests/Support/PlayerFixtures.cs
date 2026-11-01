@@ -41,12 +41,12 @@ internal static class PlayerFixtures
     public static Player CreateWithSword(WorldRegistry registry, int objectId, string name)
     {
         var sword = new ItemInstance(
-            ObjectId: 9001,
-            Template: new ItemTemplate(2369, "Squire's Sword", ItemKind.Weapon, BodyPart.RHand),
-            Count: 1,
-            EnchantLevel: 0,
-            Location: ItemLocation.Paperdoll,
-            Slot: Paperdoll.RightHand);
+            9001,
+            new ItemTemplate(2369, "Squire's Sword", ItemKind.Weapon, BodyPart.RHand),
+            1,
+            0,
+            ItemLocation.Paperdoll,
+            Paperdoll.RightHand);
         return new Player(registry, CharacterRecords.Create(objectId, name, account: "account"), FighterTemplate, LevelUps, new PlayerInventory([sword]));
     }
 

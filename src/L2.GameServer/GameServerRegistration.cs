@@ -4,6 +4,7 @@ using L2.GameServer.AI;
 using L2.GameServer.Bootstrap;
 using L2.GameServer.Characters;
 using L2.GameServer.Clients;
+using L2.GameServer.Combat;
 using L2.GameServer.Data;
 using L2.GameServer.Effects;
 using L2.GameServer.Groups;
@@ -72,6 +73,8 @@ public static class GameServerRegistration
         services.AddSingleton<ZoneTaskManager>();
         services.AddSingleton(ai);
         services.AddSingleton<AttackableTaskManager>();
+        services.AddSingleton<HitTaskManager>();
+        services.AddSingleton<PlayerAiTaskManager>();
         services.AddSingleton<WorldRegistry>();
         services.AddSingleton<IInstanceManager, InstanceManager>();
         services.AddHostedService<GameWorldBootstrap>();
@@ -119,7 +122,8 @@ public static class GameServerRegistration
         services.AddSingleton(provider => new CharacterLoader(
             provider.GetRequiredService<ICharacterStore>(),
             provider.GetRequiredService<GameData>(),
-            provider.GetRequiredService<WorldRegistry>()));
+            provider.GetRequiredService<WorldRegistry>(),
+            () => (objectIds() ?? throw new InvalidOperationException("The object id allocator is not ready.")).GetNextId()));
         services.AddSingleton<GameAuthentication>();
         services.AddSingleton<IgnoredPacketLog>();
         services.AddSingleton(provider =>

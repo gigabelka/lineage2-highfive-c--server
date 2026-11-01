@@ -49,3 +49,10 @@ The datapack content (the XML data files under data/), the network protocol and 
 game data derive from NCSoft's Lineage II client. The MIT licence above covers only
 the L2jMobius source code, not that data. This is one reason the repository stays
 private and ships no client files.
+
+The gRPC training bridge (src/L2.GameServer.Rl) is ported from the reference's rl package, the
+L2J Mobius classes under java/org/l2jmobius/gameserver/rl. The MIT notice above applies to it.
+The contract file proto/l2env.proto is a verbatim copy of the reference's rl/proto/l2env.proto,
+and it carries that file's GNU General Public License, version 3, header. It is therefore not
+covered by the MIT notice. The licensing decision for the GPL-marked files is open; see PLAN.md
+(Licensing).

@@ -88,7 +88,7 @@ public interface IAmmunition
 /// <summary>
 /// The attack of a creature on a target: the checks, the timings, the decision of the hit, and the landing of the hit. The reference's hit timer is a
 /// scheduled task; the port keeps the hit as a <see cref="PendingHit"/> and lands it in <see cref="Tick"/>, which the owner of the creature calls on each
-/// game tick. The AI of M7 and the bridge of M8 are the owners that call it.
+/// game tick. The owner is the <see cref="HitTaskManager"/>, which calls it for each creature that has started an attack.
 /// </summary>
 public static class AttackFlow
 {
@@ -174,6 +174,7 @@ public static class AttackFlow
             target.Attacks.StanceEndTick = now + StanceTicks;
         }
 
+        attacker.Registry.Hits.Enqueue(attacker);
         return new AttackStart(null, hit);
     }
 

@@ -15,7 +15,10 @@ public sealed class ItemTemplatesTests : IDisposable
     {
         Write("00100-00199.xml", Item(150, "Armor", "Test Armor", "chest"));
 
-        new ItemTemplates(_directory).Find(150).Should().Be(new ItemTemplate(150, "Test Armor", ItemKind.Armor, BodyPart.Chest));
+        var armor = new ItemTemplates(_directory).Find(150);
+
+        armor.Should().NotBeNull();
+        (armor!.Id, armor.Name, armor.Kind, armor.BodyPart).Should().Be((150, "Test Armor", ItemKind.Armor, BodyPart.Chest));
     }
 
     [Fact]
@@ -37,7 +40,10 @@ public sealed class ItemTemplatesTests : IDisposable
     {
         Write("00000-00099.xml", Item(57, "EtcItem", "Adena", bodyPart: null));
 
-        new ItemTemplates(_directory).Find(57).Should().Be(new ItemTemplate(57, "Adena", ItemKind.EtcItem, BodyPart.None));
+        var adena = new ItemTemplates(_directory).Find(57);
+
+        adena.Should().NotBeNull();
+        (adena!.Id, adena.Name, adena.Kind, adena.BodyPart).Should().Be((57, "Adena", ItemKind.EtcItem, BodyPart.None));
     }
 
     [Fact]
