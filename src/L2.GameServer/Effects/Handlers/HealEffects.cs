@@ -1,5 +1,5 @@
 #nullable enable
-// Ported from L2J Mobius CT 2.6, dist/game/data/scripts/handlers/skill/effects/Heal.java, CpHeal.java, ManaHeal.java, ManaHealByLevel.java and HpByLevel.java (the instant restores of HP, CP and MP, with the shots, the magic critical and the class multiplier of a heal) (MIT, Copyright (c) 2013 L2jMobius).
+// Ported from L2J Mobius CT 2.6, dist/game/data/scripts/handlers/skill/effects/Heal.java, CpHeal.java, ManaHeal.java, ManaHealByLevel.java, HpByLevel.java, HealPercent.java, HealOverTime.java, CpHealPercent.java, CpHealOverTime.java, ManaHealPercent.java and ManaHealOverTime.java (the restores of HP, CP and MP, instant and over time, with the shots, the magic critical and the class multiplier of a heal) (MIT, Copyright (c) 2013 L2jMobius).
 // See NOTICE in the repository root.
 using L2.GameServer.Actors;
 using L2.GameServer.Data;
@@ -181,5 +181,162 @@ public sealed class HpByLevel(EffectTemplate template) : Effect(template)
     public override void OnStart(Creature effector, Creature effected, Skill skill)
     {
         effector.CurrentHp = Math.Min(effector.CurrentHp + _power, effector.MaxHp);
+    }
+}
+
+/// <summary>
+/// Restores the target's HP by the power's percentage of its maximum, up to the value it can recover to. A dead target takes none. Unlike a heal, it does
+/// not check the invulnerability, as the reference's HealPercent does not.
+/// </summary>
+public sealed class HealPercent(EffectTemplate template) : Effect(template)
+{
+    private readonly double _power = template.Parameters.GetDouble("power", 0);
+
+    /// <inheritdoc />
+    public override void OnStart(Creature effector, Creature effected, Skill skill)
+    {
+        if (effected.IsDead)
+        {
+            return;
+        }
+
+        var amount = effected.MaxHp * _power / 100.0;
+        amount = Math.Max(Math.Min(amount, effected.MaxRecoverableHp - effected.CurrentHp), 0);
+        if (amount != 0)
+        {
+            effected.CurrentHp += amount;
+        }
+    }
+}
+
+/// <summary>
+/// Restores the target's HP on each tick by the power, times the ticks of the effect, up to the value it can recover to. A full target is not touched, and
+/// the tick says whether the effect goes on, which matters only for a toggle. The reference's regeneration packet is not sent yet: it comes with the client
+/// packets of the effects.
+/// </summary>
+public sealed class HealOverTime(EffectTemplate template) : Effect(template)
+{
+    private readonly double _power = template.Parameters.GetDouble("power", 0);
+
+    /// <inheritdoc />
+    public override bool OnActionTime(Creature effector, Creature effected, Skill skill)
+    {
+        if (effected.IsDead)
+        {
+            return false;
+        }
+
+        var hp = effected.CurrentHp;
+        var maxHp = effected.MaxRecoverableHp;
+
+        // The reference does not set the HP when the target is already at its maximum.
+        if (hp >= maxHp)
+        {
+            return false;
+        }
+
+        effected.CurrentHp = Math.Min(hp + (_power * TicksMultiplier(effected)), maxHp);
+        return skill.IsToggle;
+    }
+}
+
+/// <summary>Restores the target's CP on each tick by the power, times the ticks of the effect, up to the value it can recover to. A dead or full target is not touched.</summary>
+public sealed class CpHealOverTime(EffectTemplate template) : Effect(template)
+{
+    private readonly double _power = template.Parameters.GetDouble("power", 0);
+
+    /// <inheritdoc />
+    public override bool OnActionTime(Creature effector, Creature effected, Skill skill)
+    {
+        if (effected.IsDead)
+        {
+            return false;
+        }
+
+        var cp = effected.CurrentCp;
+        var maxCp = effected.MaxRecoverableCp;
+
+        // The reference does not set the CP when the target is already at its maximum.
+        if (cp >= maxCp)
+        {
+            return false;
+        }
+
+        effected.CurrentCp = Math.Min(cp + (_power * TicksMultiplier(effected)), maxCp);
+        return true;
+    }
+}
+
+/// <summary>Restores the target's CP by the power's percentage of its maximum, up to the value it can recover to. A dead target takes none.</summary>
+public sealed class CpHealPercent(EffectTemplate template) : Effect(template)
+{
+    private readonly double _power = template.Parameters.GetDouble("power", 0);
+
+    /// <inheritdoc />
+    public override void OnStart(Creature effector, Creature effected, Skill skill)
+    {
+        if (effected.IsDead)
+        {
+            return;
+        }
+
+        var amount = effected.MaxCp * _power / 100.0;
+        amount = Math.Max(Math.Min(amount, effected.MaxRecoverableCp - effected.CurrentCp), 0);
+        if (amount != 0)
+        {
+            effected.CurrentCp += amount;
+        }
+    }
+}
+
+/// <summary>Restores the target's MP by the power's percentage of its maximum, up to the value it can recover to. A dead target takes none.</summary>
+public sealed class ManaHealPercent(EffectTemplate template) : Effect(template)
+{
+    private readonly double _power = template.Parameters.GetDouble("power", 0);
+
+    /// <inheritdoc />
+    public override void OnStart(Creature effector, Creature effected, Skill skill)
+    {
+        if (effected.IsDead)
+        {
+            return;
+        }
+
+        var amount = effected.MaxMp * _power / 100.0;
+        amount = Math.Max(Math.Min(amount, effected.MaxRecoverableMp - effected.CurrentMp), 0);
+        if (amount != 0)
+        {
+            effected.CurrentMp += amount;
+        }
+    }
+}
+
+/// <summary>
+/// Restores the target's MP on each tick by the power, times the ticks of the effect, up to the value it can recover to. A full target keeps the effect
+/// going, as the reference's ManaHealOverTime answers, and the result matters only for a toggle.
+/// </summary>
+public sealed class ManaHealOverTime(EffectTemplate template) : Effect(template)
+{
+    private readonly double _power = template.Parameters.GetDouble("power", 0);
+
+    /// <inheritdoc />
+    public override bool OnActionTime(Creature effector, Creature effected, Skill skill)
+    {
+        if (effected.IsDead)
+        {
+            return false;
+        }
+
+        var mp = effected.CurrentMp;
+        var maxMp = effected.MaxRecoverableMp;
+
+        // The reference does not set the MP when the target is already at its maximum, and it answers that the effect goes on.
+        if (mp >= maxMp)
+        {
+            return true;
+        }
+
+        effected.CurrentMp = Math.Min(mp + (_power * TicksMultiplier(effected)), maxMp);
+        return skill.IsToggle;
     }
 }

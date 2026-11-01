@@ -117,7 +117,7 @@ handler map by name, case-sensitively, and drops an effect whose name it does no
 four (`ApplySkillEffects`, `BlockAction`, `CpHealOverTime` and `EnlargeAbnormalSlot`) are used by no datapack file.
 
 `EffectCatalogue` (M6a) holds the static part of each of those handlers: its type, its flags, and whether it is instant. The handlers are in waves; the
-first wave of M6d, 19 of them, is in `EffectHandlers`, and the other 146 are stubs. See [skills-effects-conditions.md](skills-effects-conditions.md).
+first and second waves of M6d, 46 of them, are in `EffectHandlers`, and the other 119 are stubs. See [skills-effects-conditions.md](skills-effects-conditions.md).
 
 `ConditionRegistry` holds the 91 attribute names of the reference's condition switches, by element: 64 for `player`, 19 for `target`, 5 for `using` and
 3 for `game`. Matching is case-insensitive, as the reference's `toLowerCase` makes it.

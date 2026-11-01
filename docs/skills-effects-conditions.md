@@ -2,13 +2,14 @@
 
 This page covers three parts of the skill engine. M6a is the core: the skill model, the enumerations the datapack names, the catalogue of
 the 165 effect handlers, the effect base, and the effect list of a creature with its stacking, its limits, its timers and its flags. M6c
-is the target handlers: the 34 handlers that select the objects a skill reaches, and the checks they share. M6d, the first wave, is the
-casting of a skill from its start to its landing, the conditions the trainers' skills use, and 19 of the 165 effect handlers: the buffs,
-the heals, the damage, the holds and the dispel that the four trainer profiles and the roster need. The reference's description is
+is the target handlers: the 34 handlers that select the objects a skill reaches, and the checks they share. M6d, the first and second waves, is
+the casting of a skill from its start to its landing, the conditions the trainers' skills use, and 46 of the 165 effect handlers. The first
+wave (19) is the buffs, the heals, the damage, the holds and the dispel that the four trainer profiles and the roster need; the second (27) is
+the restores, the damage variants, the flags and the stat changes whose state the port already has. The reference's description is
 `ref:docs/18-skills-effects-conditions.md`, and where that document and the code disagree the code is followed (see
 [Corrections to the reference's document](#corrections-to-the-reference-s-document)).
 
-Not in this part: the other 146 effect handlers, channelling, enchanting, the skill trees, and the packets that show buffs and casts to a
+Not in this part: the other 119 effect handlers, channelling, enchanting, the skill trees, and the packets that show buffs and casts to a
 client. Each is listed with its milestone under [What is not here](#what-is-not-here).
 
 ## The skill model
@@ -114,8 +115,8 @@ function's order is the datapack's, or the operation's default, which is the ref
 owned by the effect, so the effect list takes them back by the effect when it ends.
 
 `IEffectFactory` creates an effect from its datapack template when the effect is first applied, not when the skill is loaded. The
-production factory, `DatapackEffectFactory`, makes the 19 effects of the first wave through the table `EffectHandlers`, and names any
-other effect it cannot make: those 146 are stubs until their waves. So the datapack loads in full, and a skill whose effect has no handler
+production factory, `DatapackEffectFactory`, makes the 46 effects of the first two waves through the table `EffectHandlers`, and names any
+other effect it cannot make: those 119 are stubs until their waves. So the datapack loads in full, and a skill whose effect has no handler
 fails when the effect is created, which a cast does before it spends anything (see [Casting](#casting)).
 
 ### Scopes
@@ -277,8 +278,8 @@ What is not in the wave, and the milestone that brings each:
 - `GetAgro`, `TargetMe` and `DeleteHate` (the trainers' Aggression and Peace) need the hate list of the AI: M7.
 - `ConsumeBody` (Corpse Life Drain) needs the decay of a corpse: M7.
 - `Summon`, `SummonPet`, `SummonNpc` and the servitor effects (Summon Kat the Cat, and the servitor heal and recharge) need the servitor of M10a.
-- The other 146 handlers are stubs until their waves. The counter is `EffectRegistry.Count` less `EffectHandlers.Count`, which is 146, and the
-  datapack test asserts it.
+- The other handlers are stubs until their waves, listed under [The second effect wave](#the-second-effect-wave). The counter is
+  `EffectRegistry.Count` less `EffectHandlers.Count`, which is 119 after the second wave, and the datapack test asserts it.
 
 Where the port differs from the reference, and why:
 
@@ -286,6 +287,70 @@ Where the port differs from the reference, and why:
   trainers wear C-grade weapons, which give the multiplier of no weapon, so their heals are the reference's.
 - A raid is not stunned. The reference leaves the flag unset and keeps the buff with no effect; the port does not start the effect, so the buff
   holds only an empty entry, which the reference also keeps (the reference's `EffectList.add` takes an empty buff).
+
+## The second effect wave
+
+The second wave is 27 more handlers, in the same table and the same files. They are the restores over time and by percentage, the damage
+variants, the flags that hold, silence or protect a creature, the stat changes of the maximum HP and CP and of the attack trait, and the
+dispels that take off every buff or each type by a chance. None of them needs the state of a later milestone, which is why they come now.
+
+| Effect | File | What it does |
+|---|---|---|
+| `HealPercent`, `CpHealPercent`, `ManaHealPercent` | `HealEffects.cs` | The datapack's percentage of the maximum, up to the value the target can recover to. A dead target takes none. |
+| `HealOverTime`, `CpHealOverTime`, `ManaHealOverTime` | `HealEffects.cs` | On each tick, the power times the ticks, up to the recoverable maximum. A full target is not set. The tick's answer matters only for a toggle. |
+| `DamOverTimePercent` | `DamageEffects.cs` | The damage over time, as a share of the HP the target has at each tick instead of the power. The limit to killing is the same. |
+| `ManaDamOverTime` | `DamageEffects.cs` | The damage over time, taken from the MP. A toggle stops when the MP cannot pay a tick. |
+| `MagicalDamageMp` | `DamageEffects.cs` | The mana damage of the formulas, taken from the MP and never more than the target has. An invulnerable target, or one the formulas do not affect with magic, takes none. |
+| `StaticDamage` | `DamageEffects.cs` | The datapack's fixed damage, which the formulas do not change. |
+| `CpDamPercent` | `DamageEffects.cs` | A share of the CP of a character. A monster's CP is not touched. |
+| `PhysicalSoulDamage`, `MagicalSoulDamage` | `DamageEffects.cs` | The physical and the magic damage, with the souls' multiplier. The port has no souls, so the multiplier is 1; see below. |
+| `Lethal` | `DamageEffects.cs` | With a chance, leaves a monster at one HP, or a character at one HP and one CP. A second, smaller chance halves a monster's HP or leaves a character at one CP. Nothing happens to a raid, or to a target more than six levels above the skill. |
+| `Invincible` | `ControlEffects.cs` | The invulnerability flag. |
+| `SilentMove` | `ControlEffects.cs` | The silent-move flag, and the upkeep of MP on each tick, as a toggle's. |
+| `Paralyze`, `Petrification` | `ControlEffects.cs` | The paralysis flag. Its start aborts the attack and the cast and stops the movement (`Creature.StartParalyze`). The petrification adds invulnerability. |
+| `Mute`, `PhysicalMute` | `ControlEffects.cs` | The muted flags. The mute aborts the cast. |
+| `Fear` | `ControlEffects.cs` | The fear flag, and the abort of a cast that can still be aborted. It starts on a character, a summon and an attackable monster. |
+| `BlockAbnormalSlot` | `ControlEffects.cs` | Refuses the buffs of the named abnormal types while it lasts. The buffs the creature already has stay. |
+| `MaxHp`, `MaxCp` | `BuffEffects.cs` | The maximum, by a difference (DIFF) or by a percentage (PER), with a heal of the change when the datapack asks for it. The HP or CP is brought back under the maximum when the effect ends. |
+| `AttackTrait` | `BuffEffects.cs` | Multiplies the attack's value for each trait class its entries name, while it lasts. |
+| `DispelAll` | `RecoveryEffects.cs` | Takes off every effect of the target, a raid included. |
+| `DispelBySlotProbability` | `RecoveryEffects.cs` | Takes off the buffs of each named type, once for each, with the datapack's rate. A raid is not dispelled. |
+
+Rules and differences of this wave:
+
+- **Souls.** The reference multiplies a soul skill's damage by 1 + 0.048 for each charged soul, up to the skill's maximum. The port has no souls,
+  so a caster has none, and the multiplier is the reference's value for such a caster: 1. When the souls are ported, this is the first
+  place to change.
+- **Lethal.** The reference's access check of the caster (`canGiveDamage`) is not ported, so every caster may use it. The monster branch is the
+  reference's `isMonster` or summon: the port reads the template's type `Monster`, so a guard is left alone, as in the reference.
+- **Dispels and the CancelReturn setting.** The reference can give the buffs back after a delay, which is the `CancelReturn` setting of
+  `config/Custom/CancelReturn.ini`. The shipped value is `False`, and the port does not read the setting, so the buffs are not given back. The
+  transformation part of `DispelBySlotProbability` (the reference's `stopTransformation`) is not ported either, because the transformations are
+  dropped with `transformations/`; a transform buff is removed as any other buff.
+- **Packets and AI.** `HealOverTime` does not send its regeneration packet. The paralysis, the mute, the physical mute and the fear do not wake
+  the creature's AI, which comes with M7, as for the first wave.
+- **Stat functions.** `MaxHp` and `MaxCp` add their functions with the order 1 that the reference's `FuncAdd` and `FuncMul` use, owned by the
+  effect, so the effect's end takes them back.
+
+What is still a stub, and where it goes. The reasons are the state each one needs:
+
+- `Restoration` (70 uses) and `RestorationRandom` (324): they give items to the character, which needs the inventory of M9a.
+- `Summon` (54), `SummonNpc` (53) and `SummonTrap` (18): the servitor and the trap need M10a. `SummonAgathion` (117) and `SummonCubic` (29) are not in
+  a milestone of PLAN.md yet; the cubic data is dropped with `cubics/`.
+- `TriggerSkillByDamageReceived` (145), `TriggerSkillByDamageDealt` (49), `TriggerSkillBySkill` and `TriggerSkillByAvoid`: a skill that a hit
+  starts needs the hit events of the damage path, which is a later part of M6d.
+- `GetAgro`, `TargetMe`, `TargetMeProbability`, `DeleteHate`, `DeleteHateOfMe`, `AddHate` and `RandomizeHate`: the hate list of the AI, M7.
+- `ConsumeBody` (16): the decay of a corpse, M7.
+- `DispelByCategory` (30): the cancel-and-steal formula reads the buff lists of the effect list, which is a later part of M6d.
+- `EnableCloak` (84): the cloak slot is the appearance of the character, which the port does not have.
+- `EnergyDamage` (41), `FocusEnergy` (10) and `FocusSouls` (8): the charges of a character, which the port does not have.
+- `ImmobileBuff` (20): the immobilised state, which the movement of M3c does not have.
+- `Escape` (37), `Teleport` (16) and `Blink` (4): a character's teleport, which the port does not have.
+- `GiveSp` (7): `addExpAndSp` with its level-up, which the experience part of the party leaves out.
+- `Spoil` (12), `Sweeper` (4) and `Disarm` (8): the items of a monster and of a character, M9a.
+- `OpenDoor` (27) and `OpenChest` (7): there are no doors, and chests are not ported.
+- `SetSkill` (137), `CallSkill` (46), `TargetCancel` (43), `NevitsHourglass` (37) and `Transformation` (267, whose data `transformations/` drops):
+  not reviewed for this wave; each is taken up in its own part.
 
 ## Conditions
 
@@ -382,7 +447,8 @@ Two differences of the port from the reference's code:
 - **Party-scoped affect scope.** `PARTY` is resolved by `PartyScope` (M6b, see [party.md](party.md)). The reference declares `PARTY_PLEDGE`
   and reads it nowhere, so the port has no code for it. The target type `PARTY_CLAN` covers what the name suggests: the caster's party and
   clan in range.
-- **Effect handlers.** The first wave is in; the other 146 are stubs until their waves, listed under [The first effect wave](#the-first-effect-wave).
+- **Effect handlers.** The first and second waves are in; the other 119 are stubs until their waves, listed under
+  [The second effect wave](#the-second-effect-wave).
 - **Conditions.** Four checks are evaluated, and the rest throw `NotSupportedException`; see [Conditions](#conditions).
 - **Channelling.** The fields are read (`ChannelingSkillId` and the tick times), and the operate types CA1 and CA5 are channelling. A cast of a
   channelled skill is refused with `NotSupportedException` until the loop that casts it on each tick is ported.
@@ -404,11 +470,15 @@ the stat-function tests, and the effect-list tests, which step the world's tick 
 `Skills/Targets/`: `TargetHandlersTests` checks the table against the 38 target types, `TargetRulesTests` the shared checks, and the four
 family files place players, summons and monsters in a world and check the objects each handler selects. `Actors/NpcClanTests` checks the
 clans of the templates. `L2.Integration.Tests` builds every level of the trimmed datapack into a `Skill` with no handler loaded, and reads
-the shipped `Player.ini`. Without the database the solution passes 999 tests, and the 22 that need it are skipped.
+the shipped `Player.ini`. Without the database the solution passes 1032 tests and skips the 22 that need it. With `L2_TEST_MYSQL` set to the
+local MariaDB, all 1054 pass; those tests create and drop their own `l2test_` schemas.
 
 The first wave adds 62 tests to `L2.GameServer.Tests` (622 in all): `Effects/EffectHandlersTests` (the table, and the stubs' refusal),
 `HealEffectTests`, `DamageEffectTests`, `ControlEffectTests` and `RecoveryEffectTests`, one file for each family of the wave;
 `Skills/SkillCastFlowTests` (the start, the refusals, the time and the reuse, the landing, the breaking, the shots and the toggle),
 `Skills/SkillConditionTests` (the four checks and the trees) and `Skills/PartyBuffTests`, which is the M6 exit criterion of the party buff.
-`Integration`'s `DatapackRegistryTests` asserts the stub count, 146. The effects that roll are tested by their direction and their relation:
+The second wave adds 33 more: `HealEffectTests`, `DamageEffectTests` and `ControlEffectTests` gain the families of the wave,
+`Effects/StatEffectTests` covers the maximum HP and CP and the attack trait, and `RecoveryEffectTests` the two dispels. Two tests of the
+skill engine had `Paralyze` as their stub, which the second wave makes a handler, so they use `GetAgro` now.
+`Integration`'s `DatapackRegistryTests` asserts the stub count, 119. The effects that roll are tested by their direction and their relation:
 the magic failure of the rules is switched off in the damage tests, because it is a roll of its own.

@@ -122,4 +122,90 @@ public sealed class HealEffectTests
         caster.CurrentHp.Should().Be(caster.MaxHp, "the restore stops at the maximum of the caster");
         target.CurrentHp.Should().Be(100, "the reference's HpByLevel acts on the effector");
     }
+
+    /// <summary>A continuous skill with one over-time restore: two ticks of 1.332 each, with the given power, lasting three seconds.</summary>
+    private static Skill OverTime(string effect) =>
+        HandlerFixtures.WithGeneral(1, [HandlerFixtures.Effect(effect, 2, ("power", "10"))], ("operateType", "A2"), ("targetType", "ONE"));
+
+    [Fact]
+    public void A_percentage_heal_restores_its_share_of_the_maximum_HP()
+    {
+        var caster = _world.Player("Caster");
+        var target = _world.Monster(0, 0);
+        target.CurrentHp = 1;
+
+        StaticSkill("HealPercent", "50").ApplyEffects(caster, target, instant: true, abnormalTime: 0);
+
+        target.CurrentHp.Should().BeApproximately(Math.Min(1 + (target.MaxHp * 0.5), target.MaxRecoverableHp), 0.0001);
+    }
+
+    [Fact]
+    public void A_percentage_CP_heal_and_MP_heal_restore_up_to_the_recoverable_maximum()
+    {
+        var caster = _world.Player("Caster");
+        var player = PlayerFixtures.Create(_world.Registry, WorldFixture.NextObjectId(), "Hurt");
+        var monster = _world.Monster(0, 0);
+        player.CurrentCp = 0;
+        monster.CurrentMp = 0;
+
+        StaticSkill("CpHealPercent", "100").ApplyEffects(caster, player, instant: true, abnormalTime: 0);
+        StaticSkill("ManaHealPercent", "100").ApplyEffects(caster, monster, instant: true, abnormalTime: 0);
+
+        player.CurrentCp.Should().Be(Math.Min(player.MaxCp, player.MaxRecoverableCp));
+        monster.CurrentMp.Should().Be(Math.Min(monster.MaxMp, monster.MaxRecoverableMp));
+    }
+
+    [Fact]
+    public void A_heal_over_time_restores_its_power_times_its_ticks_at_each_tick()
+    {
+        var caster = _world.Player("Caster");
+        var target = _world.Monster(0, 0);
+        target.CurrentHp = 100;
+
+        OverTime("HealOverTime").ApplyEffects(caster, target, instant: false, abnormalTime: 3);
+        for (var step = 0; step < 30; step++)
+        {
+            _world.Step();
+        }
+
+        // Two ticks of 1.332 each restore 10 times 1.332, which is 13.32 at a tick.
+        (target.CurrentHp - 100).Should().BeApproximately(26.64, 0.01);
+    }
+
+    [Fact]
+    public void A_CP_heal_over_time_and_an_MP_heal_over_time_restore_their_power_at_each_tick()
+    {
+        var caster = _world.Player("Caster");
+        var player = PlayerFixtures.Create(_world.Registry, WorldFixture.NextObjectId(), "Hurt");
+        var monster = _world.Monster(0, 0);
+        player.CurrentCp = 0;
+        monster.CurrentMp = 0;
+
+        OverTime("CpHealOverTime").ApplyEffects(caster, player, instant: false, abnormalTime: 3);
+        OverTime("ManaHealOverTime").ApplyEffects(caster, monster, instant: false, abnormalTime: 3);
+        for (var step = 0; step < 30; step++)
+        {
+            _world.Step();
+        }
+
+        player.CurrentCp.Should().BeApproximately(26.64, 0.01);
+        monster.CurrentMp.Should().BeApproximately(26.64, 0.01);
+    }
+
+    [Fact]
+    public void An_MP_heal_over_time_leaves_a_target_that_is_already_full_alone()
+    {
+        var caster = _world.Player("Caster");
+        var target = _world.Monster(0, 0);
+        target.CurrentMp = target.MaxRecoverableMp;
+        var full = target.CurrentMp;
+
+        OverTime("ManaHealOverTime").ApplyEffects(caster, target, instant: false, abnormalTime: 3);
+        for (var step = 0; step < 30; step++)
+        {
+            _world.Step();
+        }
+
+        target.CurrentMp.Should().Be(full, "a full target is not set, as the reference does not set it");
+    }
 }

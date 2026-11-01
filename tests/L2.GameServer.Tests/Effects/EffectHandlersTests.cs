@@ -20,8 +20,10 @@ public sealed class EffectHandlersTests
     }
 
     [Fact]
-    public void The_first_wave_has_the_effects_the_trainer_profiles_and_the_roster_use()
+    public void The_first_and_second_waves_are_the_handlers_the_table_has()
     {
+        // The first wave is the effects the trainer profiles and the roster use; the second is the restores, the damage variants and the flags that need no
+        // state of a later milestone.
         var firstWave = new[]
         {
             "Buff", "Debuff", "DefenceTrait", "Root", "Sleep", "Stun", "MpConsumePerLevel", "DamOverTime",
@@ -29,9 +31,16 @@ public sealed class EffectHandlersTests
             "MagicalDamage", "PhysicalDamage", "HpDrain", "FatalBlow",
             "Resurrection", "DispelBySlot",
         };
+        var secondWave = new[]
+        {
+            "AttackTrait", "BlockAbnormalSlot", "CpDamPercent", "CpHealOverTime", "CpHealPercent", "DamOverTimePercent", "DispelAll",
+            "DispelBySlotProbability", "Fear", "HealOverTime", "HealPercent", "Invincible", "Lethal", "MagicalDamageMp", "MagicalSoulDamage",
+            "ManaDamOverTime", "ManaHealOverTime", "ManaHealPercent", "MaxCp", "MaxHp", "Mute", "Paralyze", "Petrification", "PhysicalMute",
+            "PhysicalSoulDamage", "SilentMove", "StaticDamage",
+        };
 
-        EffectHandlers.Count.Should().Be(firstWave.Length);
-        EffectHandlers.Names.Should().BeEquivalentTo(firstWave);
+        EffectHandlers.Count.Should().Be(firstWave.Length + secondWave.Length);
+        EffectHandlers.Names.Should().BeEquivalentTo(firstWave.Concat(secondWave));
     }
 
     [Fact]

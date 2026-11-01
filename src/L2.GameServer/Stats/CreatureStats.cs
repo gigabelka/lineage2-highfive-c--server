@@ -105,10 +105,37 @@ public sealed class CreatureStats
     /// <summary>The defence traits of every class, in the order of <see cref="TraitType"/>. The formulas read them as a whole.</summary>
     public IReadOnlyList<float> DefenceTraits => _defenceTraits;
 
-    /// <summary>Whether the creature has an attack trait of the class. The reference counts them, and the port has none.</summary>
+    /// <summary>Whether the creature has an attack trait of the class, from a buff that gives one.</summary>
     public bool HasAttackTrait(TraitType trait) => _attackTraitsCount[(int)trait] > 0;
 
-    /// <summary>Whether the creature has a defence trait of the class. The reference counts them, and the port has none.</summary>
+    /// <summary>
+    /// Adds an attack trait of the class, from a buff that makes the creature's attack count as the trait. The multiplier multiplies the attack trait, and the
+    /// count of the class goes up, as the reference's <c>AttackTrait</c> effect does when it starts.
+    /// </summary>
+    public void AddAttackTrait(TraitType trait, float multiplier)
+    {
+        var index = (int)trait;
+        _attackTraits[index] *= multiplier;
+        _attackTraitsCount[index]++;
+    }
+
+    /// <summary>
+    /// Takes back an attack trait that <see cref="AddAttackTrait"/> added with the same multiplier. A count that is already zero is left as it is, as the
+    /// reference does.
+    /// </summary>
+    public void RemoveAttackTrait(TraitType trait, float multiplier)
+    {
+        var index = (int)trait;
+        if (_attackTraitsCount[index] == 0)
+        {
+            return;
+        }
+
+        _attackTraits[index] /= multiplier;
+        _attackTraitsCount[index]--;
+    }
+
+    /// <summary>Whether the creature has a defence trait of the class, from a buff that gives one.</summary>
     public bool HasDefenceTrait(TraitType trait) => _defenceTraitsCount[(int)trait] > 0;
 
     /// <summary>Whether the creature cannot be hurt by the trait. The reference counts the invulnerabilities, and the port has none.</summary>

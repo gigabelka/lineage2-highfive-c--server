@@ -350,6 +350,12 @@ public abstract class Creature(WorldRegistry registry, int objectId, string name
     /// <summary>Whether the creature is a raid boss or a grand boss. The raid multipliers apply to it.</summary>
     public virtual bool IsRaid => false;
 
+    /// <summary>
+    /// Whether a lethal strike may leave the creature at a sliver of its HP. The reference switches it off for the raid bosses and the grand bosses, and for
+    /// the doors, which the port does not have.
+    /// </summary>
+    public bool IsLethalable => !IsRaid;
+
     /// <summary>Whether the creature is a servitor. Only a servitor takes the share of its master's statistics.</summary>
     public virtual bool IsServitor => false;
 
@@ -445,6 +451,17 @@ public abstract class Creature(WorldRegistry registry, int objectId, string name
     {
         Attacks.Hit = null;
         Attacks.AttackEndTick = 0;
+    }
+
+    /// <summary>
+    /// Stops what a paralysed creature does: its attack and its cast are aborted, and its movement stops, as the reference's startParalyze does. The reference
+    /// also wakes the AI, which comes with M7.
+    /// </summary>
+    public void StartParalyze()
+    {
+        AbortAttack();
+        AbortCast();
+        StopMove();
     }
 
     /// <summary>The ammunition of a bow or a crossbow. Only a character can carry arrows, from M9a; a creature with none cannot shoot.</summary>

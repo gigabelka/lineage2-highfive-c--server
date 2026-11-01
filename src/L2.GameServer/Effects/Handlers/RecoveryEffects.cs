@@ -1,6 +1,7 @@
 #nullable enable
-// Ported from L2J Mobius CT 2.6, dist/game/data/scripts/handlers/skill/effects/Resurrection.java and DispelBySlot.java (the resurrection of a character, which asks it for an answer, and the removal of the buffs of the given abnormal types, by their levels) (MIT, Copyright (c) 2013 L2jMobius).
+// Ported from L2J Mobius CT 2.6, dist/game/data/scripts/handlers/skill/effects/Resurrection.java, DispelBySlot.java, DispelBySlotProbability.java and DispelAll.java (the resurrection of a character, which asks it for an answer, and the removal of the buffs of the given abnormal types, by their levels, by a chance, or all of them) (MIT, Copyright (c) 2013 L2jMobius).
 // See NOTICE in the repository root.
+using L2.Commons.Util;
 using L2.GameServer.Actors;
 using L2.GameServer.Documents;
 using L2.GameServer.Skills;
@@ -88,6 +89,63 @@ public sealed class DispelBySlot : Effect
             }
 
             if (type == toDispel.Skill.AbnormalType && (level < 0 || level >= toDispel.Skill.AbnormalLevel))
+            {
+                effected.Effects.StopSkillEffects(SkillFinishType.Removed, type);
+            }
+        }
+    }
+}
+
+/// <summary>
+/// Removes every effect of the target, buffs and debuffs alike, and the raids too. The reference can give the buffs back after a delay, which is the
+/// CancelReturn setting; it is off in the shipped configuration, and the port does not read it, so the buffs are not given back.
+/// </summary>
+public sealed class DispelAll(EffectTemplate template) : Effect(template)
+{
+    /// <inheritdoc />
+    public override void OnStart(Creature effector, Creature effected, Skill skill) => effected.Effects.StopAllEffects();
+}
+
+/// <summary>
+/// Removes the buffs of the abnormal types the datapack names, each with the chance the datapack gives. The types are separated by semicolons, and each may be
+/// followed by a comma and a level that this effect does not read, as the reference does not read it either. A raid is not dispelled, and an abnormal type
+/// the target does not have costs nothing. The reference's return of the buffs after a delay is not ported, as for <see cref="DispelAll"/>.
+/// </summary>
+/// <exception cref="InvalidDataException">The rate is not a number, or a name is not an abnormal type of the datapack.</exception>
+public sealed class DispelBySlotProbability : Effect
+{
+    private readonly List<AbnormalType> _dispelAbnormals;
+    private readonly int _rate;
+
+    public DispelBySlotProbability(EffectTemplate template)
+        : base(template)
+    {
+        _rate = template.Parameters.GetInt("rate", 0);
+        var dispel = template.Parameters.Get("dispel");
+        var abnormals = new List<AbnormalType>();
+        if (!string.IsNullOrEmpty(dispel))
+        {
+            foreach (var entry in dispel.Split(';', StringSplitOptions.TrimEntries | StringSplitOptions.RemoveEmptyEntries))
+            {
+                abnormals.Add(AbnormalTypes.Datapack.Parse(entry.Split(',', StringSplitOptions.TrimEntries)[0]));
+            }
+        }
+
+        // The reference keeps the types in the order of its enumeration, so the random draws come in that order too.
+        _dispelAbnormals = abnormals.OrderBy(type => (int)type).ToList();
+    }
+
+    /// <inheritdoc />
+    public override void OnStart(Creature effector, Creature effected, Skill skill)
+    {
+        if (_dispelAbnormals.Count == 0 || effected.IsRaid)
+        {
+            return;
+        }
+
+        foreach (var type in _dispelAbnormals)
+        {
+            if (Rnd.Get(100) < _rate && effected.Effects.FindByAbnormalType(type) is not null)
             {
                 effected.Effects.StopSkillEffects(SkillFinishType.Removed, type);
             }

@@ -106,4 +106,51 @@ public sealed class RecoveryEffectTests
 
         act.Should().Throw<NotSupportedException>().WithMessage("*M7*");
     }
+
+    [Fact]
+    public void Dispel_all_removes_every_effect_of_the_target()
+    {
+        var caster = _world.Player("Caster");
+        var target = _world.Monster(0, 0);
+        Poison(1, abnormalLevel: 2).ApplyEffects(caster, target, instant: false, abnormalTime: 10);
+        var dispelAll = HandlerFixtures.WithGeneral(2, [HandlerFixtures.Effect("DispelAll")], ("operateType", "A1"), ("targetType", "ONE"));
+
+        dispelAll.ApplyEffects(caster, target, instant: true, abnormalTime: 0);
+
+        target.Effects.IsEmpty.Should().BeTrue();
+    }
+
+    [Fact]
+    public void Dispel_by_slot_probability_removes_the_buffs_of_its_types_when_its_rate_always_rolls()
+    {
+        var caster = _world.Player("Caster");
+        var target = _world.Monster(0, 0);
+        Poison(1, abnormalLevel: 2).ApplyEffects(caster, target, instant: false, abnormalTime: 10);
+        var dispel = HandlerFixtures.WithGeneral(
+            2,
+            [HandlerFixtures.Effect("DispelBySlotProbability", 0, ("dispel", "POISON"), ("rate", "100"))],
+            ("operateType", "A1"),
+            ("targetType", "ONE"));
+
+        dispel.ApplyEffects(caster, target, instant: true, abnormalTime: 0);
+
+        target.Effects.IsAffectedByAbnormalType(AbnormalType.Poison).Should().BeFalse();
+    }
+
+    [Fact]
+    public void Dispel_by_slot_probability_with_no_chance_removes_nothing()
+    {
+        var caster = _world.Player("Caster");
+        var target = _world.Monster(0, 0);
+        Poison(1, abnormalLevel: 2).ApplyEffects(caster, target, instant: false, abnormalTime: 10);
+        var dispel = HandlerFixtures.WithGeneral(
+            2,
+            [HandlerFixtures.Effect("DispelBySlotProbability", 0, ("dispel", "POISON"), ("rate", "0"))],
+            ("operateType", "A1"),
+            ("targetType", "ONE"));
+
+        dispel.ApplyEffects(caster, target, instant: true, abnormalTime: 0);
+
+        target.Effects.BuffCount.Should().Be(1);
+    }
 }

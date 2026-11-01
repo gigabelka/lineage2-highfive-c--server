@@ -210,12 +210,12 @@ public sealed class SkillTests
     public void An_effect_with_no_handler_yet_lets_the_level_load_and_fails_only_when_it_is_created()
     {
         var skill = SkillFixtures.Make(
-            SkillFixtures.Level(1, 1, effects: Effects(EffectScope.General, "Paralyze")),
+            SkillFixtures.Level(1, 1, effects: Effects(EffectScope.General, "GetAgro")),
             new DatapackEffectFactory());
 
-        skill.HasEffectType(EffectType.Paralyze).Should().BeTrue("the type comes from the catalogue, without the handler");
+        skill.HasEffectType(EffectType.Aggression).Should().BeTrue("the type comes from the catalogue, without the handler");
         var act = () => skill.GetEffects(EffectScope.General);
-        act.Should().Throw<NotSupportedException>().WithMessage("*Paralyze*", "the paralysis is one of the stubs of the waves after the first");
+        act.Should().Throw<NotSupportedException>().WithMessage("*GetAgro*", "the hate of the AI is one of the stubs until M7");
     }
 
     [Fact]

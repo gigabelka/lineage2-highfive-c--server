@@ -123,4 +123,158 @@ public sealed class DamageEffectTests
         target.CurrentHp.Should().Be(1, "a damage that is more than the HP leaves the target at one point of HP");
         target.IsDead.Should().BeFalse();
     }
+
+    [Fact]
+    public void A_static_damage_takes_exactly_its_power()
+    {
+        var caster = _world.Player("Caster");
+        var target = HurtableMonster();
+        var skill = HandlerFixtures.WithGeneral(1, [HandlerFixtures.Effect("StaticDamage", 0, ("power", "250"))], ("targetType", "ONE"));
+
+        skill.ApplyEffects(caster, target, instant: true, abnormalTime: 0);
+
+        target.CurrentHp.Should().Be(750, "a static damage is not changed by the formulas");
+    }
+
+    [Fact]
+    public void A_percentage_damage_over_time_takes_the_share_of_the_HP_the_target_has_at_each_tick()
+    {
+        var caster = _world.Player("Caster");
+        var target = HurtableMonster();
+        var skill = HandlerFixtures.WithGeneral(1, [HandlerFixtures.Effect("DamOverTimePercent", 2, ("power", "0.01"))], ("operateType", "A2"), ("targetType", "ONE"));
+
+        skill.ApplyEffects(caster, target, instant: false, abnormalTime: 3);
+        for (var step = 0; step < 30; step++)
+        {
+            _world.Step();
+        }
+
+        // Each of the two ticks of 1.332 takes 1.332 per cent of the HP the target has at the tick, so the second tick is taken from less HP than the first.
+        var afterFirst = 1000 * (1 - (0.01 * 1.332));
+        target.CurrentHp.Should().BeApproximately(afterFirst * (1 - (0.01 * 1.332)), 0.01);
+    }
+
+    [Fact]
+    public void A_damage_over_time_to_the_MP_takes_its_power_times_its_ticks_from_the_MP()
+    {
+        var caster = _world.Player("Caster");
+        var target = _world.Monster(0, 0);
+        target.CurrentMp = 100;
+        var skill = HandlerFixtures.WithGeneral(1, [HandlerFixtures.Effect("ManaDamOverTime", 2, ("power", "10"))], ("operateType", "A2"), ("targetType", "ONE"));
+
+        skill.ApplyEffects(caster, target, instant: false, abnormalTime: 3);
+        for (var step = 0; step < 30; step++)
+        {
+            _world.Step();
+        }
+
+        target.CurrentMp.Should().BeApproximately(100 - 26.64, 0.01);
+    }
+
+    [Fact]
+    public void A_magic_damage_to_the_MP_takes_MP_and_never_more_than_the_target_has()
+    {
+        var caster = _world.Player("Caster");
+        var target = _world.Monster(0, 0);
+        target.CurrentMp = 1;
+        var skill = HandlerFixtures.WithGeneral(1, [HandlerFixtures.Effect("MagicalDamageMp")], ("isMagic", "1"), ("power", "1000"), ("targetType", "ONE"));
+
+        skill.ApplyEffects(caster, target, instant: true, abnormalTime: 0);
+
+        target.CurrentMp.Should().Be(0, "the damage to the MP takes at most the one point of MP the target has");
+    }
+
+    [Fact]
+    public void A_percentage_CP_damage_takes_its_share_of_the_CP_of_a_character()
+    {
+        var caster = _world.Player("Caster");
+        var target = PlayerFixtures.Create(_world.Registry, WorldFixture.NextObjectId(), "Hurt");
+        target.CurrentCp = 200;
+        var skill = HandlerFixtures.WithGeneral(1, [HandlerFixtures.Effect("CpDamPercent", 0, ("power", "50"))], ("targetType", "ONE"));
+
+        skill.ApplyEffects(caster, target, instant: true, abnormalTime: 0);
+
+        target.CurrentCp.Should().Be(100, "half of the 200 CP is taken");
+    }
+
+    [Fact]
+    public void A_physical_and_a_magic_soul_attack_take_HP_from_the_target_while_the_caster_has_no_soul()
+    {
+        var caster = _world.Player("Caster");
+        var physical = HurtableMonster();
+        var magical = HurtableMonster();
+        var physicalSkill = HandlerFixtures.WithGeneral(1, [HandlerFixtures.Effect("PhysicalSoulDamage")], ("power", "100"), ("targetType", "ONE"));
+        var magicalSkill = HandlerFixtures.WithGeneral(2, [HandlerFixtures.Effect("MagicalSoulDamage")], ("isMagic", "1"), ("power", "100"), ("targetType", "ONE"));
+
+        physicalSkill.ApplyEffects(caster, physical, instant: true, abnormalTime: 0);
+        magicalSkill.ApplyEffects(caster, magical, instant: true, abnormalTime: 0);
+
+        physical.CurrentHp.Should().BeLessThan(1000, "a physical skill with no evasion stat is never dodged");
+        magical.CurrentHp.Should().BeLessThan(1000);
+    }
+
+    [Fact]
+    public void A_lethal_strike_with_a_chance_that_always_rolls_leaves_a_monster_at_one_HP()
+    {
+        var caster = _world.Player("Caster");
+        var target = HurtableMonster();
+        var skill = HandlerFixtures.WithGeneral(1, [HandlerFixtures.Effect("Lethal", 0, ("fullLethal", "100"))], ("magicLevel", "40"), ("targetType", "ONE"));
+
+        skill.ApplyEffects(caster, target, instant: true, abnormalTime: 0);
+
+        target.CurrentHp.Should().Be(1);
+    }
+
+    [Fact]
+    public void A_lethal_strike_takes_a_character_to_one_HP_and_one_CP()
+    {
+        var caster = _world.Player("Caster");
+        var target = PlayerFixtures.Create(_world.Registry, WorldFixture.NextObjectId(), "Hurt");
+        target.CurrentHp = 50;
+        target.CurrentCp = 50;
+        var skill = HandlerFixtures.WithGeneral(1, [HandlerFixtures.Effect("Lethal", 0, ("fullLethal", "100"))], ("magicLevel", "40"), ("targetType", "ONE"));
+
+        skill.ApplyEffects(caster, target, instant: true, abnormalTime: 0);
+
+        target.CurrentHp.Should().Be(1);
+        target.CurrentCp.Should().Be(1);
+    }
+
+    [Fact]
+    public void A_half_lethal_strike_halves_the_HP_of_a_monster()
+    {
+        var caster = _world.Player("Caster");
+        var target = HurtableMonster();
+        var skill = HandlerFixtures.WithGeneral(1, [HandlerFixtures.Effect("Lethal", 0, ("fullLethal", "0"), ("halfLethal", "100"))], ("magicLevel", "40"), ("targetType", "ONE"));
+
+        skill.ApplyEffects(caster, target, instant: true, abnormalTime: 0);
+
+        target.CurrentHp.Should().Be(500);
+    }
+
+    [Fact]
+    public void A_lethal_strike_does_nothing_to_a_target_more_than_six_levels_above_its_skill()
+    {
+        var caster = _world.Player("Caster");
+        var target = HurtableMonster();
+        var skill = HandlerFixtures.WithGeneral(1, [HandlerFixtures.Effect("Lethal", 0, ("fullLethal", "100"))], ("magicLevel", "1"), ("targetType", "ONE"));
+
+        skill.ApplyEffects(caster, target, instant: true, abnormalTime: 0);
+
+        target.CurrentHp.Should().Be(1000, "the monster is level 40, which is more than six levels above a skill of level 1");
+    }
+
+    [Fact]
+    public void A_lethal_strike_does_not_reach_a_raid_boss()
+    {
+        var caster = _world.Player("Caster");
+        var raid = new TestMonster(_world.Registry, WorldFixture.NextObjectId(), NpcFixtures.Template(20583, 40, "RaidBoss"));
+        raid.SpawnMe(10, 0, 0);
+        raid.CurrentHp = 1000;
+        var skill = HandlerFixtures.WithGeneral(1, [HandlerFixtures.Effect("Lethal", 0, ("fullLethal", "100"))], ("magicLevel", "40"), ("targetType", "ONE"));
+
+        skill.ApplyEffects(caster, raid, instant: true, abnormalTime: 0);
+
+        raid.CurrentHp.Should().Be(1000, "a raid boss cannot be left at a sliver of its HP");
+    }
 }

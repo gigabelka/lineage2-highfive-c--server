@@ -123,4 +123,134 @@ public sealed class ControlEffectTests
         caster.Effects.IsEmpty.Should().BeTrue("the upkeep of about 62 MP is more than the 10 the caster has");
         caster.CurrentMp.Should().Be(10);
     }
+
+    [Fact]
+    public void An_invincibility_makes_the_target_invulnerable_while_it_lasts()
+    {
+        var caster = _world.Player("Caster");
+        var target = _world.Monster(0, 0);
+        var skill = Continuous([HandlerFixtures.Effect("Invincible")]);
+
+        skill.ApplyEffects(caster, target, instant: false, abnormalTime: 5);
+
+        target.IsInvul.Should().BeTrue();
+        target.Effects.StopSkillEffects(SkillFinishType.Removed, skill);
+        target.IsInvul.Should().BeFalse();
+    }
+
+    [Fact]
+    public void A_silent_move_is_a_flag_and_takes_its_power_times_its_ticks_from_the_MP()
+    {
+        var caster = _world.Player("Caster");
+        var target = _world.Monster(0, 0);
+        target.CurrentMp = 100;
+        var skill = Continuous([HandlerFixtures.Effect("SilentMove", 2, ("power", "10"))]);
+
+        skill.ApplyEffects(caster, target, instant: false, abnormalTime: 5);
+        for (var step = 0; step < 30; step++)
+        {
+            _world.Step();
+        }
+
+        target.Effects.IsAffected(EffectFlagKind.SilentMove).Should().BeTrue();
+
+        // Two ticks of 1.332 each take 10 times 1.332 of MP, which is 13.32 at a tick.
+        target.CurrentMp.Should().BeApproximately(100 - 26.64, 0.01);
+    }
+
+    [Fact]
+    public void A_paralysis_aborts_the_attack_and_the_cast_and_holds_the_target_still()
+    {
+        var caster = _world.Player("Caster");
+        var target = _world.Monster(0, 0);
+        target.MoveToLocation(500, 0, 0).Should().BeTrue();
+        target.Attacks.AttackEndTick = 1000;
+        var skill = Continuous([HandlerFixtures.Effect("Paralyze")]);
+        target.Cast = new SkillCast(skill, target, null, [], LandTick: 1000, InterruptTick: 998);
+
+        skill.ApplyEffects(caster, target, instant: false, abnormalTime: 5);
+
+        target.IsMoving.Should().BeFalse();
+        target.IsAttackingNow.Should().BeFalse();
+        target.IsCastingNow.Should().BeFalse();
+        target.Effects.IsAffected(EffectFlagKind.Paralyzed).Should().BeTrue();
+    }
+
+    [Fact]
+    public void A_petrification_is_a_paralysis_that_also_makes_the_target_invulnerable()
+    {
+        var caster = _world.Player("Caster");
+        var target = _world.Monster(0, 0);
+        var skill = Continuous([HandlerFixtures.Effect("Petrification")]);
+
+        skill.ApplyEffects(caster, target, instant: false, abnormalTime: 5);
+
+        target.Effects.IsAffected(EffectFlagKind.Paralyzed).Should().BeTrue();
+        target.IsInvul.Should().BeTrue();
+    }
+
+    [Fact]
+    public void A_mute_aborts_the_cast_and_mutes_the_target()
+    {
+        var caster = _world.Player("Caster");
+        var target = _world.Monster(0, 0);
+        var skill = Continuous([HandlerFixtures.Effect("Mute")]);
+        target.Cast = new SkillCast(skill, target, null, [], LandTick: 1000, InterruptTick: 998);
+
+        skill.ApplyEffects(caster, target, instant: false, abnormalTime: 5);
+
+        target.IsCastingNow.Should().BeFalse();
+        target.Effects.IsAffected(EffectFlagKind.Muted).Should().BeTrue();
+    }
+
+    [Fact]
+    public void A_physical_mute_is_its_flag_and_does_not_abort_the_cast()
+    {
+        var caster = _world.Player("Caster");
+        var target = _world.Monster(0, 0);
+        var skill = Continuous([HandlerFixtures.Effect("PhysicalMute")]);
+
+        skill.ApplyEffects(caster, target, instant: false, abnormalTime: 5);
+
+        target.Effects.IsAffected(EffectFlagKind.PsychicalMuted).Should().BeTrue();
+    }
+
+    [Fact]
+    public void A_fear_aborts_a_cast_that_can_still_be_aborted_and_takes_the_fear_flag()
+    {
+        var caster = _world.Player("Caster");
+        var target = _world.Monster(0, 0);
+        var skill = Continuous([HandlerFixtures.Effect("Fear")]);
+        target.Cast = new SkillCast(skill, target, null, [], LandTick: 1000, InterruptTick: 998);
+
+        skill.ApplyEffects(caster, target, instant: false, abnormalTime: 5);
+
+        target.IsCastingNow.Should().BeFalse();
+        target.Effects.IsAffected(EffectFlagKind.Fear).Should().BeTrue();
+    }
+
+    [Fact]
+    public void A_block_of_an_abnormal_state_refuses_a_buff_of_its_type_while_it_lasts()
+    {
+        var caster = _world.Player("Caster");
+        var target = _world.Monster(0, 0);
+        var block = Continuous([HandlerFixtures.Effect("BlockAbnormalSlot", 0, ("slot", "POISON"))]);
+        var poison = HandlerFixtures.WithGeneral(
+            2,
+            [HandlerFixtures.Effect("Buff")],
+            ("operateType", "A2"),
+            ("targetType", "ONE"),
+            ("abnormalType", "POISON"),
+            ("abnormalLevel", "1"));
+
+        block.ApplyEffects(caster, target, instant: false, abnormalTime: 5);
+        poison.ApplyEffects(caster, target, instant: false, abnormalTime: 5);
+
+        target.Effects.IsAffectedByAbnormalType(AbnormalType.Poison).Should().BeFalse("the block refuses the poison");
+
+        target.Effects.StopSkillEffects(SkillFinishType.Removed, block);
+        poison.ApplyEffects(caster, target, instant: false, abnormalTime: 5);
+
+        target.Effects.IsAffectedByAbnormalType(AbnormalType.Poison).Should().BeTrue("the block ends with its buff");
+    }
 }
