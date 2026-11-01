@@ -222,6 +222,28 @@ internal sealed class ItemListPacket(IReadOnlyList<ItemInstance> items, bool sho
 }
 
 /// <summary>
+/// A warehouse window: the deposit list of what the character may store, or the withdrawal list of what the warehouse holds. Each entry is written in the
+/// item list's layout and then its object id again, as the reference's <c>WareHouseDepositList</c> and <c>WareHouseWithdrawalList</c> write it.
+/// </summary>
+internal sealed class WarehouseListPacket(bool isDeposit, int warehouseType, long adena, IReadOnlyList<ItemInstance> items) : WritablePacket<GameClient>
+{
+    protected override bool Write(GameClient client, PacketWriter writer)
+    {
+        writer.WriteByte(isDeposit ? GameServerOpcodes.WareHouseDepositList : GameServerOpcodes.WareHouseWithdrawalList);
+        writer.WriteInt16((short)warehouseType);
+        writer.WriteInt64(adena);
+        writer.WriteInt16((short)items.Count);
+        foreach (var item in items)
+        {
+            ItemListPacket.WriteItem(writer, item);
+            writer.WriteInt32(item.ObjectId);
+        }
+
+        return true;
+    }
+}
+
+/// <summary>
 /// A change to the character's items. The packet carries the number of changes and, for each, the change's kind (one for a new item, two for a modified
 /// one and three for a removed one) and the item. The layout of the item is the item list's.
 /// </summary>

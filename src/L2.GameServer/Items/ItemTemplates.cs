@@ -130,6 +130,8 @@ public sealed class ItemTemplates
             ImmediateEffect: set.GetBool("immediate_effect", false),
             ExImmediateEffect: set.GetBool("ex_immediate_effect", false),
             QuestItem: set.GetBool("is_questitem", false),
+            Tradable: set.GetBool("is_tradable", true),
+            Depositable: set.GetBool("is_depositable", true),
             ItemSkills: ReadItemSkills(set.Get("item_skill"), path, definition.Id),
             ExtractableItems: definition.CapsuledItems,
             Conditions: definition.Conditions,

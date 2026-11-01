@@ -8,6 +8,7 @@ internal sealed class RecordingCharacterStore(params CharacterRecord[] character
 {
     private readonly List<CharacterRecord> _rows = [.. characters];
     private readonly Dictionary<int, List<StoredItem>> _items = [];
+    private readonly Dictionary<(int OwnerId, ItemLocation Location), List<StoredItem>> _containers = [];
     private readonly Dictionary<int, List<StoredHenna>> _hennas = [];
 
     public Dictionary<int, StoredSummon> Summons { get; } = [];
@@ -41,6 +42,26 @@ internal sealed class RecordingCharacterStore(params CharacterRecord[] character
     public void SaveState(CharacterState state) => Saved.Add(state);
 
     public void SaveItems(int ownerId, IReadOnlyList<StoredItem> items) => _items[ownerId] = [.. items];
+
+    public IReadOnlyList<StoredItem> ListContainerItems(int ownerId, ItemLocation location)
+    {
+        ThrowIfReadsFail();
+        return _containers.GetValueOrDefault((ownerId, location)) ?? [];
+    }
+
+    public void SaveContainerItems(int ownerId, ItemLocation location, IReadOnlyList<StoredItem> items) =>
+        _containers[(ownerId, location)] = [.. items];
+
+    /// <summary>The items the given character starts with in a warehouse or a freight, keyed by owner and location.</summary>
+    public RecordingCharacterStore WithContainerItems(int ownerId, ItemLocation location, params StoredItem[] items)
+    {
+        _containers[(ownerId, location)] = [.. items];
+        return this;
+    }
+
+    /// <summary>The stored container of a character as the last save wrote it, or null when the store holds none.</summary>
+    public IReadOnlyList<StoredItem>? StoredContainer(int ownerId, ItemLocation location) =>
+        _containers.TryGetValue((ownerId, location), out var items) ? items : null;
 
     public IReadOnlyList<StoredHenna> ListHennas(int ownerId)
     {
@@ -99,6 +120,11 @@ internal sealed class RecordingCharacterStore(params CharacterRecord[] character
         Deleted.Add(objectId);
         Summons.Remove(objectId);
         _hennas.Remove(objectId);
+        foreach (var key in _containers.Keys.Where(key => key.OwnerId == objectId).ToList())
+        {
+            _containers.Remove(key);
+        }
+
         _rows.RemoveAll(row => row.ObjectId == objectId);
     }
 }

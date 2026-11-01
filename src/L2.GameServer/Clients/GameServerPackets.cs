@@ -31,6 +31,12 @@ internal static class GameServerOpcodes
     public const byte RestartResponse = 0x71;
     public const byte ItemList = 0x11;
 
+    /// <summary>The items the character may deposit, with the Adena it carries, sent when a warehouse's deposit window opens.</summary>
+    public const byte WareHouseDepositList = 0x41;
+
+    /// <summary>The items of the warehouse the character has open.</summary>
+    public const byte WareHouseWithdrawalList = 0x42;
+
     /// <summary>A change to the character's items, after an enchant or another use of an item.</summary>
     public const byte InventoryUpdate = 0x21;
 

@@ -19,6 +19,8 @@ internal static class GameClientOpcodes
     public const byte RequestRestartPoint = 0x7D;
     public const byte MoveToLocation = 0x0F;
     public const byte UseItem = 0x19;
+    public const byte SendWareHouseDepositList = 0x3B;
+    public const byte SendWareHouseWithDrawList = 0x3C;
     public const byte RequestEnchantItem = 0x5F;
     public const byte RequestHennaEquip = 0x6F;
     public const byte RequestHennaRemoveList = 0x70;
@@ -57,6 +59,8 @@ internal static class GameClientPackets
         [GameClientOpcodes.RequestRestartPoint] = new(GameClientState.InGame, () => new RequestRestartPointPacket()),
         [GameClientOpcodes.MoveToLocation] = new(GameClientState.InGame, () => new MoveToLocationPacket()),
         [GameClientOpcodes.UseItem] = new(GameClientState.InGame, () => new UseItemPacket()),
+        [GameClientOpcodes.SendWareHouseDepositList] = new(GameClientState.InGame, () => new SendWareHouseDepositListPacket()),
+        [GameClientOpcodes.SendWareHouseWithDrawList] = new(GameClientState.InGame, () => new SendWareHouseWithDrawListPacket()),
         [GameClientOpcodes.RequestEnchantItem] = new(GameClientState.InGame, () => new RequestEnchantItemPacket()),
         [GameClientOpcodes.RequestHennaEquip] = new(GameClientState.InGame, () => new RequestHennaEquipPacket()),
         [GameClientOpcodes.RequestHennaRemoveList] = new(GameClientState.InGame, () => new RequestHennaRemoveListPacket()),

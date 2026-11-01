@@ -150,6 +150,31 @@ public sealed class MySqlCharacterStoreTests
     }
 
     [SkippableFact]
+    public async Task A_warehouse_and_a_freight_are_read_and_written_without_touching_the_worn_items()
+    {
+        Skip.IfNot(TestServer.IsConfigured, TestServer.SkipReason);
+        await using var schema = await TemporarySchema.CreateInstalledAsync();
+        await schema.ExecuteAsync(InsertHero);
+        await schema.ExecuteAsync(InsertHeroRightHand);
+        await schema.ExecuteAsync("""
+            INSERT INTO items (owner_id, object_id, item_id, count, enchant_level, loc, loc_data, time)
+            VALUES (1000, 6001, 2369, 1, 2, 'WAREHOUSE', 0, 0), (1000, 6002, 10, 5, 0, 'FREIGHT', 0, 0)
+            """);
+        await using var factory = new MySqlDbConnectionFactory(schema.Settings);
+        var store = new MySqlCharacterStore(factory);
+
+        store.ListContainerItems(1000, ItemLocation.Warehouse).Should().ContainSingle()
+            .Which.Should().BeEquivalentTo(new StoredItem(6001, 2369, 1, 2, ItemLocation.Warehouse, 0));
+        store.ListContainerItems(1000, ItemLocation.Freight).Should().ContainSingle().Which.Count.Should().Be(5);
+
+        store.SaveContainerItems(1000, ItemLocation.Warehouse, [new StoredItem(6003, 2369, 1, 4, ItemLocation.Warehouse, 0)]);
+
+        store.ListContainerItems(1000, ItemLocation.Warehouse).Should().ContainSingle().Which.ObjectId.Should().Be(6003);
+        store.ListContainerItems(1000, ItemLocation.Freight).Should().ContainSingle().Which.ObjectId.Should().Be(6002);
+        store.ListItems(1000).Should().ContainSingle("the worn item is not touched by a container save");
+    }
+
+    [SkippableFact]
     public async Task A_stored_servitor_is_saved_replaced_read_back_and_removed_for_its_owner()
     {
         Skip.IfNot(TestServer.IsConfigured, TestServer.SkipReason);

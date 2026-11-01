@@ -76,6 +76,9 @@
 	<!-- ADMIN HENNA -->
 	<admin command="henna" description="Opens the henna (symbol) window; the sandbox has no symbol maker NPC." accessLevel="100" />
 
+	<!-- ADMIN WAREHOUSE -->
+	<admin command="warehouse" description="Opens a warehouse window: deposit, withdraw or freight; the sandbox has no warehouse keeper NPC." accessLevel="100" />
+
 	<!-- ADMIN TARGET -->
 	<admin command="target" description="Targets a player by name." accessLevel="100" />
 

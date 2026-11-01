@@ -15,6 +15,17 @@ public interface ICharacterStore
     /// <summary>The items a character carries and wears, in the order of their object ids.</summary>
     IReadOnlyList<StoredItem> ListItems(int ownerId);
 
+    /// <summary>The items a character keeps in a warehouse or in its freight, in the order of their object ids.</summary>
+    /// <param name="ownerId">The character the items belong to.</param>
+    /// <param name="location">The warehouse or the freight; the other locations have no rows of their own.</param>
+    IReadOnlyList<StoredItem> ListContainerItems(int ownerId, ItemLocation location);
+
+    /// <summary>
+    /// Replaces the items a character keeps in a warehouse or in its freight. The carried and worn items are not touched. A refund is not stored: it
+    /// lives as long as the character does.
+    /// </summary>
+    void SaveContainerItems(int ownerId, ItemLocation location, IReadOnlyList<StoredItem> items);
+
     /// <summary>Writes the place and the vitals a character leaves the world with.</summary>
     void SaveState(CharacterState state);
 

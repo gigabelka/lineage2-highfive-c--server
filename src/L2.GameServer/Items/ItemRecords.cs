@@ -2,13 +2,17 @@
 namespace L2.GameServer.Items;
 
 /// <summary>
-/// Where an item of a character is kept. The item table stores the name in <c>loc</c>: <c>INVENTORY</c> or <c>PAPERDOLL</c>. The other
-/// locations (warehouses, the pet, the clan) come with the milestones that use them.
+/// Where an item of a character is kept. The item table stores the name in <c>loc</c>: <c>INVENTORY</c>, <c>PAPERDOLL</c>, <c>WAREHOUSE</c> or
+/// <c>FREIGHT</c>. The refund is a transient container the reference keeps in the item table too; the port has no merchant to fill it, so its
+/// location is only used by the container. The pet and the clan locations come with the milestones that use them.
 /// </summary>
 public enum ItemLocation
 {
     Inventory,
     Paperdoll,
+    Warehouse,
+    Freight,
+    Refund,
 }
 
 /// <summary>An item row of a character as it is stored. <see cref="Slot"/> is the paperdoll slot when the item is worn, and its place in the inventory when it is not.</summary>

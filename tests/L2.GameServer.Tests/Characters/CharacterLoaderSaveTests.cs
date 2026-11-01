@@ -55,4 +55,41 @@ public sealed class CharacterLoaderSaveTests
 
         store.ListItems(record.ObjectId).Should().ContainSingle().Which.EnchantLevel.Should().Be(12);
     }
+
+    [Fact]
+    public void Loading_a_character_gives_it_the_warehouse_and_the_freight_the_store_holds()
+    {
+        var fixture = WorldFixture.Create();
+        var record = CharacterRecords.Create(WorldFixture.NextObjectId(), "Keeper", account: "account");
+        var store = new RecordingCharacterStore(record)
+            .WithContainerItems(record.ObjectId, ItemLocation.Warehouse, new StoredItem(7001, 2369, 1, 3, ItemLocation.Warehouse, 0))
+            .WithContainerItems(record.ObjectId, ItemLocation.Freight, new StoredItem(7002, 2369, 2, 0, ItemLocation.Freight, 0));
+        var loader = new CharacterLoader(store, TestDatapack.Shared, fixture.Registry);
+
+        var player = loader.Load(record);
+
+        player.Warehouse.Items.Should().ContainSingle().Which.ObjectId.Should().Be(7001);
+        player.Warehouse.Items[0].Location.Should().Be(ItemLocation.Warehouse);
+        player.Warehouse.Items[0].EnchantLevel.Should().Be(3);
+        player.Freight.Items.Should().ContainSingle().Which.Count.Should().Be(2);
+    }
+
+    [Fact]
+    public void Saving_a_character_writes_its_warehouse_and_freight()
+    {
+        var fixture = WorldFixture.Create();
+        var record = CharacterRecords.Create(WorldFixture.NextObjectId(), "Keeper", account: "account");
+        var store = new RecordingCharacterStore(record);
+        var loader = new CharacterLoader(store, TestDatapack.Shared, fixture.Registry);
+        var player = new Player(fixture.Registry, record, PlayerFixtures.FighterTemplate, PlayerFixtures.LevelUps, new PlayerInventory([]));
+        player.Warehouse.AddItem(TestDatapack.Shared.Items.Find(2369)!, 1);
+        player.Freight.AddItem(TestDatapack.Shared.Items.Find(2369)!, 2);
+
+        loader.Save(player);
+
+        store.StoredContainer(record.ObjectId, ItemLocation.Warehouse).Should().ContainSingle()
+            .Which.Location.Should().Be(ItemLocation.Warehouse);
+        store.StoredContainer(record.ObjectId, ItemLocation.Freight).Should().ContainSingle()
+            .Which.Count.Should().Be(2);
+    }
 }

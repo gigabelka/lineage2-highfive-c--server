@@ -56,6 +56,16 @@ internal sealed class RecordingNotifier : IPlayerNotifier
 
     public void SendItemChanges(IReadOnlyList<ItemUpdate> changes) => ItemChanges.Add(changes);
 
+    /// <summary>The deposit windows the client was sent: their type and items.</summary>
+    public List<(int Type, IReadOnlyList<ItemInstance> Items)> WarehouseDeposits { get; } = [];
+
+    /// <summary>The withdrawal windows the client was sent: their type and items.</summary>
+    public List<(int Type, IReadOnlyList<ItemInstance> Items)> WarehouseWithdrawals { get; } = [];
+
+    public void SendWarehouseDepositList(int warehouseType, IReadOnlyList<ItemInstance> items) => WarehouseDeposits.Add((warehouseType, items));
+
+    public void SendWarehouseWithdrawalList(int warehouseType, IReadOnlyList<ItemInstance> items) => WarehouseWithdrawals.Add((warehouseType, items));
+
     /// <summary>The hennas of each equip list the client was sent.</summary>
     public List<IReadOnlyList<L2.GameServer.Data.Henna>> HennaEquipLists { get; } = [];
 

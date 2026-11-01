@@ -113,6 +113,75 @@ internal static class ItemPackets
         return (adena, slots, entries);
     }
 
+    /// <summary>The opcode of <c>WareHouseDepositList</c>.</summary>
+    public const byte WarehouseDepositListOpcode = 0x41;
+
+    /// <summary>The opcode of <c>WareHouseWithdrawalList</c>.</summary>
+    public const byte WarehouseWithdrawalListOpcode = 0x42;
+
+    /// <summary>The client deposits items into the warehouse it has open: an object id and a count for each.</summary>
+    public static byte[] DepositToWarehouse(params (int ObjectId, long Count)[] items) => Build(0x3B, writer => WriteTransfers(writer, items));
+
+    /// <summary>The client withdraws items from the warehouse it has open: an object id and a count for each.</summary>
+    public static byte[] WithdrawFromWarehouse(params (int ObjectId, long Count)[] items) => Build(0x3C, writer => WriteTransfers(writer, items));
+
+    private static void WriteTransfers(BinaryWriter writer, (int ObjectId, long Count)[] items)
+    {
+        writer.Write(items.Length);
+        foreach (var (objectId, count) in items)
+        {
+            writer.Write(objectId);
+            writer.Write(count);
+        }
+    }
+
+    /// <summary>One entry of a warehouse window: the object id, the item id, the place, the count and the enchant level.</summary>
+    public sealed record WarehouseEntry(int ObjectId, int ItemId, int Location, long Count, short Enchant);
+
+    /// <summary>The kind, the Adena and the entries of a deposit or a withdrawal window.</summary>
+    public static (short Type, long Adena, IReadOnlyList<WarehouseEntry> Entries) ReadWarehouseList(byte[] payload, bool deposit)
+    {
+        var reader = new PayloadReader(payload);
+        reader.ExpectOpcode(deposit ? WarehouseDepositListOpcode : WarehouseWithdrawalListOpcode, deposit ? "WareHouseDepositList" : "WareHouseWithdrawalList");
+        var type = reader.Int16();
+        var adena = reader.Int64();
+        var count = reader.Int16();
+        var entries = new List<WarehouseEntry>(count);
+        for (var index = 0; index < count; index++)
+        {
+            var objectId = reader.Int32();
+            var itemId = reader.Int32();
+            var location = reader.Int32();
+            var quantity = reader.Int64();
+            reader.Int16(); // the second type
+            reader.Int16(); // the custom type 1
+            reader.Int16(); // whether the item is worn
+            reader.Int32(); // the body part
+            var enchant = reader.Int16();
+            reader.Int16(); // the custom type 2
+            reader.Int32(); // the augmentation
+            reader.Int32(); // the mana
+            reader.Int32(); // the time
+            reader.Int16(); // the attack element
+            reader.Int16(); // the attack element power
+            for (var element = 0; element < 6; element++)
+            {
+                reader.Int16();
+            }
+
+            for (var option = 0; option < 3; option++)
+            {
+                reader.Int16();
+            }
+
+            reader.Int32(); // the object id, written a second time
+            entries.Add(new WarehouseEntry(objectId, itemId, location, quantity, enchant));
+        }
+
+        reader.ExpectEnd();
+        return (type, adena, entries);
+    }
+
     /// <summary>The scroll id of a <c>ChooseInventoryItem</c>.</summary>
     public static int ReadChooseInventoryItem(byte[] payload)
     {

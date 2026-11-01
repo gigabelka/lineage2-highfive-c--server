@@ -16,6 +16,7 @@ internal sealed class FakeCharacterStore(params CharacterRecord[] characters) : 
     private readonly Dictionary<int, long> _deleteTimes = [];
     private readonly List<NewCharacter> _created = [];
     private readonly Dictionary<int, List<StoredItem>> _items = [];
+    private readonly Dictionary<(int OwnerId, ItemLocation Location), List<StoredItem>> _containers = [];
     private readonly List<CharacterState> _saved = [];
     private readonly Dictionary<int, StoredSummon> _summons = [];
     private readonly Dictionary<int, List<StoredHenna>> _hennas = [];
@@ -55,6 +56,47 @@ internal sealed class FakeCharacterStore(params CharacterRecord[] characters) : 
             }
 
             return _items.GetValueOrDefault(ownerId) ?? [];
+        }
+    }
+
+    /// <summary>The items the given character keeps in a warehouse or a freight, keyed by owner and location.</summary>
+    public FakeCharacterStore WithContainerItems(int ownerId, ItemLocation location, params StoredItem[] items)
+    {
+        lock (_lock)
+        {
+            _containers[(ownerId, location)] = [.. items];
+        }
+
+        return this;
+    }
+
+    /// <summary>The stored container of a character, as the last save wrote it, or null when the store holds none.</summary>
+    public IReadOnlyList<StoredItem>? StoredContainer(int ownerId, ItemLocation location)
+    {
+        lock (_lock)
+        {
+            return _containers.TryGetValue((ownerId, location), out var items) ? [.. items] : null;
+        }
+    }
+
+    public IReadOnlyList<StoredItem> ListContainerItems(int ownerId, ItemLocation location)
+    {
+        lock (_lock)
+        {
+            if (FailItemReads)
+            {
+                throw new InvalidOperationException("The items cannot be read.");
+            }
+
+            return _containers.GetValueOrDefault((ownerId, location)) ?? [];
+        }
+    }
+
+    public void SaveContainerItems(int ownerId, ItemLocation location, IReadOnlyList<StoredItem> items)
+    {
+        lock (_lock)
+        {
+            _containers[(ownerId, location)] = [.. items];
         }
     }
 
@@ -224,6 +266,11 @@ internal sealed class FakeCharacterStore(params CharacterRecord[] characters) : 
         {
             _deleted.Add(objectId);
             _hennas.Remove(objectId);
+            foreach (var key in _containers.Keys.Where(key => key.OwnerId == objectId).ToList())
+            {
+                _containers.Remove(key);
+            }
+
             _rows.RemoveAll(row => row.ObjectId == objectId);
         }
     }
@@ -236,6 +283,12 @@ internal sealed class FailingCharacterStore : ICharacterStore
         throw new InvalidOperationException("The database is not reachable.");
 
     public IReadOnlyList<StoredItem> ListItems(int ownerId) =>
+        throw new InvalidOperationException("The database is not reachable.");
+
+    public IReadOnlyList<StoredItem> ListContainerItems(int ownerId, ItemLocation location) =>
+        throw new InvalidOperationException("The database is not reachable.");
+
+    public void SaveContainerItems(int ownerId, ItemLocation location, IReadOnlyList<StoredItem> items) =>
         throw new InvalidOperationException("The database is not reachable.");
 
     public void SaveState(CharacterState state) =>

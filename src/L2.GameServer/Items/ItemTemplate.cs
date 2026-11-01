@@ -42,6 +42,8 @@ public sealed record ItemTemplate(
     bool ImmediateEffect = false,
     bool ExImmediateEffect = false,
     bool QuestItem = false,
+    bool Tradable = true,
+    bool Depositable = true,
     IReadOnlyList<ItemSkillRef>? ItemSkills = null,
     IReadOnlyList<ExtractableProduct>? ExtractableItems = null,
     IReadOnlyList<ConditionBlock>? Conditions = null,
@@ -91,6 +93,12 @@ public sealed record ItemTemplate(
 
     /// <summary>Whether a character can wear the item. Only weapons and armour have a body part the character can wear.</summary>
     public bool IsEquipable => BodyPart != BodyPart.None && Kind != ItemKind.EtcItem;
+
+    /// <summary>
+    /// Whether the item may be deposited in a warehouse or sent as a freight, as <c>is_depositable</c> says; and whether it may be traded, which a freight
+    /// also needs, as <c>is_tradable</c> says. A worn item is never deposited, which the containers check.
+    /// </summary>
+    public bool CanBeDeposited(bool privateWarehouse) => Depositable && (privateWarehouse || Tradable);
 
     /// <summary>Whether the item is a weapon that shoots: a bow or a crossbow.</summary>
     public bool IsRangedWeapon => Kind == ItemKind.Weapon && WeaponType.IsRanged();

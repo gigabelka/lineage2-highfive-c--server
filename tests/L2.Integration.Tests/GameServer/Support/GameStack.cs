@@ -135,7 +135,7 @@ internal sealed class GameStack : IAsyncDisposable
             new IgnoredPacketLog(NullLogger<IgnoredPacketLog>.Instance),
             new CharacterList(store, TimeProvider.System, deleteAfterDays),
             creation,
-            new CharacterLoader(store, data, world),
+            new CharacterLoader(store, data, world, () => ids.GetNextId()),
             sandbox,
             data,
             TimeProvider.System,

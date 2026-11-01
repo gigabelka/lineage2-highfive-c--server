@@ -46,6 +46,17 @@ public interface IPlayerNotifier
     void SendItemChanges(IReadOnlyList<ItemUpdate> changes);
 
     /// <summary>
+    /// Opens the deposit window of a warehouse with the items the character may deposit and the Adena it carries, as the reference's
+    /// <c>WareHouseDepositList</c> does. The sandbox has no warehouse keeper, so the administrative command opens it.
+    /// </summary>
+    /// <param name="warehouseType">The window's kind: one for a private warehouse or a freight, four for a clan warehouse.</param>
+    /// <param name="items">The items to show.</param>
+    void SendWarehouseDepositList(int warehouseType, IReadOnlyList<ItemInstance> items);
+
+    /// <summary>Opens the withdrawal window of a warehouse with its items, as the reference's <c>WareHouseWithdrawalList</c> does.</summary>
+    void SendWarehouseWithdrawalList(int warehouseType, IReadOnlyList<ItemInstance> items);
+
+    /// <summary>
     /// Opens the window of the hennas the character may draw, as the reference's <c>HennaEquipList</c> does. A client opens it from a symbol maker NPC; the
     /// sandbox has none, so the administrative command opens it.
     /// </summary>

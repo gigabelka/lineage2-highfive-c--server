@@ -73,6 +73,15 @@ dist/game/data/scripts/handlers/items/: ItemSkillsTemplate.java carries the GNU 
 Elixir.java, which extend it, are MIT. The port's file carries the MIT header, pending the same licensing decision; see PLAN.md
 (Licensing).
 
+The warehouse command (src/L2.GameServer/Administration/AdminWarehouse.cs) follows reference files under
+dist/game/data/scripts/handlers/bypass/npc/: PrivateWarehouse.java is MIT and Freight.java carries the GNU General
+Public License header. The port's file takes the command names and the behaviour, not the code, and carries the MIT
+header, pending the same licensing decision; see PLAN.md (Licensing).
+
+The refund container (src/L2.GameServer/Items/Warehouse.cs) follows entity/itemcontainer/PlayerRefund.java, which
+carries the GNU General Public License header; the other containers in that file follow MIT files. The port's file
+carries the MIT header, pending the same licensing decision; see PLAN.md (Licensing).
+
 The second password (src/L2.GameServer/Security/SecondaryAuthConfig.cs, SecondaryAuthStore.cs and SecondaryPasswordAuth.cs, and
 src/L2.GameServer/Clients/SecondaryAuthPackets.cs) follows reference files that carry the GNU General Public License header:
 data/xml/SecondaryAuthData.java, security/SecondaryPasswordAuth.java, the network/clientpackets/RequestEx2ndPassword*.java and the

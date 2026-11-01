@@ -24,6 +24,12 @@ public abstract class ItemContainer
     /// <summary>Every item of the container, in the order they were given or created.</summary>
     public IReadOnlyList<ItemInstance> Items => _items;
 
+    /// <summary>
+    /// Where the items the container creates are kept. The inventory creates carried items; a warehouse creates items of its own location, so that the
+    /// item table's <c>loc</c> column and the client's item layout name it.
+    /// </summary>
+    public virtual ItemLocation BaseLocation => ItemLocation.Inventory;
+
     /// <summary>The number of items of a template id, over every stack and every place.</summary>
     public long GetItemCount(int itemId) => _items.Where(item => item.ItemId == itemId).Sum(item => item.Count);
 
@@ -50,10 +56,65 @@ public abstract class ItemContainer
             return stack;
         }
 
-        var item = new ItemInstance(_nextObjectId(), template, count, 0, ItemLocation.Inventory, NextInventorySlot());
+        var item = new ItemInstance(_nextObjectId(), template, count, 0, BaseLocation, NextInventorySlot());
         _items.Add(item);
         OnChanged();
+        OnItemAdded(item);
         return item;
+    }
+
+    /// <summary>
+    /// Moves a count of an item to another container, as the reference's <c>transferItem</c> does. A stackable item joins the stack of its id in the
+    /// target when there is one. A whole item that takes a place of its own keeps its object id and its enchant level; a count split off a stack takes a
+    /// new object id, from the target's source.
+    /// </summary>
+    /// <returns>The item that holds the count, or null when the container does not hold the item, the target is null, or the item is worn.</returns>
+    public ItemInstance? TransferItem(ItemInstance item, long count, ItemContainer? target)
+    {
+        ArgumentOutOfRangeException.ThrowIfNegativeOrZero(count);
+        if (target is null || !_items.Contains(item) || item.IsEquipped)
+        {
+            return null;
+        }
+
+        var moved = Math.Min(count, item.Count);
+        var targetStack = item.Template.Stackable ? target.FindByItemId(item.ItemId) : null;
+        if (moved == item.Count && targetStack is null)
+        {
+            _items.Remove(item);
+            item.Location = target.BaseLocation;
+            item.Slot = target.NextInventorySlot();
+            target._items.Add(item);
+            OnChanged();
+            target.OnChanged();
+            target.OnItemAdded(item);
+            return item;
+        }
+
+        ItemInstance destination;
+        if (targetStack is not null)
+        {
+            targetStack.Count += moved;
+            destination = targetStack;
+            target.OnChanged();
+        }
+        else
+        {
+            destination = target.AddTransferred(item, moved);
+        }
+
+        if (moved == item.Count)
+        {
+            item.Count = 0;
+            _items.Remove(item);
+        }
+        else
+        {
+            item.Count -= moved;
+        }
+
+        OnChanged();
+        return destination;
     }
 
     /// <summary>
@@ -109,10 +170,31 @@ public abstract class ItemContainer
     }
 
     /// <summary>
+    /// Adds a count of an item that a transfer split off another stack, keeping its enchant level and taking a new object id from this container's source.
+    /// </summary>
+    private ItemInstance AddTransferred(ItemInstance source, long count)
+    {
+        var item = new ItemInstance(_nextObjectId(), source.Template, count, source.EnchantLevel, BaseLocation, NextInventorySlot());
+        _items.Add(item);
+        OnChanged();
+        OnItemAdded(item);
+        return item;
+    }
+
+    /// <summary>
     /// Called after the container's items change in count or in number: the weight changes with them. A container that depends on its weight overrides it;
     /// the base container does nothing.
     /// </summary>
     protected virtual void OnChanged()
+    {
+    }
+
+    /// <summary>
+    /// Called with each item the container gains, whether it was created or transferred in. The refund keeps a fixed number of items and drops the oldest;
+    /// the base container does nothing.
+    /// </summary>
+    /// <param name="item">The item that was added to the container.</param>
+    protected virtual void OnItemAdded(ItemInstance item)
     {
     }
 

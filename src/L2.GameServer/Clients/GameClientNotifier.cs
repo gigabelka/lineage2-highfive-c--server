@@ -45,6 +45,12 @@ internal sealed class GameClientNotifier(GameClient client, Player player, Exper
         }
     }
 
+    public void SendWarehouseDepositList(int warehouseType, IReadOnlyList<ItemInstance> items) =>
+        client.WritePacket(new WarehouseListPacket(isDeposit: true, warehouseType, player.Adena, items));
+
+    public void SendWarehouseWithdrawalList(int warehouseType, IReadOnlyList<ItemInstance> items) =>
+        client.WritePacket(new WarehouseListPacket(isDeposit: false, warehouseType, player.Adena, items));
+
     public void SendHennaEquipList(IReadOnlyList<Data.Henna> hennas) => client.WritePacket(new HennaEquipListPacket(player, hennas));
 
     public void SendTeleport(int x, int y, int z, int heading) =>

@@ -36,6 +36,7 @@ internal static class TestDatapack
         File.WriteAllText(Path.Combine(players, "initialEquipment.xml"), InitialEquipmentXml);
         Directory.CreateDirectory(Path.Combine(players, "skillTrees"));
         File.WriteAllText(Path.Combine(root, "data", "CategoryData.xml"), CategoryDataXml);
+        Directory.CreateDirectory(Path.Combine(root, "data", "stats", "armorsets"));
         return GameData.Load(root);
     }
 

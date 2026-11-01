@@ -63,6 +63,14 @@ public sealed class MySqlCharacterStore(IDbConnectionFactory connections) : ICha
         ORDER BY object_id
         """;
 
+    // The items of a warehouse or a freight, which the character keeps while it is out of the world. The location is the table's loc value.
+    private const string ListContainerItemsSql = """
+        SELECT object_id AS ObjectId, item_id AS ItemId, CAST(count AS SIGNED) AS Count, enchant_level AS EnchantLevel, loc AS Location, loc_data AS Slot
+        FROM items
+        WHERE owner_id = @OwnerId AND loc = @Location
+        ORDER BY object_id
+        """;
+
     // The items of a new character. The enchant level is zero, the custom types are zero, and mana and time take the values of a new item,
     // which are the reference's defaults.
     private const string InsertItemSql = """
@@ -78,6 +86,9 @@ public sealed class MySqlCharacterStore(IDbConnectionFactory connections) : ICha
         INSERT INTO items (owner_id, object_id, item_id, count, enchant_level, loc, loc_data, custom_type1, custom_type2, mana_left, time)
         VALUES (@OwnerId, @ObjectId, @ItemId, @Count, @EnchantLevel, @Location, @Slot, 0, 0, -1, 0)
         """;
+
+    // A stored container is replaced on each save, the way the carried and worn items are.
+    private const string DeleteContainerItemsSql = "DELETE FROM items WHERE owner_id = @OwnerId AND loc = @Location";
 
     // The place and the vitals a character leaves the world with. The position and the counters are the reference's storeCharBase columns, the maxima
     // included: the reference writes them with the current values, since they change with the level and the worn items.
@@ -154,6 +165,43 @@ public sealed class MySqlCharacterStore(IDbConnectionFactory connections) : ICha
                 row.Location == PaperdollLocation ? ItemLocation.Paperdoll : ItemLocation.Inventory,
                 row.Slot ?? 0))
             .ToList();
+    }
+
+    public IReadOnlyList<StoredItem> ListContainerItems(int ownerId, ItemLocation location)
+    {
+        using var connection = connections.Open();
+        return connection.Query<ItemRow>(ListContainerItemsSql, new { OwnerId = ownerId, Location = LocationName(location) })
+            .Select(row => new StoredItem(
+                row.ObjectId,
+                row.ItemId,
+                row.Count,
+                row.EnchantLevel ?? 0,
+                location,
+                row.Slot ?? 0))
+            .ToList();
+    }
+
+    /// <summary>Replaces the stored items of a warehouse or a freight in one transaction, as the carried items are replaced.</summary>
+    public void SaveContainerItems(int ownerId, ItemLocation location, IReadOnlyList<StoredItem> items)
+    {
+        using var connection = connections.Open();
+        using var transaction = connection.BeginTransaction();
+        connection.Execute(DeleteContainerItemsSql, new { OwnerId = ownerId, Location = LocationName(location) }, transaction);
+        foreach (var item in items)
+        {
+            connection.Execute(InsertCarriedItemSql, new
+            {
+                OwnerId = ownerId,
+                item.ObjectId,
+                item.ItemId,
+                item.Count,
+                item.EnchantLevel,
+                Location = LocationName(location),
+                item.Slot,
+            }, transaction);
+        }
+
+        transaction.Commit();
     }
 
     public void SaveState(CharacterState state)
@@ -324,8 +372,18 @@ public sealed class MySqlCharacterStore(IDbConnectionFactory connections) : ICha
         connection.Execute(DeleteSummonSql, new { OwnerId = ownerId });
     }
 
-    private static CharacterRecord ToRecord(CharacterRow row, IReadOnlyList<PaperdollRow> worn)
+    /// <summary>The <c>loc</c> value of a location, which is the enum's name.</summary>
+    private static string LocationName(ItemLocation location) => location switch
     {
+        ItemLocation.Inventory => InventoryLocation,
+        ItemLocation.Paperdoll => PaperdollLocation,
+        ItemLocation.Warehouse => "WAREHOUSE",
+        ItemLocation.Freight => "FREIGHT",
+        ItemLocation.Refund => "REFUND",
+        _ => throw new ArgumentOutOfRangeException(nameof(location), location, "The item location is not one the item table knows."),
+    };
+
+    private static CharacterRecord ToRecord(CharacterRow row, IReadOnlyList<PaperdollRow> worn)    {
         var raceId = row.RaceId ?? 0;
         if (!Enum.IsDefined((Race)raceId))
         {

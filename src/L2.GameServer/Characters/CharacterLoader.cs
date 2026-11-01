@@ -32,6 +32,9 @@ public sealed class CharacterLoader(ICharacterStore store, GameData data, WorldR
             EnchantHpBonuses = data.EnchantHpBonuses,
         };
         var player = new Player(world, record, template, data.LevelUps, inventory);
+        player.RestoreContainers(
+            store.ListContainerItems(record.ObjectId, ItemLocation.Warehouse).Select(stored => ToInstance(record.ObjectId, stored)),
+            store.ListContainerItems(record.ObjectId, ItemLocation.Freight).Select(stored => ToInstance(record.ObjectId, stored)));
         player.RestoreHennas(store.ListHennas(record.ObjectId)
             .Select(stored => (stored.Slot, Henna: data.Registries.Hennas.Find(stored.SymbolId)))
             .Where(pair => pair.Henna is not null)
@@ -72,6 +75,8 @@ public sealed class CharacterLoader(ICharacterStore store, GameData data, WorldR
             player.Inventory.Items
                 .Select(item => new StoredItem(item.ObjectId, item.ItemId, item.Count, item.EnchantLevel, item.Location, item.Slot))
                 .ToList());
+        store.SaveContainerItems(player.ObjectId, ItemLocation.Warehouse, ToStored(player.Warehouse.Items));
+        store.SaveContainerItems(player.ObjectId, ItemLocation.Freight, ToStored(player.Freight.Items));
         store.SaveHennas(
             player.ObjectId,
             player.HennaSlots
@@ -125,4 +130,8 @@ public sealed class CharacterLoader(ICharacterStore store, GameData data, WorldR
             ?? throw new InvalidDataException($"Item {stored.ItemId} of character {ownerId} is not in the datapack.");
         return new ItemInstance(stored.ObjectId, template, stored.Count, stored.EnchantLevel, stored.Location, stored.Slot);
     }
+
+    /// <summary>The stored rows of a container, as the store writes them.</summary>
+    private static List<StoredItem> ToStored(IReadOnlyList<ItemInstance> items) =>
+        items.Select(item => new StoredItem(item.ObjectId, item.ItemId, item.Count, item.EnchantLevel, item.Location, item.Slot)).ToList();
 }
