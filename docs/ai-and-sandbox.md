@@ -95,8 +95,9 @@ picks the class, and an id the datapack does not have is refused with an `Argume
 `NotSupportedException`. A monster spawned in an instance is not seen from the shared world and sees only its own instance, because the world
 filters the visible objects by instance. The sandbox has no spawn data: nothing appears until it is asked, as PLAN.md requires.
 
-The spawner is not yet registered in the host's service collection: its first callers are the admin commands of M12 and the bridge's
-`SpawnNpc` of M8, and the object ids come from the host's allocator, which those callers will pass in.
+The spawner is registered in the world's service collection since M12a: the bridge and the administrative `//spawn` commands are its callers, and the
+object ids come from the host's allocator. `Sandbox.ini`'s roster limits an administrative spawn, not the bridge, as [administration.md](administration.md)
+records.
 
 ## Settings
 

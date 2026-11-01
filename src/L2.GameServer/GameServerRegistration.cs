@@ -56,6 +56,7 @@ public static class GameServerRegistration
         Func<IdAllocator?> objectIds)
     {
         services.AddSingleton(config);
+        services.AddSingleton(sandbox);
         services.AddSingleton(_ => GameData.Load(datapackRoot, datapack));
         services.AddSingleton(provider => CombatTables.From(provider.GetRequiredService<GameData>(), combat.Rules, combat.ClassBalance));
         services.AddSingleton(skills);
@@ -83,6 +84,10 @@ public static class GameServerRegistration
         services.AddSingleton<RegenerationTaskManager>();
         services.AddSingleton(provider => provider.GetRequiredService<GameData>().Registries.Npcs);
         services.AddSingleton(new ObjectIdSource(() => (objectIds() ?? throw new InvalidOperationException("The object id allocator is not ready.")).GetNextId()));
+        services.AddSingleton(provider => new SandboxSpawner(
+            provider.GetRequiredService<WorldRegistry>(),
+            provider.GetRequiredService<GameData>().Registries.Npcs,
+            provider.GetRequiredService<ObjectIdSource>().Next));
         services.AddSingleton<WorldRegistry>();
         services.AddSingleton<IInstanceManager, InstanceManager>();
         services.AddHostedService<GameWorldBootstrap>();
@@ -148,7 +153,9 @@ public static class GameServerRegistration
                 sandbox,
                 provider.GetRequiredService<GameData>(),
                 provider.GetRequiredService<TimeProvider>(),
-                () => clock.GameTime);
+                () => clock.GameTime,
+                provider.GetRequiredService<Administration.AdminCommandHandler>(),
+                provider.GetRequiredService<Administration.VoicedCommandHandler>());
         });
         services.AddSingleton(provider => new GameClientHost(
             config,

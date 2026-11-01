@@ -2,8 +2,6 @@
 using L2.Commons.Ids;
 using L2.Commons.Scheduling;
 using L2.GameServer.Characters;
-using L2.GameServer.Data;
-using L2.GameServer.Sandbox;
 using L2.GameServer.World;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
@@ -22,10 +20,6 @@ public static class RlRegistration
     public static IServiceCollection AddRlBridge(this IServiceCollection services, RlBridgeConfig config, Func<IdAllocator?> objectIds)
     {
         services.AddSingleton(config);
-        services.AddSingleton(provider => new SandboxSpawner(
-            provider.GetRequiredService<WorldRegistry>(),
-            provider.GetRequiredService<GameData>().Registries.Npcs,
-            () => (objectIds() ?? throw new InvalidOperationException("The object id allocator is not ready.")).GetNextId()));
         services.AddSingleton(provider => provider.GetRequiredService<WorldRegistry>().Notices);
         services.AddSingleton<AgentRegistry>();
         services.AddSingleton<EpisodeManager>();

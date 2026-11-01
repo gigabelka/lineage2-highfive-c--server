@@ -1,0 +1,57 @@
+#nullable enable
+// Ported from L2J Mobius CT 2.6, sendItemList and updateUserInfo of java/org/l2jmobius/gameserver/entity/actor/Player.java and the Revive, Die, ItemList,
+// UserInfo and TeleportToLocation packets (MIT, Copyright (c) 2013 L2jMobius).
+// The NpcHtmlMessage packet of the reference is GPL (see PLAN.md, Licensing); only its wire layout is used here, which is the layout the client reads.
+// See NOTICE in the repository root.
+using L2.GameServer.Actors;
+using L2.GameServer.Data;
+using L2.Network.Packets;
+
+namespace L2.GameServer.Clients;
+
+/// <summary>
+/// The notifications of a character that a game client drives: the page of an administrative command, the messages that answer one, the item list, the
+/// character's own info, a teleport, a revival and a death. A character without a client has no notifier, and nothing here is sent to one that is gone.
+/// </summary>
+internal sealed class GameClientNotifier(GameClient client, Player player, ExperienceTable experience) : IPlayerNotifier
+{
+    public void SendHtml(string html) => client.WritePacket(new NpcHtmlMessagePacket(html));
+
+    /// <summary>
+    /// A short line of text, as the reference's <c>sendSysMessage</c> sends a system message. The port has no system-message packet, so the line is a page
+    /// of its own; the difference is recorded in <c>docs/administration.md</c>.
+    /// </summary>
+    public void SendMessage(string message) => SendHtml($"<html><body><center>{Escape(message)}</center></body></html>");
+
+    public void SendItems() => client.WritePacket(new ItemListPacket(player.Inventory.Items, showWindow: true));
+
+    public void SendUserInfo() => client.WritePacket(new UserInfoPacket(player, experience));
+
+    public void SendTeleport(int x, int y, int z, int heading) =>
+        client.WritePacket(new TeleportToLocationPacket(player.ObjectId, x, y, z, heading));
+
+    public void SendRevive() => client.WritePacket(new RevivePacket(player.ObjectId));
+
+    public void SendDie(bool canTeleport) => client.WritePacket(new DiePacket(player.ObjectId, canTeleport));
+
+    private static string Escape(string text) => text
+        .Replace("&", "&amp;", StringComparison.Ordinal)
+        .Replace("<", "&lt;", StringComparison.Ordinal)
+        .Replace(">", "&gt;", StringComparison.Ordinal);
+}
+
+/// <summary>
+/// The HTML page a character's window shows. The reference writes the object id of the NPC the page belongs to, its text and the item the page is about;
+/// an administrative page has neither an NPC nor an item, so both are zero.
+/// </summary>
+internal sealed class NpcHtmlMessagePacket(string html, int npcObjectId = 0, int itemId = 0) : WritablePacket<GameClient>
+{
+    protected override bool Write(GameClient client, PacketWriter writer)
+    {
+        writer.WriteByte(GameServerOpcodes.NpcHtmlMessage);
+        writer.WriteInt32(npcObjectId);
+        writer.WriteStringZ(html);
+        writer.WriteInt32(itemId);
+        return true;
+    }
+}

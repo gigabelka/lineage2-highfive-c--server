@@ -27,6 +27,26 @@ internal static class GamePackets
     /// <summary>A packet under an opcode the server does not know.</summary>
     public static byte[] Unknown(byte opcode) => Build(opcode, _ => { });
 
+    /// <summary>The text after <c>//</c>, which the reference's <c>SendBypassBuildCmd</c> carries as a UTF-16LE string with its terminator.</summary>
+    public static byte[] SendBypassBuildCmd(string command) => Build(0x74, writer => writer.Write(Encoding.Unicode.GetBytes(command + "\0")));
+
+    /// <summary>The command of a link in an HTML page, written as the client writes <c>RequestBypassToServer</c>.</summary>
+    public static byte[] RequestBypassToServer(string command) => Build(0x23, writer => writer.Write(Encoding.Unicode.GetBytes(command + "\0")));
+
+    /// <summary>The fields of an <c>NpcHtmlMessage</c>: the NPC it belongs to, its text and its item.</summary>
+    public sealed record NpcHtml(int NpcObjectId, string Html, int ItemId);
+
+    public static NpcHtml ReadNpcHtml(byte[] payload)
+    {
+        var reader = new PayloadReader(payload);
+        reader.ExpectOpcode(0x19, "NpcHtmlMessage");
+        var npcObjectId = reader.Int32();
+        var html = reader.StringZ();
+        var itemId = reader.Int32();
+        reader.ExpectEnd();
+        return new NpcHtml(npcObjectId, html, itemId);
+    }
+
     public static KeyReply ReadKeyReply(byte[] payload)
     {
         if (payload[0] != 0x2E)

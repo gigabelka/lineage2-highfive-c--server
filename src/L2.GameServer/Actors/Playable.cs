@@ -16,4 +16,10 @@ public abstract class Playable(WorldRegistry registry, int objectId, string name
     /// yet, so the lock is recorded and nothing reads it.
     /// </summary>
     public Creature? LockedTarget { get; set; }
+
+    /// <summary>Sets the level of the creature, as the administrative commands do. The caller checks the range and refills the vitals.</summary>
+    public void SetLevel(int level) => Level = level;
+
+    /// <summary>Adds levels to the creature, as <c>//add_level</c> does. A level below one is raised to one.</summary>
+    public void AddLevel(int delta) => Level = Math.Max(1, Level + delta);
 }

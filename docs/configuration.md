@@ -16,7 +16,8 @@ several keys.
 | `Network.ini` | Packet and buffer settings, per role where they differ | merged, `[Login]` and `[Game]` |
 | `Interface.ini` | GUI settings. Not used: the port has no GUI. | copied from the game tree (identical in both), with one comment line added |
 | `General.ini`, `Player.ini`, `Rates.ini`, `NPC.ini`, `FloodProtector.ini`, `IdManager.ini`, `GeoEngine.ini`, `Development.ini`, `Feature.ini` | game settings | copied unchanged |
-| `AccessLevels.xml`, `AdminCommands.xml`, `ClassMaster.xml`, `Scripts.xml`, `default-ipconfig.xml`, `hexid.txt`, `chatfilter.txt` | game data | copied unchanged |
+| `AccessLevels.xml`, `ClassMaster.xml`, `Scripts.xml`, `default-ipconfig.xml`, `hexid.txt`, `chatfilter.txt` | game data | copied unchanged |
+| `AdminCommands.xml` | administrative command rights | **trimmed to the commands the port implements**, because `AdminCommandBindingTests` keeps the file and the handler table equal in both directions (see [administration.md](administration.md)) |
 | `Custom/*.ini` | optional features | the ones with a consumer in the reference, see below |
 
 ## Section rules
@@ -145,9 +146,9 @@ Only the `Custom/` files with a consumer in the reference tree are kept:
 `WarehouseSorting.ini` is consumed in the reference by `FortManager`, a fortress class that is out of
 scope. It is kept for the warehouse milestone (M9b) and may be dropped then.
 
-`Sandbox.ini` is new. It holds the start and respawn point (82512, 148649, -3495), the sandbox radius (a
-placeholder until M7; it is never enforced on the bridge paths), the on-demand mob roster used by admin
-commands, and `PvpEnabled`, which is reserved for milestone O1.
+`Sandbox.ini` is new. It holds the start and respawn point (82512, 148649, -3495), the sandbox radius, the on-demand mob roster used by admin
+commands, and `PvpEnabled`, which is reserved for milestone O1. Since M12a the roster is read: `AdminSpawn` refuses a template outside it. The radius is
+read into the configuration but no command uses it yet (see [administration.md](administration.md)).
 
 The other `Custom/` files are dropped with their features: siege, clan hall, Olympiad (kept in O2), PvP
 rewards (O1), fake players, offline trade, premium, and so on.

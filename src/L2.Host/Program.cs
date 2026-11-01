@@ -8,6 +8,7 @@ using L2.Commons.Database;
 using L2.Commons.Ids;
 using L2.Commons.Scheduling;
 using L2.GameServer;
+using L2.GameServer.Administration;
 using L2.GameServer.Rl;
 using L2.Host;
 using L2.Host.Bootstrap;
@@ -83,6 +84,10 @@ static async Task<int> RunAsync(string[] args, StartupOptions options, ServerCon
             config.GameSandbox,
             config.GameAi,
             () => state.ObjectIds);
+
+        // The administration reads the two XML files of the configuration tree and the pages of the datapack; it registers before the client
+        // side, which dispatches the commands of a client through it.
+        builder.Services.AddAdministration(options.ConfigDirectory, config.DatapackRoot);
     }
 
     if (config.GameLink is not null)

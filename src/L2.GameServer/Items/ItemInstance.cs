@@ -22,8 +22,11 @@ public sealed class ItemInstance(int objectId, ItemTemplate template, long count
     /// <summary>The number of items in the stack. A stack that reaches zero leaves the inventory.</summary>
     public long Count { get; set; } = count;
 
-    /// <summary>The enchant level. Enchanting comes with M9b; until then it stays as the store gave it.</summary>
-    public int EnchantLevel { get; } = enchantLevel;
+    /// <summary>
+    /// The enchant level. The enchant process comes with M9b; until then the level is as the store gave it, and an administrator may set it with
+    /// <c>//enchant</c>.
+    /// </summary>
+    public int EnchantLevel { get; set; } = enchantLevel;
 
     /// <summary>Where the item is: the inventory, or worn on the paperdoll.</summary>
     public ItemLocation Location { get; set; } = location;

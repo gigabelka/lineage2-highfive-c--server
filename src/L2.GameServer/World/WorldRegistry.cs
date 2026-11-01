@@ -142,6 +142,10 @@ public sealed class WorldRegistry
 
     public Player? FindPlayer(int objectId) => _players.GetValueOrDefault(objectId);
 
+    /// <summary>The character of a name, ignoring case, or null when no character of that name is in the world. The reference's <c>World.getPlayer</c>.</summary>
+    public Player? FindPlayer(string name) =>
+        _players.Values.FirstOrDefault(player => string.Equals(player.Name, name, StringComparison.OrdinalIgnoreCase));
+
     public bool TryGetInstance(int instanceId, out InstanceWorld? instance) => _instances.TryGetValue(instanceId, out instance);
 
     /// <summary>Every object of type <typeparamref name="T"/> that can be seen from <paramref name="origin"/>: the 27 regions around it, the same instance, and not the origin itself.</summary>

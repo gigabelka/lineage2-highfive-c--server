@@ -81,7 +81,8 @@ public sealed class MySqlCharacterStore(IDbConnectionFactory connections) : ICha
 
     // The place and the vitals a character leaves the world with. The position is the reference's storeCharBase columns.
     private const string SaveStateSql = """
-        UPDATE characters SET x = @X, y = @Y, z = @Z, curHp = @CurrentHp, curMp = @CurrentMp, curCp = @CurrentCp
+        UPDATE characters SET x = @X, y = @Y, z = @Z, curHp = @CurrentHp, curMp = @CurrentMp, curCp = @CurrentCp,
+            level = @Level, exp = @Exp, sp = @Sp, accesslevel = @AccessLevel
         WHERE charId = @ObjectId
         """;
 
@@ -149,6 +150,10 @@ public sealed class MySqlCharacterStore(IDbConnectionFactory connections) : ICha
             CurrentHp = (int)Math.Round(state.CurrentHp),
             CurrentMp = (int)Math.Round(state.CurrentMp),
             CurrentCp = (int)Math.Round(state.CurrentCp),
+            Level = state.Level,
+            Exp = state.Exp,
+            Sp = state.Sp,
+            AccessLevel = state.AccessLevel,
         });
     }
 

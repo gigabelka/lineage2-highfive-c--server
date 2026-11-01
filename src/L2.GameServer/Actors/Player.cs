@@ -117,6 +117,12 @@ public sealed partial class Player : Playable
     public PlayerAi Ai { get; }
 
     /// <summary>
+    /// The client of the character, or null for a character that no client drives: the bridge's agents are such characters. The administrative commands and
+    /// the notices that change what the client shows are sent through it.
+    /// </summary>
+    public IPlayerNotifier? Notifier { get; set; }
+
+    /// <summary>
     /// Raises the character to a level and sets its experience to the amount of the level, as the bridge's agents are raised. A level is never lowered:
     /// the caller checks it. The vitals are not touched, so the caller sets them to the new maxima.
     /// </summary>
@@ -124,6 +130,37 @@ public sealed partial class Player : Playable
     {
         Level = level;
         Exp = exp;
+    }
+
+    /// <summary>Sets the current HP, MP and CP to their maxima. A dead character stays dead; the caller revives it when that is wanted.</summary>
+    public void RefillVitals()
+    {
+        CurrentHp = MaxHp;
+        CurrentMp = MaxMp;
+        CurrentCp = MaxCp;
+    }
+
+    /// <summary>
+    /// Moves the character to a point at once, as an administrative teleport does: the attack and the cast are broken, the walk stops, and the client is told
+    /// where the server put the character. The instance changes only when <paramref name="instanceId"/> names another one.
+    /// </summary>
+    /// <exception cref="ArgumentOutOfRangeException">The point is outside the map, or the instance does not exist.</exception>
+    public void TeleportTo(int x, int y, int z, int? instanceId = null, int? heading = null)
+    {
+        BreakAttack();
+        AbortCast();
+        StopMove();
+        if (!Registry.Teleport(this, x, y, z, instanceId ?? InstanceId))
+        {
+            throw new ArgumentOutOfRangeException(nameof(instanceId), instanceId, "The instance does not exist.");
+        }
+
+        if (heading is { } value)
+        {
+            SetHeading(value);
+        }
+
+        Notifier?.SendTeleport(X, Y, Z, Heading);
     }
 
     /// <summary>
@@ -172,8 +209,17 @@ public sealed partial class Player : Playable
         return true;
     }
 
-    /// <summary>A negative access level marks a banned character. The enter-world packet is refused for it.</summary>
-    public int AccessLevel { get; }
+    /// <summary>A negative access level marks a banned character. The enter-world packet is refused for it. An administrator may lower it with <c>//gm</c>.</summary>
+    public int AccessLevel { get; set; }
+
+    /// <summary>
+    /// Whether an administrator made the character invulnerable with <c>//invul</c>. The flag is on top of the invulnerability the effects give, and lives
+    /// until the character leaves the world or the administrator clears it.
+    /// </summary>
+    public bool IsInvulnerable { get; set; }
+
+    /// <summary>Whether a skill or an administrator made the character invulnerable. Damage that reaches it is dropped.</summary>
+    public override bool IsInvul => IsInvulnerable || base.IsInvul;
 
     /// <summary>The template of the class, which gives the base attributes and the speeds of the character.</summary>
     public PlayerTemplate Template { get; }

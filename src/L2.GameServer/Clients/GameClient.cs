@@ -4,6 +4,7 @@
 using System.Net.Sockets;
 using System.Security.Cryptography;
 using L2.GameServer.Actors;
+using L2.GameServer.Administration;
 using L2.GameServer.Characters;
 using L2.GameServer.Data;
 using L2.GameServer.Link;
@@ -237,6 +238,7 @@ public sealed class GameClient : Client<GameClient>
         }
 
         Player = player;
+        player.Notifier = new GameClientNotifier(this, player, _services.Data.Experience);
         RestoreSummon(player);
         _state = GameClientState.InGame;
         WritePacket(new UserInfoPacket(player, _services.Data.Experience));
@@ -306,6 +308,7 @@ public sealed class GameClient : Client<GameClient>
         Player = null;
         SelectedCharacter = null;
         _state = GameClientState.Authenticated;
+        player.Notifier = null;
         WritePacket(new RestartResponsePacket(accepted: true));
         SendCharacterList();
     }
@@ -372,6 +375,88 @@ public sealed class GameClient : Client<GameClient>
         if (check.SendCorrection)
         {
             WritePacket(new ValidateLocationPacket(player.ObjectId, player.Position));
+        }
+    }
+
+    /// <summary>
+    /// A text the client typed after <c>//</c>. The reference builds the command name by prefixing it; a client that already sends the prefix, as the HTML
+    /// bypass does, is not prefixed twice. A character that is not a game master is refused by the dispatcher, silently.
+    /// </summary>
+    internal void AdminCommand(string text)
+    {
+        var player = Player;
+        if (player is null)
+        {
+            return;
+        }
+
+        var command = text.Trim();
+        if (command.Length == 0)
+        {
+            return;
+        }
+
+        if (!command.StartsWith("admin_", StringComparison.OrdinalIgnoreCase))
+        {
+            command = "admin_" + command;
+        }
+
+        _services.Admin?.OnCommand(player, command);
+    }
+
+    /// <summary>
+    /// The command of an HTML page link. An administrative command goes to the administrator's dispatcher; a line that starts with a dot is a voiced command.
+    /// Anything else has no handler in the port and is logged at debug level, not recorded as an ignored packet: the opcode itself is understood.
+    /// </summary>
+    internal void Bypass(string command)
+    {
+        var player = Player;
+        if (player is null)
+        {
+            return;
+        }
+
+        var text = command.Trim();
+        if (text.StartsWith("-h ", StringComparison.Ordinal))
+        {
+            text = text[3..].TrimStart();
+        }
+
+        if (text.StartsWith("admin_", StringComparison.OrdinalIgnoreCase))
+        {
+            _services.Admin?.OnCommand(player, text);
+            return;
+        }
+
+        if (text.StartsWith('.') && _services.Voiced is not null)
+        {
+            _services.Voiced.OnCommand(player, text);
+            return;
+        }
+
+        _logger.LogDebug("The bypass '{Bypass}' of {Character} has no handler.", text, player.Name);
+    }
+
+    /// <summary>
+    /// A chat line. The port has no chat channels, so an ordinary line is not broadcast. A voiced command (a line that starts with a dot) goes to the voiced
+    /// dispatcher, and a line that starts with two slashes is taken as an administrator's command, which some clients send this way.
+    /// </summary>
+    internal void Say(string text)
+    {
+        var player = Player;
+        if (player is null)
+        {
+            return;
+        }
+
+        var line = text.Trim();
+        if (line.StartsWith("//", StringComparison.Ordinal))
+        {
+            AdminCommand(line[2..]);
+        }
+        else if (line.StartsWith('.'))
+        {
+            _services.Voiced?.OnCommand(player, line);
         }
     }
 
@@ -462,4 +547,6 @@ public sealed record GameClientServices(
     SandboxConfig Sandbox,
     GameData Data,
     TimeProvider Time,
-    Func<int> GameMinute);
+    Func<int> GameMinute,
+    AdminCommandHandler? Admin = null,
+    VoicedCommandHandler? Voiced = null);

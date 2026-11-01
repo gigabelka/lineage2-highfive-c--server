@@ -333,6 +333,17 @@ Class change and noblesse via voiced commands backed by `ClassMaster.xml` — th
 *Exit:* M12a — a GM account drives a full sandbox session (spawn, kill, heal, item, enchant, teleport, reload) from the client and the command-binding test is green; M12b — every page of the admin menu opens with no unbound command and no dead link.
 *Docs:* `administration`.
 
+*Implementation notes (M12a, in code):* The two files are read by `Administration/AdminData`, which keeps an immutable snapshot and refuses a command that
+no right declares instead of the reference's fall-through grant. `config/AdminCommands.xml` is trimmed to the 52 command names the 18 handler classes of
+M12a serve, and `AdminCommandBindingTests` fails in both directions when the file and the table drift. The eleven registries are in
+`Handlers/HandlerRegistries.cs`; the admin dispatcher and the 18 handlers are in `Administration/`. The client's `SendBypassBuildCmd` (`0x74`),
+`RequestBypassToServer` (`0x23`) and `Say2` (`0x49`, for voiced and `//` lines) reach the dispatcher, and the answer is an `NpcHtmlMessage` (`0x19`), because
+the system-message packet is not ported. The commands are spawn, kill, heal, res, invul, level, item creation and enchant, move_to, teleportto, goto,
+recall, target, gm, shutdown and reload; the differences (no confirmation dialog, no target-selected packet, no respawn, restart stops the process, the
+enchant commands bound to the slots their names mean rather than the reference's stale numbers, reload only of the access files, the spawn roster limiting
+admin spawns) are listed in `docs/administration.md`. The characters' level, experience, access level and enchant level are now written by `SaveState` and
+`SaveItems`, so a change made by a command survives the character leaving the world. The real-client check is not run. M12b is not started.
+
 **M13 — Hardening and release.** Flood protectors, secondary auth, shutdown coordinator with ordered persistence (bridge stopped before players are disconnected, while the scheduler and DB are still up), packet-debug logging, GM audit, startup report. Close out opcode coverage from the M3d log of ignored opcodes: every opcode the client actually sent during the sessions above is either implemented or explicitly listed as intentionally ignored — that list, not "everything the client could ever send", bounds this milestone. Appendices: `appendix-a-protocol-notation`, `appendix-b-client-packets`, `appendix-c-server-packets`, `appendix-d-combat-formulas`, `appendix-e-database-schema`, `glossary`. Then `README.md` at the repo root: what this is, requirements, database setup, `dotnet run --project src/L2.Host`, the merged config layout, the sandbox, how to point `rl/python` at it, the licensing/attribution note, and what was deliberately left out.
 *Exit:* a clean shutdown under load loses no character state; a long trainer run and a long client session both end without leaks in `Stats`; the ignored-opcode list holds nothing the client needs an answer to.
 *Docs:* `hardening`, appendices, `README.md`.

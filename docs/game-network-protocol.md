@@ -166,8 +166,9 @@ The item layer is the minimal one that enter world and creation need. M4b and M9
 - The starting items have no elemental attribute and no enchant option, so they are written with the reference's defaults for an item without
   them: the attack element -2, the power and the defence against each element zero, and three zero enchant options.
 
-On leaving the world the character's position, HP, MP and CP are written (`SaveState`). Its experience, level and items are not written yet; the
-milestones that change them write them. The reference also sets the `online` flag of the row, which the port does not write.
+On leaving the world the character's position, HP, MP and CP, and since M12a its level, experience, skill points and access level, are written
+(`SaveState`); its items, including each item's enchant level, are written by `SaveItems`. The reference also sets the `online` flag of the row, which the
+port does not write.
 
 ## Death and the village
 
@@ -207,6 +208,25 @@ A request from a client that is not in the world is ignored, as the reference ig
 
 The reference refuses a restart while the character is enchanting, changing its class, trading, in combat or taking part in a festival. The port
 has none of those states yet, so it accepts every restart (see [Deviations](#deviations-from-the-reference)).
+
+## Administration
+
+| Direction | Opcode | Reference name | Port | State the packet is read in |
+|---|---|---|---|---|
+| client to server | `0x74` | `SendBypassBuildCmd` | `SendBypassBuildCmdPacket` | InGame |
+| client to server | `0x23` | `RequestBypassToServer` | `BypassToServerPacket` | InGame |
+| client to server | `0x49` | `Say2` | `Say2Packet` | InGame |
+| server to client | `0x19` | `NpcHtmlMessage` | `NpcHtmlMessagePacket` | |
+
+- **The command paths.** The text after `//` arrives as `SendBypassBuildCmd`, and the command of an HTML link as `RequestBypassToServer`. Both reach the
+  administrative dispatcher; the second also carries a voiced command when it starts with a dot. `Say2` carries a chat line: a line that starts with a dot
+  is a voiced command, and a line that starts with `//` is read as a command. An ordinary chat line is not broadcast, because the port has no chat channels.
+- **The reply.** A command answers with `NpcHtmlMessage`: a menu page, the command list or a short line. The reference uses a system message for a short
+  answer; the port has no system-message packet yet, so the line is a small page.
+- **The rights.** The command is checked against `config/AdminCommands.xml` and the character's level from `config/AccessLevels.xml` before the handler runs.
+  See [administration.md](administration.md) for the levels, the registries and the command list.
+
+
 
 ## The kick from the login half
 

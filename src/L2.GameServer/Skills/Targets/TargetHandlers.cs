@@ -51,6 +51,9 @@ public static class TargetHandlers
     /// <summary>The number of handlers in the table.</summary>
     public static int Count => ByType.Count;
 
+    /// <summary>Every handler keyed by its target type. The handler registries of M12a register them into their table.</summary>
+    public static IReadOnlyDictionary<TargetType, ITargetTypeHandler> Table => ByType;
+
     /// <summary>The handler of a target type, or null when the reference has none for it.</summary>
     public static ITargetTypeHandler? Find(TargetType targetType) => ByType.GetValueOrDefault(targetType);
 }

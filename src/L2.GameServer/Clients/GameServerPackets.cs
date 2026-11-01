@@ -31,6 +31,9 @@ internal static class GameServerOpcodes
     public const byte RestartResponse = 0x71;
     public const byte ItemList = 0x11;
 
+    /// <summary>The HTML page a character's window shows, which the administrative commands use for their menus and their messages.</summary>
+    public const byte NpcHtmlMessage = 0x19;
+
     /// <summary>The opcode of the key packet. The reference's name for it is <c>VersionCheck</c>.</summary>
     public const byte VersionCheck = 0x2E;
 

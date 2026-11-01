@@ -3,6 +3,7 @@ using System.Threading;
 using L2.Commons.Config;
 using L2.Commons.Ids;
 using L2.Commons.Scheduling;
+using L2.GameServer.Administration;
 using L2.GameServer.AI;
 using L2.GameServer.Characters;
 using L2.GameServer.Clients;
@@ -53,7 +54,7 @@ internal sealed class GameStack : IAsyncDisposable
     /// Starts the client side with the revisions the shipped file allows and the given id from the link. The creation rules are the shipped
     /// <c>Custom/</c> values, and the new characters get object ids from 100000 on.
     /// </summary>
-    public static GameStack Start(int serverId = 2, ICharacterStore? characters = null, int deleteAfterDays = 1)
+    public static GameStack Start(int serverId = 2, ICharacterStore? characters = null, int deleteAfterDays = 1, AdminCommandHandler? admin = null)
     {
         var link = new FakeLoginLink(serverId);
         var config = new GameClientConfig(
@@ -127,7 +128,8 @@ internal sealed class GameStack : IAsyncDisposable
             sandbox,
             data,
             TimeProvider.System,
-            () => 600);
+            () => 600,
+            Admin: admin);
         var listener = new ConnectionListener<GameClient>(
             config.EndPoint,
             socket => new GameClient(socket, network, executor, NullLogger.Instance, services),

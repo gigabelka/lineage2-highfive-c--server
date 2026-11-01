@@ -21,6 +21,9 @@ internal static class GameClientOpcodes
     public const byte ValidatePosition = 0x59;
     public const byte NewCharacter = 0x13;
     public const byte AuthLogin = 0x2B;
+    public const byte RequestBypassToServer = 0x23;
+    public const byte Say2 = 0x49;
+    public const byte SendBypassBuildCmd = 0x74;
 }
 
 /// <summary>One row of the dispatch table: the state the packet is allowed in, and the factory of the packet.</summary>
@@ -46,6 +49,9 @@ internal static class GameClientPackets
         [GameClientOpcodes.RequestRestartPoint] = new(GameClientState.InGame, () => new RequestRestartPointPacket()),
         [GameClientOpcodes.MoveToLocation] = new(GameClientState.InGame, () => new MoveToLocationPacket()),
         [GameClientOpcodes.ValidatePosition] = new(GameClientState.InGame, () => new ValidatePositionPacket()),
+        [GameClientOpcodes.SendBypassBuildCmd] = new(GameClientState.InGame, () => new SendBypassBuildCmdPacket()),
+        [GameClientOpcodes.RequestBypassToServer] = new(GameClientState.InGame, () => new BypassToServerPacket()),
+        [GameClientOpcodes.Say2] = new(GameClientState.InGame, () => new Say2Packet()),
     };
 
     /// <summary>Empty until the first extended packet is ported.</summary>
