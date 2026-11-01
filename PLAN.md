@@ -333,7 +333,7 @@ Class change and noblesse via voiced commands backed by `ClassMaster.xml` — th
 *Exit:* M12a — a GM account drives a full sandbox session (spawn, kill, heal, item, enchant, teleport, reload) from the client and the command-binding test is green; M12b — every page of the admin menu opens with no unbound command and no dead link.
 *Docs:* `administration`.
 
-*Implementation notes (M12a, in code):* The two files are read by `Administration/AdminData`, which keeps an immutable snapshot and refuses a command that
+*Implementation notes (M12a, in code, `af7a22a`):* The two files are read by `Administration/AdminData`, which keeps an immutable snapshot and refuses a command that
 no right declares instead of the reference's fall-through grant. `config/AdminCommands.xml` is trimmed to the 52 command names the 18 handler classes of
 M12a serve, and `AdminCommandBindingTests` fails in both directions when the file and the table drift. The eleven registries are in
 `Handlers/HandlerRegistries.cs`; the admin dispatcher and the 18 handlers are in `Administration/`. The client's `SendBypassBuildCmd` (`0x74`),
