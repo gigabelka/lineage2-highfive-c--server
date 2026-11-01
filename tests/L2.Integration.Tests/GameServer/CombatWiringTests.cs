@@ -6,6 +6,7 @@ using L2.GameServer;
 using L2.GameServer.AI;
 using L2.GameServer.Data;
 using L2.GameServer.Groups;
+using L2.GameServer.Items;
 using L2.GameServer.Sandbox;
 using L2.GameServer.Skills;
 using L2.GameServer.Stats;
@@ -56,6 +57,7 @@ public sealed class CombatWiringTests
             new WorldConfig(GridsAlwaysOn: false, NeighborTurnOnTime: TimeSpan.FromSeconds(1), NeighborTurnOffTime: TimeSpan.FromSeconds(90)),
             DatapackFixture.Root,
             DatapackOptions.Shipped,
+            ItemSettings.Shipped,
             combat,
             SkillSettings.From(IniConfigReader.Parse(string.Empty)),
             PartySettings.From(IniConfigReader.Parse(string.Empty), IniConfigReader.Parse(string.Empty)),

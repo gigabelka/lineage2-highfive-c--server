@@ -13,6 +13,9 @@ public enum ItemKind
     EtcItem,
 }
 
+/// <summary>One skill an item gives when it is used: its id and its level, as <c>&lt;skill id="2031" level="1"/&gt;</c> names it.</summary>
+public readonly record struct ItemSkillRef(int Id, int Level);
+
 /// <summary>
 /// An item of the datapack: its id, name, class, body part and the attributes the item layer reads. The stat functions of the item are kept as the datapack
 /// gives them; the item applies them while it is worn. The enchant functions are not applied yet (M9b), and neither are the ones with a condition.
@@ -34,7 +37,16 @@ public sealed record ItemTemplate(
     int SpiritShots = 0,
     IReadOnlyList<FuncTemplate>? Funcs = null,
     bool IsMagicWeapon = false,
-    string Enchant4Skill = "")
+    string Enchant4Skill = "",
+    ItemActionType DefaultAction = ItemActionType.None,
+    bool ImmediateEffect = false,
+    bool ExImmediateEffect = false,
+    bool QuestItem = false,
+    IReadOnlyList<ItemSkillRef>? ItemSkills = null,
+    IReadOnlyList<ExtractableProduct>? ExtractableItems = null,
+    IReadOnlyList<ConditionBlock>? Conditions = null,
+    int ExtractableCountMin = 0,
+    int ExtractableCountMax = 0)
 {
     /// <summary>The second type the item list writes: weapon.</summary>
     public const int Type2Weapon = 0;
@@ -58,6 +70,24 @@ public sealed record ItemTemplate(
 
     /// <summary>The stat functions of the item, which the item applies while it is worn. Empty for an item with none.</summary>
     public IReadOnlyList<FuncTemplate> StatFuncs => Funcs ?? [];
+
+    /// <summary>The skills the item gives when it is used. Empty for an item with none.</summary>
+    public IReadOnlyList<ItemSkillRef> Skills => ItemSkills ?? [];
+
+    /// <summary>The items an extractable item or a capsule gives, with their chances. Empty for an item with none.</summary>
+    public IReadOnlyList<ExtractableProduct> Products => ExtractableItems ?? [];
+
+    /// <summary>The conditions of the item, which the client's use checks. Empty for an item with none.</summary>
+    public IReadOnlyList<ConditionBlock> UseConditions => Conditions ?? [];
+
+    /// <summary>Whether the item is a potion, which may be used during a cast and is consumed by its skill.</summary>
+    public bool IsPotion => EtcType == EtcItemType.Potion;
+
+    /// <summary>Whether the item is an elixir, which may be used during a cast and is consumed by its skill.</summary>
+    public bool IsElixir => EtcType == EtcItemType.Elixir;
+
+    /// <summary>Whether the item is a scroll, which may be used during a cast and is consumed by its skill.</summary>
+    public bool IsScroll => EtcType == EtcItemType.Scroll;
 
     /// <summary>Whether a character can wear the item. Only weapons and armour have a body part the character can wear.</summary>
     public bool IsEquipable => BodyPart != BodyPart.None && Kind != ItemKind.EtcItem;

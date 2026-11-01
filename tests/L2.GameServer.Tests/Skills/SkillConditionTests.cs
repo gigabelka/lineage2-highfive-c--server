@@ -175,14 +175,42 @@ public sealed class SkillConditionTests
     }
 
     [Fact]
+    public void The_level_and_range_checks_read_the_caster_and_the_target()
+    {
+        var caster = _world.Player("Caster");
+        caster.RaiseTo(20, 0);
+        var target = _world.Player("Target", x: 50);
+        target.RaiseTo(30, 0);
+        var skill = TargetWorld.Skill(1, "SELF");
+
+        SkillConditions.Check(Check(ConditionScope.Player, "level", "20"), caster, target, skill).Should().BeTrue();
+        SkillConditions.Check(Check(ConditionScope.Player, "level", "21"), caster, target, skill).Should().BeFalse();
+        SkillConditions.Check(Check(ConditionScope.Player, "levelrange", "21;40"), caster, target, skill).Should().BeFalse();
+        SkillConditions.Check(Check(ConditionScope.Target, "levelrange", "21;40"), caster, target, skill).Should().BeTrue();
+    }
+
+    [Fact]
+    public void The_class_and_the_state_the_port_lacks_are_read_as_the_reference_reads_them()
+    {
+        var caster = _world.Player("Caster", classId: 0);
+        var skill = TargetWorld.Skill(1, "SELF");
+
+        SkillConditions.Check(Check(ConditionScope.Player, "class_id_restriction", "0,1"), caster, caster, skill).Should().BeTrue();
+        SkillConditions.Check(Check(ConditionScope.Player, "class_id_restriction", "3,4"), caster, caster, skill).Should().BeFalse();
+        SkillConditions.Check(Check(ConditionScope.Player, "flymounted", "false"), caster, caster, skill).Should().BeTrue("nothing flies in the port");
+        SkillConditions.Check(Check(ConditionScope.Player, "castle", "0"), caster, caster, skill).Should().BeTrue("no clan means no castle");
+        SkillConditions.Check(Check(ConditionScope.Player, "categorytype", "FIGHTER_GROUP"), caster, caster, skill).Should().BeFalse("this world has no category data");
+    }
+
+    [Fact]
     public void A_check_the_port_does_not_evaluate_throws_rather_than_passing()
     {
         var caster = _world.Player("Caster");
         var skill = TargetWorld.Skill(1, "SELF");
 
-        var act = () => SkillConditions.Check(Check(ConditionScope.Player, "level", "40"), caster, caster, skill);
+        var act = () => SkillConditions.Check(Check(ConditionScope.Player, "checkabnormal", "STUN"), caster, caster, skill);
 
-        act.Should().Throw<NotSupportedException>().WithMessage("*level*");
+        act.Should().Throw<NotSupportedException>().WithMessage("*checkabnormal*");
     }
 
     [Fact]

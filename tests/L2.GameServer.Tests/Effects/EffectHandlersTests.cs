@@ -47,9 +47,11 @@ public sealed class EffectHandlersTests
         var seventhWave = new[] { "ConsumeBody", "DeleteHate", "GetAgro", "TargetMe" };
         // The M10a wave: the Summon effect, which makes the servitor of a summoning skill.
         var tenthWave = new[] { "Summon" };
+        // The M9b wave: the two restorations that give the items of a capsule or an extractable item.
+        var itemWave = new[] { "Restoration", "RestorationRandom" };
 
-        EffectHandlers.Count.Should().Be(firstWave.Length + secondWave.Length + thirdWave.Length + seventhWave.Length + tenthWave.Length);
-        EffectHandlers.Names.Should().BeEquivalentTo(firstWave.Concat(secondWave).Concat(thirdWave).Concat(seventhWave).Concat(tenthWave));
+        EffectHandlers.Count.Should().Be(firstWave.Length + secondWave.Length + thirdWave.Length + seventhWave.Length + tenthWave.Length + itemWave.Length);
+        EffectHandlers.Names.Should().BeEquivalentTo(firstWave.Concat(secondWave).Concat(thirdWave).Concat(seventhWave).Concat(tenthWave).Concat(itemWave));
     }
 
     [Fact]

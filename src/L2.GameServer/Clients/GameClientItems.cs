@@ -17,6 +17,9 @@ public sealed partial class GameClient
     /// <summary>The line the reference sends when an item cannot be used in the character's state.</summary>
     private const string CannotUseItemMessage = "You cannot use this item now.";
 
+    /// <summary>The condition checks an item has needed that the port does not evaluate, so that each one is logged once.</summary>
+    private readonly HashSet<string> _uncheckedItemConditions = [];
+
     /// <summary>
     /// The client uses an item. A wearable item is put on or taken off; any other item goes to the handler its template names, and an item whose handler the
     /// port does not have is logged and does nothing. The reference also refuses a use while trading, in a store, while fishing and during a cast; the port
@@ -36,6 +39,13 @@ public sealed partial class GameClient
         }
 
         if (player.IsDead)
+        {
+            player.Notifier?.SendMessage(CannotUseItemMessage);
+            return;
+        }
+
+        // The reference checks the conditions of a carried item before it is worn or used; a worn item is not checked again.
+        if (!item.IsEquipped && !ConditionsHold(player, item))
         {
             player.Notifier?.SendMessage(CannotUseItemMessage);
             return;
@@ -205,4 +215,28 @@ public sealed partial class GameClient
 
     /// <summary>Whether the item may be enchanted: its template allows it and the enchant blacklist does not name it.</summary>
     private bool IsEnchantable(ItemInstance item) => (_services.Enchant ?? EnchantSettings.Shipped).IsEnchantable(item);
+
+    /// <summary>
+    /// Whether the conditions of the item hold for the character. A check the port does not evaluate refuses the use and is logged once, as the port
+    /// refuses a skill whose condition it cannot test.
+    /// </summary>
+    private bool ConditionsHold(Player player, ItemInstance item)
+    {
+        try
+        {
+            return ItemConditions.Check(item.Template, player);
+        }
+        catch (NotSupportedException exception)
+        {
+            if (_uncheckedItemConditions.Add(exception.Message))
+            {
+                _logger.LogWarning(
+                    "The use of the item {ItemId} needs a condition the port does not evaluate; the use is refused. {Reason}",
+                    item.ItemId,
+                    exception.Message);
+            }
+
+            return false;
+        }
+    }
 }

@@ -9,6 +9,7 @@ using L2.GameServer.AI;
 using L2.GameServer.Characters;
 using L2.GameServer.Data;
 using L2.GameServer.Groups;
+using L2.GameServer.Items;
 using L2.GameServer.Rl;
 using L2.GameServer.Sandbox;
 using L2.GameServer.Skills;
@@ -79,6 +80,7 @@ internal sealed class BridgeHarness : IAsyncDisposable
             new WorldConfig(GridsAlwaysOn: false, NeighborTurnOnTime: TimeSpan.FromSeconds(1), NeighborTurnOffTime: TimeSpan.FromSeconds(90)),
             L2.Integration.Tests.Support.RepositoryRoot.Value,
             DatapackOptions.From(ini),
+            ItemSettings.From(ini),
             CombatSettings.From(ini, ini, ini, ini),
             SkillSettings.From(ini),
             PartySettings.From(ini, ini),

@@ -9,6 +9,7 @@ using L2.GameServer.Data;
 using L2.GameServer.Effects;
 using L2.GameServer.Groups;
 using L2.GameServer.Instances;
+using L2.GameServer.Items;
 using L2.GameServer.Movement;
 using L2.GameServer.Skills;
 using L2.GameServer.Stats;
@@ -53,11 +54,17 @@ public sealed class WorldRegistry
         AttackableTaskManager attackableTasks,
         HitTaskManager hits,
         NpcTemplates npcs,
-        ObjectIdSource objectIds)
+        ObjectIdSource objectIds,
+        CategoryData? categories = null,
+        ItemTemplates? items = null,
+        ItemSettings? itemSettings = null)
     {
         Grid = grid;
         Npcs = npcs;
         ObjectIds = objectIds;
+        Categories = categories;
+        Items = items;
+        ItemSettings = itemSettings ?? L2.GameServer.Items.ItemSettings.Shipped;
         SkillTable = skillTable;
         Clock = clock;
         Movement = movement;
@@ -121,6 +128,21 @@ public sealed class WorldRegistry
 
     /// <summary>The source of the object ids of the objects the world makes on its own, such as a summoned servitor.</summary>
     public ObjectIdSource ObjectIds { get; }
+
+    /// <summary>
+    /// The categories of <c>CategoryData.xml</c>, which a condition's <c>categoryType</c> check reads. A world built without them, as a unit test's is,
+    /// answers every category check with false.
+    /// </summary>
+    public CategoryData? Categories { get; }
+
+    /// <summary>
+    /// The item templates, which the effects and the handlers that grant an item by its id read. A world built without them, as a unit test's is, grants no
+    /// item.
+    /// </summary>
+    public ItemTemplates? Items { get; }
+
+    /// <summary>The item settings of <c>Rates.ini</c>, which a restoration's count is multiplied by.</summary>
+    public ItemSettings ItemSettings { get; }
 
     /// <summary>The notices of every creature: the damage that landed and the deaths. The bridge's event log listens here.</summary>
     public WorldNotices Notices { get; } = new();

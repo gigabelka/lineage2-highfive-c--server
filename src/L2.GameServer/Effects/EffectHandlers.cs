@@ -60,6 +60,8 @@ public static class EffectHandlers
         ["PhysicalMute"] = template => new PhysicalMute(template),
         ["PhysicalSoulDamage"] = template => new PhysicalSoulDamage(template),
         ["Resurrection"] = template => new Resurrection(template),
+        ["Restoration"] = template => new Restoration(template),
+        ["RestorationRandom"] = template => new RestorationRandom(template),
         ["Root"] = template => new Root(template),
         ["SilentMove"] = template => new SilentMove(template),
         ["Sleep"] = template => new Sleep(template),

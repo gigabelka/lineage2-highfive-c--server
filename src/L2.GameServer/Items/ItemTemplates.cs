@@ -125,7 +125,42 @@ public sealed class ItemTemplates
             SpiritShots: set.GetInt("spiritshots", 0),
             Funcs: WithEnchantHp(definition.Kind, bodyPart, grade, definition.Funcs),
             IsMagicWeapon: set.GetBool("is_magic_weapon", false),
-            Enchant4Skill: set.Get("enchant4_skill") ?? string.Empty);
+            Enchant4Skill: set.Get("enchant4_skill") ?? string.Empty,
+            DefaultAction: ItemActionTypes.Parse(set.Get("default_action")),
+            ImmediateEffect: set.GetBool("immediate_effect", false),
+            ExImmediateEffect: set.GetBool("ex_immediate_effect", false),
+            QuestItem: set.GetBool("is_questitem", false),
+            ItemSkills: ReadItemSkills(set.Get("item_skill"), path, definition.Id),
+            ExtractableItems: definition.CapsuledItems,
+            Conditions: definition.Conditions,
+            ExtractableCountMin: set.GetInt("extractableCountMin", 0),
+            ExtractableCountMax: set.GetInt("extractableCountMax", 0));
+    }
+
+    /// <summary>
+    /// The skills of an item's <c>skills</c> block, as the item reader writes them under the <c>item_skill</c> key: <c>id-level</c> references separated by
+    /// semicolons. A reference that is not an id and a level is refused, as the port refuses every value it cannot read.
+    /// </summary>
+    private static List<ItemSkillRef> ReadItemSkills(string? value, string path, int itemId)
+    {
+        if (string.IsNullOrEmpty(value))
+        {
+            return [];
+        }
+
+        var skills = new List<ItemSkillRef>();
+        foreach (var reference in value.Split(';', StringSplitOptions.TrimEntries | StringSplitOptions.RemoveEmptyEntries))
+        {
+            var parts = reference.Split('-', 2);
+            if (parts.Length != 2 || !int.TryParse(parts[0], out var id) || !int.TryParse(parts[1], out var level))
+            {
+                throw new InvalidDataException($"{path}: item {itemId} has the skill reference '{reference}', which is not id-level.");
+            }
+
+            skills.Add(new ItemSkillRef(id, level));
+        }
+
+        return skills;
     }
 
     /// <summary>

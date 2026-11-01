@@ -68,6 +68,11 @@ effect (src/L2.GameServer/Effects/Handlers/SummonEffects.cs) follow reference fi
 entity/actor/instance/Servitor.java, data/sql/CharSummonTable.java and the Summon effect script. They carry the MIT header of the port,
 pending the same licensing decision; see PLAN.md (Licensing).
 
+The item skills (src/L2.GameServer/Items/Handlers/ItemSkills.cs) follow reference files under
+dist/game/data/scripts/handlers/items/: ItemSkillsTemplate.java carries the GNU General Public License header, and ItemSkills.java and
+Elixir.java, which extend it, are MIT. The port's file carries the MIT header, pending the same licensing decision; see PLAN.md
+(Licensing).
+
 The second password (src/L2.GameServer/Security/SecondaryAuthConfig.cs, SecondaryAuthStore.cs and SecondaryPasswordAuth.cs, and
 src/L2.GameServer/Clients/SecondaryAuthPackets.cs) follows reference files that carry the GNU General Public License header:
 data/xml/SecondaryAuthData.java, security/SecondaryPasswordAuth.java, the network/clientpackets/RequestEx2ndPassword*.java and the

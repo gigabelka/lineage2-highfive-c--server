@@ -33,6 +33,8 @@ internal static class DatapackFixture
         File.WriteAllText(Path.Combine(root, "data", "stats", "hitConditionBonus.xml"), HitConditionXml);
         File.WriteAllText(Path.Combine(root, "data", "stats", "enchantHPBonus.xml"), EnchantHpBonusXml);
         File.WriteAllText(Path.Combine(root, "data", "stats", "hennaList.xml"), HennasXml);
+        File.WriteAllText(Path.Combine(root, "data", "CategoryData.xml"), """<?xml version="1.0" encoding="UTF-8"?><list />""");
+        File.WriteAllText(Path.Combine(root, "data", "EnchantSkillGroups.xml"), """<?xml version="1.0" encoding="UTF-8"?><list />""");
         File.WriteAllText(Path.Combine(root, "data", "EnchantItemData.xml"), """<?xml version="1.0" encoding="UTF-8"?><list><enchant id="955" targetGrade="D" maxEnchant="16" /></list>""");
         File.WriteAllText(Path.Combine(root, "data", "EnchantItemGroups.xml"), """<?xml version="1.0" encoding="UTF-8"?><list><enchantRateGroup name="FIGHTER_WEAPON_GROUP"><current enchant="0-2" chance="100" /><current enchant="3-15" chance="66" /><current enchant="16-65535" chance="0" /></enchantRateGroup><enchantScrollGroup id="0"><enchantRate group="FIGHTER_WEAPON_GROUP"><item slot="rhand" magicWeapon="false" /><item slot="lrhand" magicWeapon="false" /></enchantRate></enchantScrollGroup></list>""");
         foreach (var classId in StartingClassIds)
@@ -45,6 +47,7 @@ internal static class DatapackFixture
         Directory.CreateDirectory(Path.Combine(root, "data", "zones"));
         Directory.CreateDirectory(Path.Combine(root, "data", "stats", "armorsets"));
         Directory.CreateDirectory(Path.Combine(root, "data", "stats", "npcs"));
+        WriteSkills(Path.Combine(root, "data", "stats", "skills"));
         File.WriteAllText(Path.Combine(players, "initialEquipment.xml"), InitialEquipmentXml);
         return root;
     }
@@ -78,6 +81,38 @@ internal static class DatapackFixture
             </list>
             """);
 
+        // The potion path of M9b: a healing potion whose skill heals, and the same potion restricted to the Kamael race, which the port never has.
+        File.WriteAllText(Path.Combine(directory, "01060-01061.xml"), """
+            <?xml version="1.0" encoding="UTF-8"?>
+            <list>
+              <item id="1060" type="EtcItem" name="Lesser Healing Potion">
+                <set name="bodypart" val="none" />
+                <set name="etcitem_type" val="POTION" />
+                <set name="default_action" val="SKILL_REDUCE" />
+                <set name="immediate_effect" val="true" />
+                <set name="is_stackable" val="true" />
+                <set name="handler" val="ItemSkills" />
+                <skills>
+                  <skill id="2031" level="1" />
+                </skills>
+              </item>
+              <item id="1061" type="EtcItem" name="Kamael Potion">
+                <set name="bodypart" val="none" />
+                <set name="etcitem_type" val="POTION" />
+                <set name="default_action" val="SKILL_REDUCE" />
+                <set name="immediate_effect" val="true" />
+                <set name="is_stackable" val="true" />
+                <set name="handler" val="ItemSkills" />
+                <conditions msgId="113">
+                  <player races="KAMAEL" />
+                </conditions>
+                <skills>
+                  <skill id="2031" level="1" />
+                </skills>
+              </item>
+            </list>
+            """);
+
         // The pair the enchant path of M9b needs: a D-grade sword the D scroll fits, and the scroll itself.
         File.WriteAllText(Path.Combine(directory, "00069-00955.xml"), """
             <?xml version="1.0" encoding="UTF-8"?>
@@ -94,6 +129,32 @@ internal static class DatapackFixture
                 <set name="handler" val="EnchantScrolls" />
                 <set name="is_stackable" val="true" />
               </item>
+            </list>
+            """);
+    }
+
+    /// <summary>
+    /// The skill of the potion the client's item path uses: a self heal of a known power. The datapack's file is written with no schema, so it is read
+    /// unchecked, as every fixture file is.
+    /// </summary>
+    private static void WriteSkills(string directory)
+    {
+        Directory.CreateDirectory(directory);
+        File.WriteAllText(Path.Combine(directory, "02000-02099.xml"), """
+            <?xml version="1.0" encoding="UTF-8"?>
+            <list>
+              <skill id="2031" levels="1" name="Lesser Healing Potion">
+                <operateType>A2</operateType>
+                <targetType>SELF</targetType>
+                <isMagic>2</isMagic>
+                <magicLevel>1</magicLevel>
+                <reuseDelay>10000</reuseDelay>
+                <effects>
+                  <effect name="Heal">
+                    <power>40</power>
+                  </effect>
+                </effects>
+              </skill>
             </list>
             """);
     }

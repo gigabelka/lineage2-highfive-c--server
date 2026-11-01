@@ -49,6 +49,85 @@ public sealed partial class Player : IEquipListener
     /// </summary>
     public IReadOnlyCollection<int> AutoShots => _autoShots;
 
+    /// <summary>
+    /// Uses the skills an item gives, as the reference's <c>ItemSkillsTemplate</c> handler does: the item's skill is applied at once, its reuse starts, and
+    /// the item is spent by its default action. A skill with a stub effect, a condition the port cannot test, or a reuse that has not passed refuses the
+    /// use before the item is spent. The item's own reuse delay is not tracked (the port has no item reuse), and the skill's reuse stands for it.
+    /// </summary>
+    /// <returns>Whether the item was used.</returns>
+    public bool UseItemSkills(ItemInstance item)
+    {
+        var references = item.Template.Skills;
+        if (references.Count == 0)
+        {
+            return false;
+        }
+
+        var skills = new List<Skill>(references.Count);
+        foreach (var reference in references)
+        {
+            if (Registry.SkillTable.Find(reference.Id, reference.Level) is { } skill)
+            {
+                skills.Add(skill);
+            }
+        }
+
+        if (skills.Count == 0)
+        {
+            return false;
+        }
+
+        // A skill whose effect is a stub is refused before anything changes, as the cast flow refuses it.
+        try
+        {
+            foreach (var skill in skills)
+            {
+                skill.EnsureEffects();
+            }
+        }
+        catch (NotSupportedException)
+        {
+            return false;
+        }
+
+        var hasConsumeSkill = skills.Any(skill => skill.ItemConsumeId > 0);
+        foreach (var skill in skills)
+        {
+            if (!skill.CheckConditions(this, this)
+                || IsSkillDisabled(skill)
+                || (!item.Template.IsPotion && !item.Template.IsElixir && !item.Template.IsScroll && IsCastingNow)
+                || (skill.ItemConsumeCount > 0 && Inventory.GetItemCount(skill.ItemConsumeId) < skill.ItemConsumeCount)
+                || skill.GetTargetList(this, onlyFirst: false, this).Count == 0)
+            {
+                return false;
+            }
+
+            SkillCastFlow.MakeTriggerCast(this, skill, this);
+            if (skill.ItemConsumeCount > 0)
+            {
+                Inventory.ConsumeItem(skill.ItemConsumeId, skill.ItemConsumeCount);
+            }
+        }
+
+        // The item itself is spent by its default action, unless one of its skills spends an item of its own.
+        if (CheckItemConsume(item, hasConsumeSkill))
+        {
+            Inventory.DestroyItem(item, 1);
+            Notifier?.SendItemChanges([new ItemUpdate(item, item.Count > 0 ? ItemUpdateKind.Modified : ItemUpdateKind.Removed)]);
+        }
+
+        Notifier?.SendUserInfo();
+        return true;
+    }
+
+    /// <summary>
+    /// The reference's <c>checkConsume</c>: a capsule or a reduced-skill item that acts at once is spent by its use, unless one of its skills spends an item.
+    /// </summary>
+    private static bool CheckItemConsume(ItemInstance item, bool hasConsumeSkill) =>
+        item.Template.DefaultAction is ItemActionType.Capsule or ItemActionType.SkillReduce
+        && !hasConsumeSkill
+        && item.Template.ImmediateEffect;
+
     /// <summary>Turns the automatic use of a shot on. The shot is used before each attack, while the character has one.</summary>
     public void AddAutoShot(int itemId) => _autoShots.Add(itemId);
 
@@ -132,6 +211,19 @@ public sealed partial class Player : IEquipListener
 
     /// <summary>The items the character carries changed, so the weight penalty is recomputed.</summary>
     void IEquipListener.OnInventoryChanged() => RefreshPenalties();
+
+    /// <summary>
+    /// The number of inventory places the character has: 80, as the reference's <c>getInventoryLimit</c> reads its settings for most races, and 100 for a
+    /// dwarf. The GM's 250 is not read, because the reference reads it from a configuration key the port does not merge; the item list packet uses the same
+    /// two values.
+    /// </summary>
+    public int InventoryLimit => Race == Race.Dwarf ? 100 : 80;
+
+    /// <summary>
+    /// The number of inventory places the character uses: the items it carries that are not quest items, as the reference's <c>getNonQuestSize</c> counts
+    /// them. A stack counts once.
+    /// </summary>
+    public int NonQuestItemCount => Inventory.Items.Count(item => !item.Template.QuestItem);
 
     /// <summary>The Adena the character carries, over every stack.</summary>
     public long Adena => Inventory.GetItemCount(ItemTemplate.AdenaId);

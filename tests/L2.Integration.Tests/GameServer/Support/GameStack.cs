@@ -121,7 +121,13 @@ internal sealed class GameStack : IAsyncDisposable
 
         var executor = new PacketExecutor(2, ThreadPriority.Normal, NullLogger.Instance);
         var handlers = HandlerRegistries.CreateEmpty();
-        handlers.Item.RegisterAll([new EnchantScrolls(), new Shots()]);
+        handlers.Item.RegisterAll(
+        [
+            new EnchantScrolls(),
+            new Shots(),
+            new ItemSkills(),
+            new ExtractableItems(NullLogger<ExtractableItems>.Instance),
+        ]);
         var services = new GameClientServices(
             config,
             link,

@@ -39,6 +39,7 @@ public static class GameServerRegistration
     /// </summary>
     /// <param name="datapackRoot">The datapack root, which holds <c>data/</c>. The tables of the world are read from it once.</param>
     /// <param name="datapack">The custom-file switches of <c>General.ini</c>.</param>
+    /// <param name="items">The item settings: the multiplier of the items an extractable item or a restoration gives.</param>
     /// <param name="combat">The combat settings: the formula settings and the class multipliers.</param>
     /// <param name="skills">The skill and effect settings: the buff limits, the effect tick, and the duration and reuse overrides.</param>
     /// <param name="parties">The party settings: the range of a shared kill, the leader rule, the experience cutoff and the party rates.</param>
@@ -51,6 +52,7 @@ public static class GameServerRegistration
         WorldConfig config,
         string datapackRoot,
         DatapackOptions datapack,
+        ItemSettings items,
         CombatSettings combat,
         SkillSettings skills,
         PartySettings parties,
@@ -62,6 +64,9 @@ public static class GameServerRegistration
         services.AddSingleton(config);
         services.AddSingleton(sandbox);
         services.AddSingleton(_ => GameData.Load(datapackRoot, datapack));
+        services.AddSingleton(provider => provider.GetRequiredService<GameData>().Registries.Categories);
+        services.AddSingleton(provider => provider.GetRequiredService<GameData>().Items);
+        services.AddSingleton(items);
         services.AddSingleton(provider => CombatTables.From(provider.GetRequiredService<GameData>(), combat.Rules, combat.ClassBalance));
         services.AddSingleton(skills);
         services.AddSingleton(parties);
@@ -98,6 +103,8 @@ public static class GameServerRegistration
         // The item handlers. The table they are put in is built by the administration registration, which creates every handler registry.
         services.AddSingleton<IItemHandler, EnchantScrolls>();
         services.AddSingleton<IItemHandler, Shots>();
+        services.AddSingleton<IItemHandler, ItemSkills>();
+        services.AddSingleton<IItemHandler, ExtractableItems>();
         services.AddHostedService<GameWorldBootstrap>();
         return services;
     }

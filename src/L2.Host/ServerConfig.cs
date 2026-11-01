@@ -42,6 +42,7 @@ public sealed record ServerConfig(
     CharacterCreationConfig? GameCreation,
     SandboxConfig? GameSandbox,
     DatapackOptions? GameDatapack,
+    ItemSettings? GameItems,
     CombatSettings? GameCombat,
     SkillSettings? GameSkills,
     PartySettings? GameParty,
@@ -81,6 +82,7 @@ public sealed record ServerConfig(
         CharacterCreationConfig? gameCreation = null;
         SandboxConfig? gameSandbox = null;
         DatapackOptions? gameDatapack = null;
+        ItemSettings? gameItems = null;
         CombatSettings? gameCombat = null;
         SkillSettings? gameSkills = null;
         PartySettings? gameParty = null;
@@ -113,7 +115,9 @@ public sealed record ServerConfig(
                 general,
                 IniConfigReader.Load(Path.Combine(custom, "ClassBalance.ini"), logger: logger));
             gameSkills = SkillSettings.From(player);
-            gameParty = PartySettings.From(player, IniConfigReader.Load(Path.Combine(configDirectory, "Rates.ini"), logger: logger));
+            var rates = IniConfigReader.Load(Path.Combine(configDirectory, "Rates.ini"), logger: logger);
+            gameParty = PartySettings.From(player, rates);
+            gameItems = ItemSettings.From(rates);
             gameZones = ZoneSettings.From(general);
             gameAi = AiSettings.From(IniConfigReader.Load(Path.Combine(configDirectory, "NPC.ini"), logger: logger));
             gameBridge = RlBridgeConfig.From(IniConfigReader.Load(Path.Combine(custom, "RlBridge.ini"), logger: logger));
@@ -140,6 +144,7 @@ public sealed record ServerConfig(
             gameCreation,
             gameSandbox,
             gameDatapack,
+            gameItems,
             gameCombat,
             gameSkills,
             gameParty,
