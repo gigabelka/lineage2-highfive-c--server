@@ -276,6 +276,9 @@ and after the kick the account can play again.
 | client to server | `0xD0 0x35` | `RequestExEnchantItemAttribute` | `RequestExEnchantItemAttributePacket` | InGame |
 | server to client | `0xFE 0x61` | `ExAttributeEnchantResult` | `ExAttributeEnchantResultPacket` | |
 | server to client | `0xFE 0x62` | `ExChooseInventoryAttributeItem` | `ExChooseInventoryAttributeItemPacket` | |
+| client to server | `0xD0 0x23` | `RequestExRemoveItemAttribute` | `RequestExRemoveItemAttributePacket` | InGame |
+| server to client | `0xFE 0x74` | `ExShowBaseAttributeCancelWindow` | `ExShowBaseAttributeCancelWindowPacket` | |
+| server to client | `0xFE 0x75` | `ExBaseAttributeCancelResult` | `ExBaseAttributeCancelResultPacket` | |
 | server to client | `0x21` | `InventoryUpdate` | `InventoryUpdatePacket` | |
 
 - **A use.** `UseItem` names the item by its object id and says whether the use was forced. A carried item's conditions are checked first, as the
@@ -292,6 +295,9 @@ and after the kick the account can play again.
   succeeded) and the character's info.
 - **The inventory update.** `InventoryUpdate` carries the number of changes and, for each, its kind (one added, two modified, three removed) and the
   item in the item list's layout. The client is also sent `UserInfo` again, and on a successful enchant of a worn item the whole item list.
+- **The release of an attribute** is two steps: `//releaseattribute` opens `ExShowBaseAttributeCancelWindow` with the items whose attributes may be taken
+  off and the price of each, and `RequestExRemoveItemAttribute` names the item and the element. The answer is the character's info, `InventoryUpdate`, a
+  line of text and `ExBaseAttributeCancelResult`. The port has no system-message packet, so the reference's message is the line of text.
 
 ## The warehouse
 
@@ -301,15 +307,24 @@ and after the kick the account can play again.
 | client to server | `0x3C` | `SendWareHouseWithDrawList` | `SendWareHouseWithDrawListPacket` | InGame |
 | server to client | `0x41` | `WareHouseDepositList` | `WarehouseListPacket` | |
 | server to client | `0x42` | `WareHouseWithdrawalList` | `WarehouseListPacket` | |
+| client to server | `0xA7` | `RequestPackageSendableItemList` | `RequestPackageSendableItemListPacket` | InGame |
+| client to server | `0xA8` | `RequestPackageSend` | `RequestPackageSendPacket` | InGame |
+| server to client | `0xC8` | `PackageToList` | `PackageToListPacket` | |
+| server to client | `0xD2` | `PackageSendableList` | `PackageSendableListPacket` | |
 
 - **The window.** The reference opens the private warehouse and the freight from a warehouse keeper and a freight keeper NPC bypass; the sandbox has neither,
-  so `//warehouse deposit`, `//warehouse withdraw` and `//warehouse freight` open them (see [administration.md](administration.md)).
+  so `//warehouse deposit`, `//warehouse withdraw`, `//warehouse freight` and `//warehouse package` open them (see [administration.md](administration.md)).
 - **The lists.** A deposit or a withdrawal is a count, then an object id and a count for each item, twelve bytes an entry. A list that does not match the
   packet, or that names more items than the largest inventory, is ignored whole. The server's window carries the kind (one for a private warehouse or a
   freight), the character's Adena, the number of entries and, for each, the item in the item list's layout followed by its object id once more, as the
   reference writes it.
+- **The package.** `PackageToList` carries the account's other characters, an object id and a name for each. `RequestPackageSendableItemList` names the
+  recipient and is answered with `PackageSendableList`: the recipient, the character's Adena and the freightable items in the item list's layout, each
+  followed by its object id. `RequestPackageSend` carries the recipient and a count with an object id and a count for each item, twelve bytes an entry; the
+  reference accepts a zero count and the port refuses the packet, as it does for a deposit.
 - **The rules** are in [items-enchant-henna.md](items-enchant-henna.md#the-warehouse-the-freight-and-the-refund): a deposit is checked whole before it
-  moves items, and a withdrawal checks the inventory's places and weight.
+  moves items, a withdrawal checks the inventory's places and weight, and a package charges `FreightPrice` for each item and writes an offline recipient's
+  freight rows at once.
 
 ## Hennas
 

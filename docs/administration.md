@@ -11,8 +11,8 @@ M12a is in code (`af7a22a`): the client's two command packets and the two chat f
 `config/`, and the binding test keeps the file and the handler table equal in both directions. M12b is in code: the character tools (the information pages,
 the experience and SP, the buffs and skills, the item destruction), the server and world tools (the character menu, the summon, the NPC deletion, the kick,
 the GM chat, the GM speed, the online report, the server information, the access level, the zone check, the instances, the announcements and the ban), the
-rewritten seven menu pages, and the voiced class master. `config/AdminCommands.xml` declares 120 commands, served by 38 handler classes and the class master's
-voiced commands; the last is M9b's `//warehouse`. The exit check of M12b — every page of the menu opens with no unbound command and no dead link — is `AdminMenuLinkTests`. The exit check of
+rewritten seven menu pages, and the voiced class master. `config/AdminCommands.xml` declares 121 commands, served by 39 handler classes and the class master's
+voiced commands; the last two are M9b's `//warehouse` and `//releaseattribute`. The exit check of M12b — every page of the menu opens with no unbound command and no dead link — is `AdminMenuLinkTests`. The exit check of
 M12a with a real client is not run; this machine has no client.
 
 ## The two files
@@ -96,7 +96,8 @@ The 52 names of the first part, in the grouping of the file:
 | `//add_level`, `//set_level` | the level of a character |
 | `//itemcreate`, `//create_item`, `//seteh` … `//setbe`, `//enchant` | the item creation page and the enchant levels |
 | `//henna` | opens the henna (symbol) window; the sandbox has no symbol maker NPC |
-| `//warehouse [deposit\|withdraw\|freight]` | opens a storage window; the sandbox has no warehouse keeper NPC and no package flow |
+| `//warehouse [deposit\|withdraw\|freight\|package]` | opens a storage window, or the list of the account's characters a freight package may be sent to; the sandbox has no warehouse keeper or freight keeper NPC |
+| `//releaseattribute` | opens the window that releases an elemental attribute of an item; the sandbox has no merchant with the reference's bypass |
 | `//target`, `//gm` | the target, and the removal of the administrator's own GM status |
 | `//server_shutdown`, `//server_restart`, `//server_abort` | the scheduled stop of the host |
 | `//reload admin` | reads the two XML files again |
@@ -212,6 +213,8 @@ With an account whose character has `accesslevel = 100` in the C# copy of the da
 //setew 10                       its enchant level, if it is worn in the right hand
 //henna                         the symbol window (a first-profession character has the slots)
 //warehouse deposit            the private warehouse's deposit window
+//warehouse package            the account's characters a freight package may be sent to
+//releaseattribute             the window that releases an elemental attribute
 //move_to 82698 148638 -3473     Giran
 //goto aden                     another named place
 //current_player                the information page of the administrator

@@ -85,6 +85,12 @@ M9b adds one more file under the same open decision: `src/L2.GameServer/Items/Ha
 `ref:dist/game/data/scripts/handlers/items/ItemSkillsTemplate.java`, which carries the GPL header, while the `ItemSkills.java` and `Elixir.java`
 it extends are MIT. The port's file carries the MIT header, and `NOTICE` records it.
 
+M9b adds three more under the same decision: `src/L2.GameServer/Clients/GameClientFreight.cs`, `PackageClientPackets.cs` and
+`PackageServerPackets.cs` follow the GPL `RequestPackageSendableItemList.java`, `RequestPackageSend.java`, `PackageToList.java`,
+`PackageSendableList.java` and the `package_deposit` half of `Freight.java`; and the release result in
+`src/L2.GameServer/Clients/AttributeReleasePackets.cs` follows the GPL `ExBaseAttributeCancelResult.java`, while the window and the request are
+MIT. The port's files carry the MIT header, and `NOTICE` records them.
+
 The warehouse command is one more file under the same decision: `src/L2.GameServer/Administration/AdminWarehouse.cs` follows
 `ref:dist/game/data/scripts/handlers/bypass/npc/PrivateWarehouse.java`, which is MIT, and `Freight.java`, which carries the GPL header. The port's file
 takes the command names and the behaviour, not the code, and carries the MIT header; `NOTICE` records it. The refund container in
@@ -337,10 +343,13 @@ object id). The private warehouse has the shipped places of the race plus `whLim
 twelve items with the oldest dropped. The client's path is `SendWareHouseDepositList`/`SendWareHouseWithDrawList` (`0x3B`/`0x3C`) with the
 `WareHouseDepositList`/`WareHouseWithdrawalList` windows (`0x41`/`0x42`), and `//warehouse` opens them, since the sandbox has no warehouse keeper NPC.
 `is_tradable` and `is_depositable` are now read from the item data, and the warehouse and the freight are persisted in the item table under their own
-`loc` values (`ICharacterStore.ListContainerItems`/`SaveContainerItems`) at enter world and at the save. The clan warehouse, the package flow of a
-freight deposit (and its 30-Adena fee) and the refund's merchant are not ported, and are recorded in `items-enchant-henna.md` and
-`game-network-protocol.md`. The tests are `WarehouseTests`, the two warehouse cases of `CharacterLoaderSaveTests`, the case of
-`MySqlCharacterStoreTests` and the loopback `WarehouseClientTests`.
+`loc` values (`ICharacterStore.ListContainerItems`/`SaveContainerItems`) at enter world and at the save. The freight's package deposit is in code as well:
+`//warehouse package` sends `PackageToList` with the account's other characters, `RequestPackageSendableItemList` is answered with `PackageSendableList`
+of the carried items whose `is_freightable` is true, and `RequestPackageSend` moves them for the `FreightPrice` of `Player.ini` (1000) per item, checking
+the recipient and the freight's places first. A package to an online character goes into its own freight container; one to an offline character writes its
+rows at once, since there is no character to write them at its save. The clan warehouse and the refund's merchant are not ported, and are recorded in
+`items-enchant-henna.md` and `game-network-protocol.md`. The tests are `WarehouseTests`, the two warehouse cases of `CharacterLoaderSaveTests`, the case of
+`MySqlCharacterStoreTests` and the loopback `WarehouseClientTests` and `FreightClientTests`.
 The elemental attributes are in code too: `Data.ElementalAttributeData` reads the 30 stones, rough ores, crystals, jewels and energies of
 `data/ElementalAttributeData.xml` (copied for M9b; an entry whose item is missing is skipped, as the reference skips it), and an item holds its attributes
 on its instance (`ItemInstance.SetElement`, `GetElemental`, `ClearElement`). A weapon's attack element is its template's first attribute, its own first or
@@ -351,9 +360,12 @@ attack element, power and six resistances (and `UserInfo` the character's), wher
 `Items.AttributeEnchant` (a weapon gains 20 then 5, an armour 6 of the opposite element, the level of the stone's kind caps it, an armour holds three
 attributes and no opposites, the chance of the stone's kind comes from `Player.ini`), `ExAttributeEnchantResult` (`0xFE 0x61`) and
 `RequestExCancelEnchantItem` (`0xD0 0x4E`). The attributes are persisted as `item_elementals` rows read and written with the items; a row of an item
-destroyed in play is removed at the character's next save or by the start-up cleanup. The release of an attribute needs the merchant bypass the sandbox does
-not have, and is recorded in `items-enchant-henna.md`. The tests are `ElementalItemsTests`, `AttributeEnchantTests`, the two elemental cases of
-`CharacterLoaderSaveTests`, the case of `MySqlCharacterStoreTests` and the loopback `AttributeEnchantClientTests`.
+destroyed in play is removed at the character's next save or by the start-up cleanup. The release of an attribute is in code too: `Items.ElementalRelease`
+prices it by the crystal grade (S, S80 and S84 separately, for a weapon and an armour), `//releaseattribute` opens the window the reference's
+`ReleaseAttribute` bypass opens, `RequestExRemoveItemAttribute` (`0xD0 0x23`) charges the price and takes the attribute off with its function, and
+`ExBaseAttributeCancelResult` (`0xFE 0x75`) answers. The reference's price field retains the previous price for a lower grade; the port charges nothing
+there. The tests are `ElementalItemsTests`, `ElementalReleaseTests`, `AttributeEnchantTests`, the two elemental cases of
+`CharacterLoaderSaveTests`, the case of `MySqlCharacterStoreTests` and the loopback `AttributeEnchantClientTests` and `AttributeReleaseClientTests`.
 The enchant options are not started: they name entries of the augmentation option pool, which the trim drops with `augmentation/`, so `EnchantItemOptions.xml`
 is not read and `Item.getEnchantOptions` stays at the reference's defaults. The skill enchant (`EnchantSkillGroups`) waits for the skill-enchant packets of
 the skill layer. The `Book`, `Calculator`, `RollingDice`, `SummonItems` and `PetFood` handlers wait for the reasons `items-enchant-henna.md` gives.

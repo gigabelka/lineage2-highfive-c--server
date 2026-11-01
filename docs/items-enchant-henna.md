@@ -3,8 +3,8 @@
 This page covers the item layer of M9. Its first part, M9a, is the contract minimum: the item templates, the inventory and the paperdoll, the penalties of
 weight and grade, the armour sets, the shots and the arrows, and the bridge's items. The second part, M9b, is the client-demo features: the warehouse, the
 enchanting, the elemental attributes, the hennas and the remaining item handlers. M9b is in progress: the enchant functions, the enchant process, the
-client's path to it, the hennas, the conditions of an item, the item skills, the extractable items, the private warehouse with its freight and refund
-containers, and the elemental attributes are in code.
+client's path to it, the hennas, the conditions of an item, the item skills, the extractable items, the private warehouse with its freight, refund and
+package paths, and the elemental attributes with their release are in code.
 
 ## The item templates
 
@@ -85,7 +85,7 @@ table and the client's item layout.
 
 - **The private warehouse** has the shipped places of the race (120 for a dwarf, 100 otherwise) plus the `whLimit` statistic, as the reference's
   `getWareHouseLimit` reads them. The two shipped values are the ones the port hardcodes, the way it hardcodes the inventory limits.
-- **The freight** has 200 places plus the `freightLimit` statistic.
+- **The freight** has the `MaximumFreightSlots` places of `Player.ini` (200) plus the `freightLimit` statistic.
 - **The refund** keeps the newest twelve items and drops the oldest beyond them, as the reference's `PlayerRefund` does. The port has no merchant yet, so
   nothing fills it; it is here for the trading milestone.
 
@@ -102,23 +102,32 @@ The client's path is the reference's two packets, and the window is opened by th
 3. **`//warehouse withdraw`** sends `WareHouseWithdrawalList` (`0x42`) with the warehouse's items.
 4. **`SendWareHouseWithDrawList`** (`0x3C`) moves the counts back. The character must be able to take the places and the weight; the changes go to the
    client as `InventoryUpdate`.
+5. **`//warehouse package`** sends `PackageToList` (`0xC8`) with the account's other characters. The list is read from the store, as the reference reads
+   it once when the character enters the world.
+6. **`RequestPackageSendableItemList`** (`0xA7`) names the recipient and is answered with `PackageSendableList` (`0xD2`): the recipient's object id, the
+   character's Adena, and the carried items whose template is `is_freightable`. The reference's availability rules apply, so a worn item, a quest item and
+   one of the items of an enchant in progress are left out.
+7. **`RequestPackageSend`** (`0xA8`) names the recipient and the items with their counts. The list is checked whole before anything moves: every item must
+   be carried in the count asked for and freightable, the recipient must be another character of the account, the recipient's freight must have a place for
+   each new stack, and the character pays `FreightPrice` Adena (1000 in the shipped `Player.ini`) for each item named. The items go to an online
+   recipient's own freight container, and to the store rows of an offline one; the changes and the character's info go to the client.
 
 The sandbox has no warehouse keeper and no freight keeper NPC, so the administrative command opens the windows; once open, the client's own packets work as
 the reference's do. Three parts are not ported and are recorded here as differences:
 
 - **The clan warehouse** needs clans, which the port does not have yet; its kind four of the window packet waits for them.
-- **Depositing into a freight** goes through the reference's package packets (`RequestPackageSendableItemList`, `RequestPackageSend`, and the account's
-  character list), which the port does not read. Withdrawing from a freight is reachable with `//warehouse freight`. The freight's 30-Adena-per-place
-  deposit fee is not charged, because the package packet that would charge it is not ported.
+- **The freight's own rules** differ in two places. The reference refuses a package from a character that is not near a freight keeper and from a character
+  with karma unless its configuration allows it; the sandbox has no such NPC and no karma rule for the freight, so neither check is made. The reference
+  also reads the account's character list once at enter world, while the port reads it when a window opens.
 - **The refund** has no client path until a merchant fills it.
 
 The warehouse and the freight are persisted in the `items` table under their own `loc` values, the way the carried items are: loaded when the character
 enters the world and written back with it when it leaves (`ICharacterStore.ListContainerItems` and `SaveContainerItems`). The reference writes each
-change at once; the port writes them with the rest of the character, as it does the hennas. The refund is not stored: it lives as long as the character
-does.
+change at once; the port writes them with the rest of the character, as it does the hennas. A package to an offline character is the exception: its rows
+are written at once, because the recipient is not there to write them. The refund is not stored: it lives as long as the character does.
 
 The tests are `WarehouseTests` for the containers and their rules, the two cases of `CharacterLoaderSaveTests` for the load and the save, the case of
-`MySqlCharacterStoreTests` for the SQL, and the loopback `WarehouseClientTests`.
+`MySqlCharacterStoreTests` for the SQL, and the loopback `WarehouseClientTests` and `FreightClientTests`.
 
 ## The conditions of an item and the item's skills
 
@@ -239,11 +248,18 @@ own gives the client its values instead of the item's, as the reference's getter
 - **Persistence.** The attributes are rows of `item_elementals`, read with the items at enter world and replaced with them at the save. The port deletes the
   rows of an item that loses its attributes or is destroyed in play at the character's next save; a row left by a character whose items were destroyed
   between two saves is removed by the start-up orphan cleanup (`IdCleanupQueries`), where the reference deletes it at once.
-- **Not ported.** The release window (`ExShowBaseAttributeCancelWindow`, `RequestExRemoveItemAttribute`, `ExBaseAttributeCancelResult`) is opened by a
-  merchant bypass (`ReleaseAttribute`) and the sandbox has no such NPC, so an attribute cannot be taken off in the port yet.
+- **The release.** `//releaseattribute` opens `ExShowBaseAttributeCancelWindow` (`0xFE 0x74`) with the items whose attributes may be taken off and the
+  price of each, as the reference's `ReleaseAttribute` bypass does from a merchant. `RequestExRemoveItemAttribute` (`0xD0 0x23`) names the item and the
+  element; the price of `Items.ElementalRelease` is charged (50,000 for an S weapon and 40,000 for an S armour, 100,000 and 80,000 for S80, 200,000 and
+  160,000 for S84, and nothing below S), the attribute is removed with its function if the item is worn, and the client is sent `UserInfo`,
+  `InventoryUpdate`, a line of text and `ExBaseAttributeCancelResult` (`0xFE 0x75`). The reference keeps the last price in a field and so charges a
+  lower-grade item the previous price; the port charges nothing for those grades. The reference sends a system message that names the enchant level and
+  the resistance; the port sends one line, because it has no system-message packet. The sandbox has no merchant with the reference's bypass, so the
+  administrative command opens the window; the client's own request then works as the reference's does.
 
-The tests are `ElementalItemsTests` for the table, the item's values and the statistics, `AttributeEnchantTests` for the process, the two elemental cases of
-`CharacterLoaderSaveTests`, the case of `MySqlCharacterStoreTests`, and the loopback `AttributeEnchantClientTests`.
+The tests are `ElementalItemsTests` for the table, the item's values and the statistics, `ElementalReleaseTests` for the price and the removal,
+`AttributeEnchantTests` for the process, the two elemental cases of `CharacterLoaderSaveTests`, the case of `MySqlCharacterStoreTests`, and the loopback
+`AttributeEnchantClientTests` and `AttributeReleaseClientTests`.
 
 ## Hennas
 
@@ -295,15 +311,14 @@ statements are not run against a database in this milestone's checks.
   enchant waits for the skill-enchant packets of the skill layer. The enchant options name entries of the augmentation option pool
   (`data/stats/augmentation/options`), which the datapack trim drops with the rest of `augmentation/`; without that pool an option names no skill and no
   statistic, so the file is not read.
-- The release of an elemental attribute, which the reference opens from a merchant bypass (see *Elemental attributes*).
 - The attribute bonuses of the armour sets, which need the attribute functions.
 - The fishing shot: the port has no fishing, so the handler is refused.
-- The clan warehouse and the package flow of a freight deposit, which need clans and the account's packages; and the refund, which waits for a merchant.
-  The private warehouse and the freight's withdrawal are in code (M9b).
+- The clan warehouse, which needs clans; and the refund, which waits for a merchant with a trade window. The private warehouse, the freight's withdrawal
+  and the freight's package deposit are in code (M9b).
 - The remaining item handlers, each with the reason it waits: `Book` (the `data/html/help` pages are not in the trimmed datapack), `Calculator`
-  and `RollingDice` (their packets are not ported), `SummonItems` and `PetFood` (the pets are M10b), and the handlers of the unported systems (`Bypass`,
-  `Maps`, `Recipes`, `MercTicket`, `Seed`, `Harvester`, `Disguise`, `NicknameColor`, `CharmOfCourage`, `TeleportBookmark`, `SpecialXMas`, `SevenSignsRecord`,
-  `EventItem`). An item that names one of them is logged once and its use does nothing.
+  and `RollingDice` (their `ShowCalculator` and `Dice` packets are not ported), `SummonItems` and `PetFood` (the pets are M10b), and the handlers of the
+  unported systems (`Bypass`, `Maps`, `Recipes`, `MercTicket`, `Seed`, `Harvester`, `Disguise`, `NicknameColor`, `CharmOfCourage`, `TeleportBookmark`,
+  `SpecialXMas`, `SevenSignsRecord`, `EventItem`). An item that names one of them is logged once and its use does nothing.
 - The item's own reuse delay and the extractable rate of the reference's chance roll (see above).
 - The client check: no client has equipped an item, fired a shot or enchanted anything in the port.
 - The shot count per attack is the weapon's datapack attribute, as the port reads it. The reference's handler is the source to confirm it against when a
