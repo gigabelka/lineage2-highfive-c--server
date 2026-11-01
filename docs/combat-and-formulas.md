@@ -117,6 +117,14 @@ to the client is left out: the packet layer reports the outcome. The constants a
 
 The shield (`ShieldDefence`) is failed (0), succeeded (1) or a perfect block (2). A perfect block gives a physical or magical damage of 1, not 0, as the reference does.
 
+### Regeneration
+
+`RegenerationTaskManager` (M11) applies the three formulas to the creatures of the world. Each creature gets one step every three seconds
+(`Formulas.HpRegeneratePeriod`) while its HP, MP or CP is below the maximum: a character gets all three, a monster and a summon their HP and MP. A step is
+clamped at the maximum, and a creature that is full or dead is left alone. The reference runs one task for each creature, started when a vital drops and
+stopped when every vital is full; the port has one task for all creatures, and counts each creature's three seconds from the moment it was first seen
+below its maximum. The reference's status-update broadcast is not written, because the port has no status-update packet.
+
 Trait arrays are read through `CreatureStats`. The reference never writes its trait arrays, so every trait is at its default, 1, and no creature has an
 invulnerability or a counted trait. The formulas read them in full, so a later writer needs no change to them.
 

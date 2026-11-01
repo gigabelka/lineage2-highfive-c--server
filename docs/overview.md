@@ -22,7 +22,7 @@ status and the size estimates the plan asks for.
 | M8 Bridge contract minimum | Committed on `m3-game-world` (`cdaaf9b`). The gRPC service (`L2.GameServer.Rl`, serving `proto/l2env.proto` on loopback, `127.0.0.1:50051` by default) carries out all eleven calls and six of the seven action cases; `EquipItem` is the one declared unsupported (M9a). The agents, the episodes, the observations and the event log are in [grpc-training-bridge.md](grpc-training-bridge.md). The M8 exit criterion runs through gRPC in `BridgeEpisodeTests` and passes. Found in M8 and fixed there: no physical hit ever landed in the running server, because nothing called `AttackFlow.Tick`; the `HitTaskManager` now calls it each tick (see [combat-and-formulas.md](combat-and-formulas.md)). The trainer's `smoke_test` has run against it since M10a (see that row), and the real-client check is not run. |
 | M9a Items and equipment, contract minimum | Committed on `m3-game-world` (`cdaaf9b`). The item templates from the datapack, the inventory and the paperdoll rules (the slots, the two-handed weapon, the shield, the full armour, the rings and the earrings), the stat functions of a worn item, the weight and the grade penalties (the datapack skills 4270, 6209 and 6213, applied as passives), the armour sets, the six shot handlers (the fishing shot refused), the arrows and the bolts, and the persistence of the items. The bridge carries the item grants, the equip action and the items of the observation. The page is [items-enchant-henna.md](items-enchant-henna.md). Not done: the enchant functions and skills (M9b), and the client check. |
 | M10a Servitors | Committed on `m3-game-world` (`a45bf88`). Summon Kat the Cat through its skill's `Summon` effect, the reagent spent when the cast starts, the servitor with its life time, its interval item, its death and decay, its follow and its commanded attack, the summon task, the stored row in `character_summons` (saved when the character leaves, dropped for an agent), the bridge's servitor fields, the reagent top-up and the class learning that takes the trainers' skills. The trainer's `python -m human.smoke_test` runs unchanged against the server and kills monsters (the plan's exit criterion), with Python 3.12 in a venv outside both repositories. The real-client check is not run. See [pets-and-summons.md](pets-and-summons.md). |
-| M9b, M10b to M13, O1, O2 | Not started. M9b and M10b are deferred by decision; M11 is next. |
+| M9b, M10b to M13, O1, O2 | Not started, except M11. M9b and M10b are deferred by decision. M11 is in progress: the regeneration of every creature (`RegenerationTaskManager`) and the bridge porting notes ([bridge-porting-notes.md](bridge-porting-notes.md)) are in code; the parity test itself needs the Java oracle, which is an open decision (see [PLAN.md](../PLAN.md), M11). |
 
 M1 delivers: the Blowfish engine with the protocol's word order; the checksum and the XOR pass; the login cipher with its
 static and session phases; the game cipher with its rolling counter; the modulus scramble and raw RSA without padding; the
@@ -157,6 +157,15 @@ The solution passes 1150 tests with MariaDB 10.4 running (747 in `L2.GameServer.
 in `L2.Network.Tests`, 40 in `L2.LoginServer.Tests`). Without the database it passes 1128 and skips the 22 that need it. The real-client check is not
 run. The licence of several reference files that the zones and `DeleteHate` follow is GPL, not MIT, which is an open decision (see PLAN.md, *Licensing*).
 
+M11 is in progress. The parts that need neither the Java oracle nor a decision are in code: the bridge's behaviours that the trainer relies on are listed
+against the port in [bridge-porting-notes.md](bridge-porting-notes.md); a skill asked for during a cast is queued and started when the cast lands, as the
+reference does; the `using kind` condition of a character reads its weapon and armour; and `RegenerationTaskManager` applies the reference's HP, MP and CP
+regeneration to every creature of the world every three seconds, which is the largest difference a long training episode could see. The parity test itself,
+the exact and the statistical half, still needs the reference Java server as the oracle, and the per-character on-event flag that keeps the death penalty
+off an agent still needs the penalty written for ordinary characters; both are decisions recorded in PLAN.md. The solution passes 1,228 tests without the
+database (817 in `L2.GameServer.Tests`, 148 in `L2.Integration.Tests`, 143 in `L2.Commons.Tests`, 74 in `L2.Network.Tests`, 40 in `L2.LoginServer.Tests`,
+6 in `L2.GameServer.Rl.Tests`) and skips 23 that need it. Those 23 were not run after this change.
+
 ## What M3d found in the reference
 
 - The reference's `Player.create` returns null when its insert fails, and `CharacterCreate` reads the result without a check, so the client
@@ -254,7 +263,7 @@ plan asks for on M4a and M6d. The **actual** column is filled in at each milesto
 | M9b Enchant, henna, warehouse | 8 to 12 | |
 | M10a Servitors | 4 to 6 | in code and committed; the trainer's smoke test runs unchanged and kills monsters |
 | M10b Pets | 6 to 8 | |
-| M11 Full bridge and parity | 10 to 15 | |
+| M11 Full bridge and parity | 10 to 15 | In progress. The bridge porting notes are written, the cast queue and the character's `using kind` conditions are fixed, and the regeneration task is in code; the parity test waits for the Java oracle. |
 | M12a Admin registries | 6 to 8 | |
 | M12b Admin rest | 6 to 10 | |
 | M13 Hardening and release | 8 to 12 | |

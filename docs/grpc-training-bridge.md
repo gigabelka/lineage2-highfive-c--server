@@ -177,6 +177,5 @@ These tests run on the datapack in `data/` and a fake character store, so they n
 - The trainer's `smoke_test` runs unchanged against the bridge and kills monsters (M10a, see [pets-and-summons.md](pets-and-summons.md)). The rest of
   the trainer, the arena loop and the PPO run, waits for M11's parity test. The summon path is also run through the wire by `BridgeSummonTests`.
 - The enchant functions of the items and the enchant skills wait for M9b.
-- The servitor is not regenerated: the port has no HP or MP regeneration for any creature yet. A resurrection offer to an agent is accepted by the bridge, as the healers of the
-  trainer need.
+- The servitor is regenerated with its owner since M11, through the world's regeneration task (see [combat-and-formulas.md](combat-and-formulas.md#regeneration)). A resurrection offer to an agent is accepted by the bridge, as the healers of the trainer need.
 - The contract's remaining behaviours that the trainer depends on are documented with M11.

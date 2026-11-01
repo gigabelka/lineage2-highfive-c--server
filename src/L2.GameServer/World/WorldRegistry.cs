@@ -128,6 +128,12 @@ public sealed class WorldRegistry
     /// <summary>The number of objects in the world, of every kind and every instance. The bridge reports it to show that the world does not grow.</summary>
     public int ObjectCount => _objects.Count;
 
+    /// <summary>
+    /// Every object in the world, of every kind and every instance. The enumeration is a snapshot taken when it starts, so an object that leaves while the
+    /// caller walks the sequence is still in it; the tasks that walk the whole world tolerate that.
+    /// </summary>
+    public IEnumerable<WorldObject> Objects => _objects.Values;
+
     public IEnumerable<Player> Players => _players.Values;
 
     public IEnumerable<InstanceWorld> Instances => _instances.Values;

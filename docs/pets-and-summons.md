@@ -110,8 +110,8 @@ restore forgets its row. The path is tested through an agent that is given its s
 
 - The reference's servitor keeps the summon's buffs in `character_summon_skills_save` when it leaves and restores them when it returns. The
   port stores neither the buffs nor the table, so a servitor comes back with no buffs. The effects of the servitor are not in the store yet.
-- The servitor does not regenerate HP or MP. The port has no regeneration for any creature yet, so a servitor heals only with its owner's
-  Servitor Heal and Recharge.
+- The servitor regenerates its HP and MP since M11, through the world's regeneration task, as the reference's `CreatureStatus` does. Its owner's
+  Servitor Heal and Recharge still heal it, of course.
 - The servitor has no experience of its own, and its level does not change. The reference's `SummonStat` and its level-up are not ported.
 - Removing a dead servitor's row is done when its owner is next saved, not when the servitor dies as the reference does. The two differ only
   when the server stops in between.
@@ -126,7 +126,7 @@ restore forgets its row. The path is tested through an agent that is given its s
 ## What is not here
 
 - The pets: `Pet` and `BabyPet`, the 49 pet templates with their stats per level, the control items, feeding and the pet inventory are M10b.
-- The servitor's effects in the store (`character_summon_skills_save`), and the regeneration of every creature.
+- The servitor's effects in the store (`character_summon_skills_save`).
 - The client packets for a summon.
 
 ## Verification

@@ -313,6 +313,17 @@ monster's thinking and written by an attack on another thread, and the thinking 
 *Exit:* the trainer-parity test below passes with both its exact-field and its statistical half green.
 *Docs:* `grpc-training-bridge` (complete), plus a porting-notes page listing the behaviours `ref:rl/TRAINING.md` §2.8 relies on.
 
+*Implementation notes (M11, in progress):* The bridge classes are the ones M8 to M10a built, and the behaviours of `ref:rl/TRAINING.md` §2.8 are checked
+against the port in `docs/bridge-porting-notes.md`. Two gaps found there are closed: a skill asked for during a cast is kept and started when the running
+cast lands (`SkillCastFlow.Start` and `StartQueued`, commit `cdc30b0`), and the `using kind` condition of a character reads its weapon and armour
+(`cc472ab`), which every Power Strike, Mortal Blow and Shield Stun of an agent had been refused by. The regeneration of the reference's `CreatureStatus`
+and `PlayerStatus` is applied by `RegenerationTaskManager`: one world task that keeps each creature's due tick, three seconds from the moment a vital
+dropped, where the reference starts one task per creature. A character gets HP, MP and CP back, a monster and a summon their HP and MP, and each step is
+clamped at the maximum. The status-update broadcast is not written, the port having no such packet. The parity test itself is not run: both its halves
+need the reference Java server as the oracle, which needs its own copy of the database and a build in the reference tree, and that is an open decision.
+The per-character on-event flag that keeps the death penalty off an agent is not written, because the penalty, the experience loss and the drops are not
+ported; an agent loses nothing, as in the reference, and the flag waits for the penalty.
+
 **M12 — Administration through the client.** Two sub-steps:
 
 - **M12a — Registries and the sandbox set.** The 11 handler registries (admin, voiced, user, bypass, chat, item, action click / shift-click, target, punishment, community board), the 10 access levels from `AccessLevels.xml` with their per-level permissions, and command→level binding from `AdminCommands.xml`. Note the reference mismatch to fix rather than copy: 892 registered `admin_*` strings against 469 XML entries, so undeclared commands fall through the lookup. In the C# port the binding is enforced by a **test over `config/AdminCommands.xml` and the registry table** — a build-time failure would need a source generator that reads config, which is not worth it: an implemented command with no XML entry, or an XML entry with no handler, fails that test. Then the ~18 commands the sandbox cannot be driven without: `AdminAdmin`, `AdminHelp`, `AdminHtml`, `AdminSpawn`, `AdminTeleport`, `AdminGoto`, `AdminRecall`, `AdminKill`, `AdminHeal`, `AdminRes`, `AdminInvul`, `AdminLevel`, `AdminCreateItem`, `AdminEnchant`, `AdminTarget`, `AdminGm`, `AdminShutdown`, `AdminReload`.

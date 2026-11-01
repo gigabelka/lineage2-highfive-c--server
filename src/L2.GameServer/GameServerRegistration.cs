@@ -1,6 +1,7 @@
 #nullable enable
 using L2.Commons.Ids;
 using L2.GameServer.AI;
+using L2.GameServer.Actors;
 using L2.GameServer.Bootstrap;
 using L2.GameServer.Characters;
 using L2.GameServer.Clients;
@@ -79,6 +80,7 @@ public static class GameServerRegistration
         services.AddSingleton<HitTaskManager>();
         services.AddSingleton<PlayerAiTaskManager>();
         services.AddSingleton<SummonTaskManager>();
+        services.AddSingleton<RegenerationTaskManager>();
         services.AddSingleton(provider => provider.GetRequiredService<GameData>().Registries.Npcs);
         services.AddSingleton(new ObjectIdSource(() => (objectIds() ?? throw new InvalidOperationException("The object id allocator is not ready.")).GetNextId()));
         services.AddSingleton<WorldRegistry>();

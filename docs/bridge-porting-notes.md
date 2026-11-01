@@ -27,12 +27,12 @@ contract itself is in [grpc-training-bridge.md](grpc-training-bridge.md).
 
 These are not in the list above, but they change what the trainer sees. Each one has a milestone or a reason in its page.
 
-- **Regeneration.** The reference starts a regeneration task for each player and each attackable in an active region
-  (`CreatureStatus.startHpMpRegeneration`, called from `WorldRegion`). The port has the formulas (`Formulas.Regen.cs`) and no task that applies them,
-  so no creature gets HP or MP back over time. This is open for M11 and is the largest difference the trainer can see in a long episode.
 - **Death penalty, experience loss and player drops.** The reference's `AgentFactory` calls `setOnEvent(true)` on each agent. That switches off the
   death experience penalty (the shipped `Delevel` is on), the drops on death and the death-penalty buffs, for that character only. The port has none
   of the three for anyone. An agent therefore loses no experience and drops nothing, as in the reference, but the per-character flag that would keep
   them off does not exist, and it cannot be added until the penalty is written for ordinary characters.
-- **The servitor** is not regenerated and does not gain experience (M10a, [pets-and-summons.md](pets-and-summons.md)).
+- **The servitor** does not gain experience (M10a, [pets-and-summons.md](pets-and-summons.md)).
 - **Skill damage** is not an event on either server (see [grpc-training-bridge.md](grpc-training-bridge.md#events)). This is parity, so it is kept.
+
+The regeneration is no longer on this list: `RegenerationTaskManager` applies the reference's HP, MP and CP regeneration to every creature of the
+world, so a player, a monster and a servitor all get their vitals back over time (see [combat-and-formulas.md](combat-and-formulas.md#regeneration)).
