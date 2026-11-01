@@ -298,10 +298,14 @@ off. The data tables are `Data.EnchantItemData` (the 62 scrolls and 20 support i
 kind skipped as the reference logs it), `Data.EnchantItemGroups` (four item groups and the scroll group 0) and `Data.EnchantHpBonuses`. The process is
 `Items.EnchantEngine.TryEnchant`: the scroll's grade, kind, item list and maximum, the blacklist and `DisableOverEnchanting`, the chance of the item
 group plus the scroll's and the support item's bonus, and the four outcomes (the level up, a safe failure, a blessed failure to zero, and the destruction
-of the item, which is taken off first). The crystals of a destroyed item and the enchant log are not written. The client's path (`UseItem`,
-`RequestEnchantItem`, `ChooseInventoryItem`, `EnchantResult`, `InventoryUpdate`, the system messages) is not ported yet, so the process is reached by
-tests only; the hennas, the warehouse, the freight, the refund, the elemental attributes and the remaining item handlers are not started. The new tests
-are `EnchantEngineTests`, `EnchantHpBonusesTests` and the enchant cases of `PlayerItemsTests` and `ItemTemplatesTests`.
+of the item, which is taken off first). The crystals of a destroyed item and the enchant log are not written.
+The client's path is in code: `UseItem` (`0x19`, which also puts a wearable item on or takes it off), the item handler table with `EnchantScrolls`,
+`RequestExTryToPutEnchantTargetItem`/`RequestExTryToPutEnchantSupportItem` (`0xD0 0x4C`/`0x4D`) with their `0xFE 0x81`/`0xFE 0x82` answers,
+`RequestEnchantItem` (`0x5F`), `ChooseInventoryItem` (`0x7C`), `EnchantResult` (`0x87`) and `InventoryUpdate` (`0x21`). The reference's two-second
+anti-automation delay is a refusal, since the port has no punishment manager, and its system messages are the port's HTML line. The tests are
+`EnchantEngineTests`, `EnchantHpBonusesTests`, `EnchantAttemptTests`, `EnchantScrollsHandlerTests`, the enchant cases of `PlayerItemsTests` and
+`ItemTemplatesTests`, and the loopback `EnchantClientTests`. The hennas, the warehouse, the freight, the refund, the elemental attributes and the
+remaining item handlers are not started.
 
 *Implementation notes (M10a):* The servitor is `L2.GameServer.Actors.Servitor`, a `Summon`: the abstract base, which holds the owner, the intelligence and
 the placement beside the owner. Kat the Cat is summoned through its skill's `Summon` effect (`Effects/Handlers/SummonEffects.cs`), which makes it

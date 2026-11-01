@@ -2,8 +2,8 @@
 
 This page covers the item layer of M9. Its first part, M9a, is the contract minimum: the item templates, the inventory and the paperdoll, the penalties of
 weight and grade, the armour sets, the shots and the arrows, and the bridge's items. The second part, M9b, is the client-demo features: the warehouse, the
-enchanting, the hennas and the remaining item handlers. M9b is in progress: the enchant functions and the enchant process are in code, and the client
-packets, the hennas and the warehouse are not.
+enchanting, the hennas and the remaining item handlers. M9b is in progress: the enchant functions, the enchant process and the client's path to it are in
+code, and the hennas and the warehouse are not.
 
 ## The item templates
 
@@ -33,6 +33,9 @@ The paperdoll takes the body parts of the items through the 25 slots of `Paperdo
 - a ring or an earring takes the free one of its pair, and the first one when both are worn.
 
 An item that cannot be worn (an etc item, or a body part the paperdoll does not take) is not equipped.
+
+From a client, `UseItem` (`0x19`) on a wearable item puts it on or takes it off, and the character is sent its item list and its info again. The
+reference's other refusals of a use (trading, a private store, fishing, a cast) do not exist in the port; a use while dead is refused with a line.
 
 A worn item's stat functions are applied to the character, with the item as their owner, and removed when the item comes off. The functions are the item's
 `<stat>` elements, and the enchant functions of M9b, which the item document adds to every weapon and armour and which the item loader gives every graded
@@ -70,6 +73,8 @@ the kind is charged for the character's next attack. The attack then doubles its
 - An automatic shot is used before each attack of the character, while it has one. The first one is charged when the character is loaded, as the
   reference's recharge does.
 - A bow takes one arrow for each shot, a crossbow one bolt. Without one, the attack is refused, as the reference's attack is.
+- From a client, `UseItem` on a shot reaches the `Shots` item handler, which charges it through the same rule; this closes the client's half of the M9a
+  shot criterion, which had only the bridge's automatic shots.
 
 ## Enchanting
 
@@ -105,8 +110,29 @@ The process is `Items.EnchantEngine.TryEnchant`, which the reference keeps insid
 3. **The outcome.** Success raises the level by one when the group's own chance is above zero. A safe scroll's failure keeps the level. Any other failure
    takes the item off; a blessed scroll then sets the level to zero, and any other scroll destroys the item.
 
-The crystals of a destroyed item are not given back: the port has no crystal economy. The client's path to the process is not written yet: `UseItem`,
-`RequestEnchantItem`, `ChooseInventoryItem`, `EnchantResult` and `InventoryUpdate` are not ported, so an enchant is reachable from tests only.
+The crystals of a destroyed item are not given back: the port has no crystal economy.
+
+### The client's path
+
+The reference drives an enchant in four steps, and the port keeps them:
+
+1. **`UseItem`** (`0x19`) on a scroll. The item's `handler` names `EnchantScrolls` (`Items.Handlers.EnchantScrolls`), which makes the scroll the
+   character's active enchant item and sends `ChooseInventoryItem` (`0x7C`) with the scroll's item id. The use is refused while a cast runs and while
+   another enchant is already in progress.
+2. **`RequestExTryToPutEnchantTargetItem`** (`0xD0 0x4C`) with the target's object id. The scroll's checks are run against the item, and the answer is
+   `ExPutEnchantTargetItemResult` (`0xFE 0x81`) with the item's object id, or zero when the scroll does not fit. An accepted target starts the two-second
+   delay the reference's anti-automation check uses.
+3. **`RequestExTryToPutEnchantSupportItem`** (`0xD0 0x4D`), optionally, with the support item's object id. The answer is
+   `ExPutEnchantSupportItemResult` (`0xFE 0x82`) with its object id, or zero.
+4. **`RequestEnchantItem`** (`0x5F`) with the target's object id. `Items.EnchantAttempt` runs the reference's checks in its order, spends the scroll and
+   the support item, draws the outcome and reports the changes as `InventoryUpdate` (`0x21`); the result is `EnchantResult` (`0x87`) with the reference's
+   codes: 0 for a success, 2 for a refusal, 3 for a blessed failure, 4 for a destroyed item and 5 for a safe failure. The character's info is sent again,
+   and a successful enchant of a worn item sends the item list too, because the client keeps the old level of a worn item.
+
+The reference's two-second delay is enforced as a refusal, because the port has no punishment manager; the reference punishes a request that comes sooner
+as automation. The reference's system messages about the enchant (the target prompt, the safe and blessed failures, the refusal) are sent as the port's
+HTML line, since the port has no system-message packet. The reference's `SkillList` after a +4 armour gains its skill is not sent: the port applies the
+skill's effects, but has no skill-list packet. The enchant log (`enchant.items`) is not written.
 
 ## The bridge's items
 
@@ -128,8 +154,8 @@ statements are not run against a database in this milestone's checks.
 
 ## What is not done
 
-- The client packets of the enchant (`UseItem`, `RequestEnchantItem`, `ChooseInventoryItem`, `EnchantResult`, `InventoryUpdate`), the system messages,
-  the enchant log and the crystals of a destroyed item (M9b).
+- The system-message packet, the enchant log and the crystals of a destroyed item (M9b). The enchant's own packets are in code; the lines that answer it
+  are HTML pages, and a destroyed item gives no crystals.
 - The enchant skills (`enchant6skill` of a set, the skill enchant of `EnchantSkillGroups`) and the enchant options (`EnchantItemOptions.xml`).
 - The attribute bonuses of the armour sets, which need the attribute functions.
 - The fishing shot: the port has no fishing, so the handler is refused.

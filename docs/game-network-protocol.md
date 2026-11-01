@@ -207,7 +207,7 @@ first time. The account stays in game with the login half, because the client ha
 A request from a client that is not in the world is ignored, as the reference ignores it.
 
 The reference refuses a restart while the character is enchanting, changing its class, trading, in combat or taking part in a festival. The port
-has none of those states yet, so it accepts every restart (see [Deviations](#deviations-from-the-reference)).
+keeps the enchanting refusal (an active enchant scroll answers 0) and has none of the other states (see [Deviations](#deviations-from-the-reference)).
 
 ## Administration
 
@@ -260,11 +260,34 @@ and after the kick the account can play again.
 - The walk itself runs on the movement task of the host (M3c). These packets start the walk, stop it and check the place the client reports. The
   walk is not sent to other characters, because no other character is shown yet (see [Not in this part](#not-in-this-part)).
 
+## Items and the enchant
+
+| Direction | Opcode | Reference name | Port | State the packet is read in |
+|---|---|---|---|---|
+| client to server | `0x19` | `UseItem` | `UseItemPacket` | InGame |
+| server to client | `0x7C` | `ChooseInventoryItem` | `ChooseInventoryItemPacket` | |
+| client to server | `0xD0 0x4C` | `RequestExTryToPutEnchantTargetItem` | `RequestExTryToPutEnchantTargetItemPacket` | InGame |
+| server to client | `0xFE 0x81` | `ExPutEnchantTargetItemResult` | `ExPutEnchantTargetItemResultPacket` | |
+| client to server | `0xD0 0x4D` | `RequestExTryToPutEnchantSupportItem` | `RequestExTryToPutEnchantSupportItemPacket` | InGame |
+| server to client | `0xFE 0x82` | `ExPutEnchantSupportItemResult` | `ExPutEnchantSupportItemResultPacket` | |
+| client to server | `0x5F` | `RequestEnchantItem` | `RequestEnchantItemPacket` | InGame |
+| server to client | `0x87` | `EnchantResult` | `EnchantResultPacket` | |
+| server to client | `0x21` | `InventoryUpdate` | `InventoryUpdatePacket` | |
+
+- **A use.** `UseItem` names the item by its object id and says whether the use was forced. A wearable item is put on or taken off. Any other item goes to
+  the handler its template's `handler` name gives: the item table holds `EnchantScrolls`, which starts the enchant. An item whose handler the port does
+  not have is logged and nothing else happens. The packet's own flood protector is the `UseItem` row of `FloodProtector.ini`.
+- **The four steps of an enchant** are in [items-enchant-henna.md](items-enchant-henna.md): the scroll (`UseItem`), the target and the support item
+  (the two extended packets), and the attempt (`RequestEnchantItem`). The scroll's `ChooseInventoryItem` asks the client for the target.
+- **The inventory update.** `InventoryUpdate` carries the number of changes and, for each, its kind (one added, two modified, three removed) and the
+  item in the item list's layout. The client is also sent `UserInfo` again, and on a successful enchant of a worn item the whole item list.
+
 ## The dispatch table
 
 `GameClientPackets` maps the opcode byte to a row: the state the packet is allowed in, and the packet's factory. An opcode of `0xD0` opens a
 second level keyed by the `u16` that follows; it holds the three second-password packets (`0x93`, `0x94`, `0x95`), which are read in the
-Authenticated state. The reference's third level, `0x51` with an `i32` sub-id for the bookmarks, is added with the first packet that needs it.
+Authenticated state, and the enchant's target and support packets (`0x4C`, `0x4D`), which are read in InGame. The reference's third level, `0x51`
+with an `i32` sub-id for the bookmarks, is added with the first packet that needs it.
 
 A packet is ignored, and never answered with a disconnect, when:
 
@@ -297,8 +320,9 @@ review in M13: every opcode the client sends is either implemented or listed as 
   `contains`, and was not run against the reference.
 - **No fake-player names.** The reference refuses a name that belongs to one of its fake players. The port has no fake players, so it makes
   no such check.
-- **No refusal of a restart.** The reference refuses a restart while the character is enchanting, changing class, trading, in combat or taking part
-  in a festival, and answers 0. The port has none of those states, so it accepts every restart from a character in the world.
+- **Restart refusals.** The reference refuses a restart while the character is enchanting, changing class, trading, in combat or taking part in a
+  festival, and answers 0. The port keeps the enchanting refusal, which an active scroll triggers, and has none of the other states. The reference's
+  `ActionFailed` that follows the refusal is not sent, because the port has no such packet.
 - **The second password.** When `config/SecondaryAuth.xml` enables it, a `CharacterSelect` before the account has answered its second password is
   not taken: the server sends the dialog instead (`Ex2ndPasswordCheck`, `0xFE 0xE5`). The three extended client packets and the three server replies,
   the storage in `account_gsdata` and the ban through the link's `TempBan` are in [hardening.md](hardening.md). The password rows are read before the
