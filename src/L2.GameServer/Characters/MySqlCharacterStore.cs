@@ -21,7 +21,7 @@ public sealed class MySqlCharacterStore(IDbConnectionFactory connections) : ICha
                base_class AS BaseClassId, sex AS Sex, face AS Face, hairStyle AS HairStyle, hairColor AS HairColor, level AS Level,
                exp AS Exp, sp AS Sp, vitality_points AS VitalityPoints, maxHp AS MaxHp, curHp AS CurrentHp, maxMp AS MaxMp,
                curMp AS CurrentMp, maxCp AS MaxCp, curCp AS CurrentCp, karma AS Karma, pkkills AS PkKills, pvpkills AS PvpKills, clanid AS ClanId, x AS X, y AS Y, z AS Z,
-               accesslevel AS AccessLevel, deletetime AS DeleteTime, lastAccess AS LastAccess, title AS Title
+               accesslevel AS AccessLevel, deletetime AS DeleteTime, lastAccess AS LastAccess, title AS Title, nobless AS IsNoble
         FROM characters
         WHERE account_name = @AccountName
         ORDER BY createDate
@@ -79,10 +79,11 @@ public sealed class MySqlCharacterStore(IDbConnectionFactory connections) : ICha
         VALUES (@OwnerId, @ObjectId, @ItemId, @Count, @EnchantLevel, @Location, @Slot, 0, 0, -1, 0)
         """;
 
-    // The place and the vitals a character leaves the world with. The position is the reference's storeCharBase columns.
+    // The place and the vitals a character leaves the world with. The position and the counters are the reference's storeCharBase columns.
     private const string SaveStateSql = """
         UPDATE characters SET x = @X, y = @Y, z = @Z, curHp = @CurrentHp, curMp = @CurrentMp, curCp = @CurrentCp,
-            level = @Level, exp = @Exp, sp = @Sp, accesslevel = @AccessLevel
+            level = @Level, exp = @Exp, sp = @Sp, accesslevel = @AccessLevel, karma = @Karma, pkkills = @PkKills,
+            pvpkills = @PvpKills, title = @Title, classid = @ClassId, base_class = @BaseClassId, nobless = @IsNoble
         WHERE charId = @ObjectId
         """;
 
@@ -154,6 +155,13 @@ public sealed class MySqlCharacterStore(IDbConnectionFactory connections) : ICha
             Exp = state.Exp,
             Sp = state.Sp,
             AccessLevel = state.AccessLevel,
+            Karma = state.Karma,
+            PkKills = state.PkKills,
+            PvpKills = state.PvpKills,
+            Title = state.Title,
+            ClassId = state.ClassId,
+            BaseClassId = state.BaseClassId,
+            IsNoble = state.IsNoble,
         });
     }
 
@@ -325,6 +333,7 @@ public sealed class MySqlCharacterStore(IDbConnectionFactory connections) : ICha
             DeleteTime = row.DeleteTime,
             LastAccess = row.LastAccess,
             Title = row.Title ?? string.Empty,
+            IsNoble = row.IsNoble != 0,
             WeaponEnchant = weaponEnchant,
             Paperdoll = paperdoll,
         };
@@ -334,6 +343,8 @@ public sealed class MySqlCharacterStore(IDbConnectionFactory connections) : ICha
     private sealed class CharacterRow
     {
         public int ObjectId { get; set; }
+
+        public int IsNoble { get; set; }
 
         public string? Name { get; set; }
 

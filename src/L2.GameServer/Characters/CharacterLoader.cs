@@ -49,7 +49,14 @@ public sealed class CharacterLoader(ICharacterStore store, GameData data, WorldR
             player.Level,
             player.Exp,
             player.Sp,
-            player.AccessLevel));
+            player.AccessLevel,
+            player.Karma,
+            player.PkKills,
+            player.PvpKills,
+            player.Title,
+            player.ClassId,
+            player.BaseClassId,
+            player.IsNoble));
         store.SaveItems(
             player.ObjectId,
             player.Inventory.Items

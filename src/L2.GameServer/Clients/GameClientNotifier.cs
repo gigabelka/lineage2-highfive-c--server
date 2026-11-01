@@ -34,6 +34,9 @@ internal sealed class GameClientNotifier(GameClient client, Player player, Exper
 
     public void SendDie(bool canTeleport) => client.WritePacket(new DiePacket(player.ObjectId, canTeleport));
 
+    /// <summary>Closes the connection. The disconnect takes the character out of the world and saves it, as any other disconnect does.</summary>
+    public void Disconnect() => client.Disconnect();
+
     private static string Escape(string text) => text
         .Replace("&", "&amp;", StringComparison.Ordinal)
         .Replace("<", "&lt;", StringComparison.Ordinal)

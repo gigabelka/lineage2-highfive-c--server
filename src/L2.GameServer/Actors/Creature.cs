@@ -60,8 +60,11 @@ public abstract class Creature(WorldRegistry registry, int objectId, string name
     private bool _revalidatingZones;
     private bool _revalidateZonesAgain;
 
-    /// <summary>The values the creature's statistics start from: the template of a monster, or the class of a character.</summary>
-    public CreatureBaseStats Base { get; } = baseStats;
+    /// <summary>
+    /// The values the creature's statistics start from: the template of a monster, or the class of a character. A character's class change replaces it, which is
+    /// why the setter is open to the derived classes.
+    /// </summary>
+    public CreatureBaseStats Base { get; protected set; } = baseStats;
 
     private CreatureStats? _stats;
 
@@ -263,8 +266,14 @@ public abstract class Creature(WorldRegistry registry, int objectId, string name
     /// <summary>The running speed in water, in units per second.</summary>
     public double SwimRunSpeed => Base.SwimRunSpeed <= 0 ? 0 : Stats.Calc(Stat.MoveSpeed, Base.SwimRunSpeed, null, null);
 
-    /// <summary>The speed the creature moves at now: its run speed when it runs, its walk speed otherwise. Units per second.</summary>
-    public double MoveSpeed => IsRunning ? RunSpeed : WalkSpeed;
+    /// <summary>
+    /// The multiplier an administrator gave the creature with <c>//gmspeed</c>. It is applied on top of the statistics, as the reference's GM speed multiplier
+    /// is, and is one for every creature an administrator did not touch.
+    /// </summary>
+    public double GmSpeedMultiplier { get; set; } = 1;
+
+    /// <summary>The speed the creature moves at now: its run speed when it runs, its walk speed otherwise, times the GM speed multiplier. Units per second.</summary>
+    public double MoveSpeed => (IsRunning ? RunSpeed : WalkSpeed) * GmSpeedMultiplier;
 
     /// <summary>The physical attack. The raid multiplier is applied to the base, and the calculator's value is capped by <c>MaxPAtk</c>.</summary>
     public double PAtk(Creature? target)

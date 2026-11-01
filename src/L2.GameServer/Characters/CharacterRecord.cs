@@ -78,6 +78,9 @@ public sealed record CharacterRecord
 
     public required string Title { get; init; }
 
+    /// <summary>Whether the character is noble.</summary>
+    public bool IsNoble { get; init; }
+
     /// <summary>The enchant level of the weapon in the right hand, or 0 when none is worn.</summary>
     public required int WeaponEnchant { get; init; }
 

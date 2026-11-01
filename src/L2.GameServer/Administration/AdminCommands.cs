@@ -39,4 +39,10 @@ internal static class AdminCommands
     /// <summary>The command name without the reference's <c>admin_</c> prefix, as a message names it.</summary>
     public static string WithoutPrefix(string command) =>
         command.StartsWith("admin_", StringComparison.OrdinalIgnoreCase) ? command["admin_".Length..] : command;
+
+    /// <summary>Escapes the three characters that would change the structure of the HTML page a command builds.</summary>
+    public static string EscapeHtml(string text) => text
+        .Replace("&", "&amp;", StringComparison.Ordinal)
+        .Replace("<", "&lt;", StringComparison.Ordinal)
+        .Replace(">", "&gt;", StringComparison.Ordinal);
 }

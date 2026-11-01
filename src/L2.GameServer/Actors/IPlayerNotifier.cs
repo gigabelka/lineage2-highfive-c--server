@@ -27,4 +27,10 @@ public interface IPlayerNotifier
 
     /// <summary>Tells the client that the character died.</summary>
     void SendDie(bool canTeleport);
+
+    /// <summary>
+    /// Closes the connection of the character, as the reference's <c>Disconnection.storeAndDeleteWith</c> does. The character leaves the world and is saved
+    /// by the disconnect. A character that no client drives has nothing to close, so an administrative kick of one does nothing.
+    /// </summary>
+    void Disconnect();
 }

@@ -3,7 +3,8 @@ namespace L2.GameServer.Characters;
 
 /// <summary>
 /// The part of a character that changes while it plays and is written when it leaves the world: the place, the current HP, MP and CP, the level, the
-/// experience and the access level. The administrative commands change the last four; the items are written by <see cref="ICharacterStore.SaveItems"/>.
+/// experience, the access level, the karma, the two kill counts, the title, the class and the noble flag. The administrative and the voiced commands change
+/// these; the items are written by <see cref="ICharacterStore.SaveItems"/>.
 /// </summary>
 public sealed record CharacterState(
     int ObjectId,
@@ -16,4 +17,11 @@ public sealed record CharacterState(
     int Level = 1,
     long Exp = 0,
     long Sp = 0,
-    int AccessLevel = 0);
+    int AccessLevel = 0,
+    int Karma = 0,
+    int PkKills = 0,
+    int PvpKills = 0,
+    string Title = "",
+    int ClassId = 0,
+    int BaseClassId = 0,
+    bool IsNoble = false);

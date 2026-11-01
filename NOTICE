@@ -57,6 +57,11 @@ and it carries that file's GNU General Public License, version 3, header. It is 
 covered by the MIT notice. The licensing decision for the GPL-marked files is open; see PLAN.md
 (Licensing).
 
+Four administrative handlers (src/L2.GameServer/Administration/AdminSummon.cs, AdminGmSpeed.cs, AdminServerInfo.cs and AdminInstance.cs) follow reference
+files that carry the GNU General Public License header: chat/commands/admin/AdminSummon.java, AdminGmSpeed.java, AdminServerInfo.java and
+AdminInstance.java. They take the command names and the behaviour, not the code, and carry the port's own headers, pending the same licensing decision; see
+PLAN.md (Licensing).
+
 The servitor (src/L2.GameServer/Actors/Servitor.cs), the storage of a summon (the summon methods of
 src/L2.GameServer/Characters/MySqlCharacterStore.cs and the summon methods of src/L2.GameServer/Characters/CharacterLoader.cs) and the Summon
 effect (src/L2.GameServer/Effects/Handlers/SummonEffects.cs) follow reference files that carry the GNU General Public License header:

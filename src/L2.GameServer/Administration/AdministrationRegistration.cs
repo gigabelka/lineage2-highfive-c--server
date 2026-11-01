@@ -23,6 +23,7 @@ public static class AdministrationRegistration
         services.AddSingleton(provider => AdminData.Load(
             configDirectory,
             provider.GetRequiredService<ILogger<AdminData>>()));
+        services.AddSingleton(_ => ClassMasterData.Load(configDirectory));
         services.AddSingleton(provider => new AdminHtml(Path.Combine(datapackRoot, "data", "html", "admin")));
         services.AddSingleton(provider => new GameShutdown(
             provider.GetRequiredService<IHostApplicationLifetime>(),
@@ -32,7 +33,9 @@ public static class AdministrationRegistration
         services.AddSingleton<IAdminCommandHandler, AdminAdmin>();
         services.AddSingleton<IAdminCommandHandler, AdminHelp>();
         services.AddSingleton<IAdminCommandHandler, AdminHtmlCommand>();
-        services.AddSingleton<IAdminCommandHandler, AdminSpawn>();
+        // The spawn and item commands are also reachable as concrete services, because the summon command delegates to them.
+        services.AddSingleton<AdminSpawn>();
+        services.AddSingleton<IAdminCommandHandler>(provider => provider.GetRequiredService<AdminSpawn>());
         services.AddSingleton<IAdminCommandHandler, AdminTeleport>();
         services.AddSingleton<IAdminCommandHandler, AdminGoto>();
         services.AddSingleton<IAdminCommandHandler, AdminRecall>();
@@ -41,17 +44,39 @@ public static class AdministrationRegistration
         services.AddSingleton<IAdminCommandHandler, AdminRes>();
         services.AddSingleton<IAdminCommandHandler, AdminInvul>();
         services.AddSingleton<IAdminCommandHandler, AdminLevel>();
-        services.AddSingleton<IAdminCommandHandler, AdminCreateItem>();
+        services.AddSingleton<AdminCreateItem>();
+        services.AddSingleton<IAdminCommandHandler>(provider => provider.GetRequiredService<AdminCreateItem>());
         services.AddSingleton<IAdminCommandHandler, AdminEnchant>();
         services.AddSingleton<IAdminCommandHandler, AdminTarget>();
         services.AddSingleton<IAdminCommandHandler, AdminGm>();
         services.AddSingleton<IAdminCommandHandler, AdminShutdown>();
         services.AddSingleton<IAdminCommandHandler, AdminReload>();
+        services.AddSingleton<IAdminCommandHandler, AdminMenu>();
+        services.AddSingleton<IAdminCommandHandler, AdminEditChar>();
+        services.AddSingleton<IAdminCommandHandler, AdminExpSp>();
+        services.AddSingleton<IAdminCommandHandler, AdminBuffs>();
+        services.AddSingleton<IAdminCommandHandler, AdminSkill>();
+        services.AddSingleton<IAdminCommandHandler, AdminDestroyItems>();
+        services.AddSingleton<IAdminCommandHandler, AdminSummon>();
+        services.AddSingleton<IAdminCommandHandler, AdminDelete>();
+
+        services.AddSingleton<IAdminCommandHandler, AdminKick>();
+        services.AddSingleton<IAdminCommandHandler, AdminGmChat>();
+        services.AddSingleton<IAdminCommandHandler, AdminGmSpeed>();
+        services.AddSingleton<IAdminCommandHandler, AdminOnline>();
+        services.AddSingleton<IAdminCommandHandler, AdminServerInfo>();
+        services.AddSingleton<IAdminCommandHandler, AdminChangeAccessLevel>();
+        services.AddSingleton<IAdminCommandHandler, AdminZone>();
+        services.AddSingleton<IAdminCommandHandler, AdminInstance>();
+        services.AddSingleton<IAdminCommandHandler, AdminAnnounce>();
+        services.AddSingleton<IAdminCommandHandler, AdminBan>();
+        services.AddSingleton<IVoicedCommandHandler, ClassMasterCommands>();
 
         services.AddSingleton(provider =>
         {
             var registries = HandlerRegistries.CreateEmpty();
             registries.Admin.RegisterAll(provider.GetServices<IAdminCommandHandler>());
+            registries.Voiced.RegisterAll(provider.GetServices<IVoicedCommandHandler>());
             registries.Target.RegisterAll(TargetHandlers.Table.Values);
             return registries;
         });

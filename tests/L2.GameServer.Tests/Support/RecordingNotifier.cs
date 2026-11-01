@@ -19,6 +19,9 @@ internal sealed class RecordingNotifier : IPlayerNotifier
 
     public List<bool> DeathsSent { get; } = [];
 
+    /// <summary>How many times the character was told to disconnect, as an administrative kick does.</summary>
+    public int Disconnects { get; private set; }
+
     public void SendHtml(string html) => Pages.Add(html);
 
     public void SendMessage(string message) => Messages.Add(message);
@@ -32,4 +35,6 @@ internal sealed class RecordingNotifier : IPlayerNotifier
     public void SendRevive() => RevivesSent++;
 
     public void SendDie(bool canTeleport) => DeathsSent.Add(canTeleport);
+
+    public void Disconnect() => Disconnects++;
 }

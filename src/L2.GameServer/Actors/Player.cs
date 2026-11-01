@@ -39,6 +39,7 @@ public sealed partial class Player : Playable
         PvpKills = record.PvpKills;
         ClanId = record.ClanId;
         AccessLevel = record.AccessLevel;
+        IsNoble = record.IsNoble;
         Template = template;
         Inventory = inventory;
 
@@ -70,9 +71,15 @@ public sealed partial class Player : Playable
     public bool IsFemale { get; }
 
     /// <summary>The class the character plays now. A character that has changed class keeps its base class in <see cref="BaseClassId"/>.</summary>
-    public int ClassId { get; }
+    public int ClassId { get; private set; }
 
-    public int BaseClassId { get; }
+    public int BaseClassId { get; private set; }
+
+    /// <summary>
+    /// Whether the character is noble. A class change option of <c>ClassMaster.xml</c>, or the voiced <c>.noblesse</c> command, sets it, and it is written with
+    /// the character.
+    /// </summary>
+    public bool IsNoble { get; set; }
 
     public int Face { get; }
 
@@ -80,7 +87,8 @@ public sealed partial class Player : Playable
 
     public int HairColor { get; }
 
-    public string Title { get; }
+    /// <summary>The title the client shows over the name. An administrator may change it with <c>//settitle</c>.</summary>
+    public string Title { get; set; }
 
     public long Exp { get; set; }
 
@@ -88,11 +96,14 @@ public sealed partial class Player : Playable
 
     public int VitalityPoints { get; }
 
-    public int Karma { get; }
+    /// <summary>The karma of the character. An administrative command changes it, and <c>SaveState</c> writes it.</summary>
+    public int Karma { get; set; }
 
-    public int PkKills { get; }
+    /// <summary>The number of characters the character has killed.</summary>
+    public int PkKills { get; set; }
 
-    public int PvpKills { get; }
+    /// <summary>The number of characters the character has defeated.</summary>
+    public int PvpKills { get; set; }
 
     public int ClanId { get; }
 
@@ -222,7 +233,23 @@ public sealed partial class Player : Playable
     public override bool IsInvul => IsInvulnerable || base.IsInvul;
 
     /// <summary>The template of the class, which gives the base attributes and the speeds of the character.</summary>
-    public PlayerTemplate Template { get; }
+    public PlayerTemplate Template { get; private set; }
+
+    /// <summary>
+    /// Moves the character to another class of its race. The class becomes both its class and its base class, as the reference's class change does when no
+    /// subclass is active, and the base values of the new class replace the old ones. The skills of the new class are learned by the caller, which has the class
+    /// trees and the skill table; the current vitals are clamped to the new maxima.
+    /// </summary>
+    public void ChangeClass(int classId, PlayerTemplate template, PlayerLevelUps levelUps)
+    {
+        ClassId = classId;
+        BaseClassId = classId;
+        Template = template;
+        Base = new PlayerBaseStats(template, levelUps);
+        CurrentHp = Math.Min(CurrentHp, MaxHp);
+        CurrentMp = Math.Min(CurrentMp, MaxMp);
+        CurrentCp = Math.Min(CurrentCp, MaxCp);
+    }
 
     /// <summary>The items the character owns.</summary>
     public PlayerInventory Inventory { get; }

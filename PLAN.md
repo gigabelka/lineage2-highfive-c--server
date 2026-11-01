@@ -334,7 +334,7 @@ Class change and noblesse via voiced commands backed by `ClassMaster.xml` — th
 *Docs:* `administration`.
 
 *Implementation notes (M12a, in code, `af7a22a`):* The two files are read by `Administration/AdminData`, which keeps an immutable snapshot and refuses a command that
-no right declares instead of the reference's fall-through grant. `config/AdminCommands.xml` is trimmed to the 52 command names the 18 handler classes of
+no right declares instead of the reference's fall-through grant. `config/AdminCommands.xml` is trimmed to the command names the handler classes serve (52 after M12a, 118 after M12b): the 18 handler classes of
 M12a serve, and `AdminCommandBindingTests` fails in both directions when the file and the table drift. The eleven registries are in
 `Handlers/HandlerRegistries.cs`; the admin dispatcher and the 18 handlers are in `Administration/`. The client's `SendBypassBuildCmd` (`0x74`),
 `RequestBypassToServer` (`0x23`) and `Say2` (`0x49`, for voiced and `//` lines) reach the dispatcher, and the answer is an `NpcHtmlMessage` (`0x19`), because
@@ -342,7 +342,17 @@ the system-message packet is not ported. The commands are spawn, kill, heal, res
 recall, target, gm, shutdown and reload; the differences (no confirmation dialog, no target-selected packet, no respawn, restart stops the process, the
 enchant commands bound to the slots their names mean rather than the reference's stale numbers, reload only of the access files, the spawn roster limiting
 admin spawns) are listed in `docs/administration.md`. The characters' level, experience, access level and enchant level are now written by `SaveState` and
-`SaveItems`, so a change made by a command survives the character leaving the world. The real-client check is not run. M12b is not started.
+`SaveItems`, so a change made by a command survives the character leaving the world. The real-client check is not run.
+
+*Implementation notes (M12b, in code):* The character tools are `AdminEditChar` (the information page, the list, the search, the karma, the PK and PVP counts,
+the title and the three vitals), `AdminExpSp`, `AdminBuffs`, `AdminSkill` and `AdminDestroyItems`; the server and world tools are `AdminMenu`, `AdminSummon`,
+`AdminDelete`, `AdminKick` and `AdminDisconnect`, `AdminGmChat`, `AdminGmSpeed`, `AdminOnline`, `AdminServerInfo`, `AdminChangeAccessLevel`, `AdminZone`,
+`AdminInstance`, `AdminAnnounce` and `AdminBan`. `config/AdminCommands.xml` declares 118 commands. `ClassMasterData` reads `config/ClassMaster.xml`, and
+`ClassMasterCommands` serves `.classmaster`, `.setclass` and `.noblesse`; the class change replaces the class, the base class and the base values, learns the
+new class's skills and survives the character leaving the world. The seven menu pages and the help page are the port's own and link only served commands;
+`AdminMenuLinkTests` is the exit check. The commands the reference needs a system the port does not have wait, with their reasons, in
+`docs/administration.md`: `AdminEffects` (the visual packets), `AdminDebug` (M13), `AdminFightCalculator`, `AdminMessages` (the system-message packet),
+`AdminHide` (the visibility filter), `AdminRide` (the transformations) and the announcements and punishment tables. The real-client check of M12b is not run.
 
 **M13 — Hardening and release.** Flood protectors, secondary auth, shutdown coordinator with ordered persistence (bridge stopped before players are disconnected, while the scheduler and DB are still up), packet-debug logging, GM audit, startup report. Close out opcode coverage from the M3d log of ignored opcodes: every opcode the client actually sent during the sessions above is either implemented or explicitly listed as intentionally ignored — that list, not "everything the client could ever send", bounds this milestone. Appendices: `appendix-a-protocol-notation`, `appendix-b-client-packets`, `appendix-c-server-packets`, `appendix-d-combat-formulas`, `appendix-e-database-schema`, `glossary`. Then `README.md` at the repo root: what this is, requirements, database setup, `dotnet run --project src/L2.Host`, the merged config layout, the sandbox, how to point `rl/python` at it, the licensing/attribution note, and what was deliberately left out.
 *Exit:* a clean shutdown under load loses no character state; a long trainer run and a long client session both end without leaks in `Stats`; the ignored-opcode list holds nothing the client needs an answer to.

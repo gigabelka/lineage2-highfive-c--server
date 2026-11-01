@@ -86,4 +86,96 @@
 
 	<!-- ADMIN RELOAD -->
 	<admin command="reload" description="Reload command." accessLevel="100" confirmDlg="true" />
+
+	<!-- ADMIN CHARACTER MENU -->
+	<admin command="char_manage" description="Opens the character management menu." accessLevel="30" />
+	<admin command="teleport_character_to_menu" description="Teleports target character to specified coordinates." accessLevel="100" />
+	<admin command="recall_char_menu" description="Teleports target character to your location." accessLevel="100" confirmDlg="true" />
+	<admin command="recall_party_menu" description="Teleports target player's entire party to your location." accessLevel="100" confirmDlg="true" />
+	<admin command="goto_char_menu" description="Teleports you to target character's location." accessLevel="30" />
+	<admin command="kill_menu" description="Instantly kills target character or monster." accessLevel="100" />
+	<admin command="kick_menu" description="Disconnects target player from the game." accessLevel="100" confirmDlg="true" />
+
+	<!-- ADMIN EDIT CHARACTER -->
+	<admin command="current_player" description="Opens the information panel of your character." accessLevel="30" />
+	<admin command="character_info" description="Opens a character information panel." accessLevel="30" />
+	<admin command="character_list" description="Opens the character list." accessLevel="30" />
+	<admin command="show_characters" description="Opens the character list on a specific page." accessLevel="30" />
+	<admin command="find_character" description="Searches for a character by name." accessLevel="30" />
+	<admin command="edit_character" description="Opens the character editor." accessLevel="100" />
+	<admin command="nokarma" description="Removes the karma of the target character." accessLevel="100" />
+	<admin command="setkarma" description="Sets the karma of the target character." accessLevel="100" />
+	<admin command="setpk" description="Sets the PK count of the target character." accessLevel="100" />
+	<admin command="setpvp" description="Sets the PVP count of the target character." accessLevel="100" />
+	<admin command="settitle" description="Sets the title of the target character." accessLevel="100" />
+	<admin command="set_hp" description="Sets the HP of the targeted creature." accessLevel="100" />
+	<admin command="set_mp" description="Sets the MP of the targeted creature." accessLevel="100" />
+	<admin command="set_cp" description="Sets the CP of the targeted creature." accessLevel="100" />
+
+	<!-- ADMIN EXPERIENCE AND SP -->
+	<admin command="add_exp_sp_to_character" description="Opens the experience and SP page of the target character." accessLevel="100" />
+	<admin command="add_exp_sp" description="Adds experience and SP to the target character." accessLevel="100" />
+	<admin command="remove_exp_sp" description="Removes experience and SP from the target character." accessLevel="100" />
+
+	<!-- ADMIN BUFFS -->
+	<admin command="buff" description="Applies a skill's effects to the targeted creature." accessLevel="100" />
+	<admin command="getbuffs" description="Lists the active effects of the target character." accessLevel="100" />
+	<admin command="getbuffs_ps" description="Lists the passive effects of the target character." accessLevel="100" />
+	<admin command="stopbuff" description="Ends one effect of a creature." accessLevel="100" />
+	<admin command="stopallbuffs" description="Ends every effect of a creature." accessLevel="100" confirmDlg="true" />
+	<admin command="areacancel" description="Ends every effect of the characters in an area." accessLevel="100" />
+	<admin command="removereuse" description="Clears the skill reuse delays of a character." accessLevel="100" />
+
+	<!-- ADMIN SKILLS -->
+	<admin command="show_skills" description="Opens the skill editor of the target character." accessLevel="100" />
+	<admin command="remove_skills" description="Opens the list of the skills to remove from the target character." accessLevel="100" />
+	<admin command="skill_list" description="Opens the list of the races of the class skill trees." accessLevel="100" />
+	<admin command="skill_race" description="Lists the classes of a race whose skill tree is not empty." accessLevel="100" />
+	<admin command="skill_class" description="Lists the skills of a class." accessLevel="100" />
+	<admin command="skill_add_list" description="Lists the levels of a skill of a class." accessLevel="100" />
+	<admin command="add_skill" description="Gives a skill to the target character." accessLevel="100" />
+	<admin command="remove_skill" description="Removes a skill from the target character." accessLevel="100" />
+	<admin command="remove_all_skills" description="Removes every skill from the target character." accessLevel="100" />
+	<admin command="give_all_skills" description="Gives the target character every skill its class opens at its level." accessLevel="100" />
+
+	<!-- ADMIN ITEMS -->
+	<admin command="destroy_items" description="Destroys the items the administrator carries but does not wear." accessLevel="100" confirmDlg="true" />
+	<admin command="destroy_all_items" description="Destroys every item the administrator carries, the worn ones included." accessLevel="100" confirmDlg="true" />
+	<admin command="destroyitems" description="Destroys the items the administrator carries but does not wear." accessLevel="100" confirmDlg="true" />
+	<admin command="destroyallitems" description="Destroys every item the administrator carries, the worn ones included." accessLevel="100" confirmDlg="true" />
+	<admin command="summon" description="Creates an item, or summons an NPC once, by id." accessLevel="100" />
+
+	<!-- ADMIN NPC -->
+	<admin command="delete" description="Deletes the targeted NPC, or every NPC in a radius." accessLevel="100" />
+
+	<!-- ADMIN KICK -->
+	<admin command="kick" description="Kicks a named player from the server." accessLevel="100" confirmDlg="true" />
+	<admin command="kick_non_gm" description="Kicks every player who is not a game master." accessLevel="100" />
+	<admin command="character_disconnect" description="Disconnects the targeted player." accessLevel="100" />
+
+	<!-- ADMIN GM -->
+	<admin command="gmchat" description="Sends a message to every game master online." accessLevel="30" />
+	<admin command="gmchat_menu" description="Opens the GM menu." accessLevel="30" />
+	<admin command="gmspeed" description="Sets a speed multiplier from 1 to 10 on the target." accessLevel="30" />
+	<admin command="online" description="Reports how many characters are online." accessLevel="100" />
+	<admin command="serverinfo" description="Opens the server information page." accessLevel="30" />
+
+	<!-- ADMIN ANNOUNCEMENTS -->
+	<admin command="announce" description="Announces a line to every player." accessLevel="30" />
+	<admin command="announce_crit" description="Announces a critical line to every player." accessLevel="100" />
+	<admin command="announce_screen" description="Shows a line on the screen of every player." accessLevel="100" />
+
+	<!-- ADMIN PUNISHMENT -->
+	<admin command="ban_char" description="Bans a character and disconnects it." accessLevel="30" confirmDlg="true" />
+	<admin command="unban_char" description="Unbans a character." accessLevel="30" confirmDlg="true" />
+	<admin command="changelvl" description="Changes the access level of a character." accessLevel="100" />
+
+	<!-- ADMIN ZONE -->
+	<admin command="zone_check" description="Shows the zone flags and the zones at your point." accessLevel="30" />
+
+	<!-- ADMIN INSTANCES -->
+	<admin command="setinstance" description="Moves the target into an instance." accessLevel="100" />
+	<admin command="createinstance" description="Creates a dynamic instance at your point." accessLevel="100" />
+	<admin command="destroyinstance" description="Destroys a dynamic instance." accessLevel="100" />
+	<admin command="listinstances" description="Lists the active dynamic instances." accessLevel="100" />
 </list>

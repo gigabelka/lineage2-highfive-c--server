@@ -30,6 +30,8 @@ internal static class TestDatapack
         File.WriteAllText(Path.Combine(templates, "DarkFighter.xml"), Template(31, con: 32, men: 26));
         WriteItems(Path.Combine(root, "data", "stats", "items"));
         File.WriteAllText(Path.Combine(players, "initialEquipment.xml"), InitialEquipmentXml);
+        Directory.CreateDirectory(Path.Combine(players, "skillTrees"));
+        File.WriteAllText(Path.Combine(root, "data", "CategoryData.xml"), CategoryDataXml);
         return GameData.Load(root);
     }
 
@@ -41,7 +43,8 @@ internal static class TestDatapack
     {
         Directory.CreateDirectory(directory);
         File.WriteAllText(Path.Combine(directory, "00000-00099.xml"), ItemFile(
-            ("10", "Weapon", "Dagger", "rhand")));
+            ("10", "Weapon", "Dagger", "rhand"),
+            ("57", "EtcItem", "Adena", "none")));
         File.WriteAllText(Path.Combine(directory, "01100-01199.xml"), ItemFile(
             ("1146", "Armor", "Squire's Shirt", "chest"),
             ("1147", "Armor", "Squire's Pants", "legs")));
@@ -79,6 +82,17 @@ internal static class TestDatapack
         </list>
         """;
 
+    /// <summary>The class groups: class 0 is the base Fighter, class 1 the Warrior it becomes, and 31 the Dark Fighter of another race.</summary>
+    private const string CategoryDataXml = """
+        <?xml version="1.0" encoding="UTF-8"?>
+        <list>
+          <category name="FIRST_CLASS_GROUP"><id>0</id><id>10</id><id>31</id></category>
+          <category name="SECOND_CLASS_GROUP"><id>1</id><id>11</id><id>32</id></category>
+          <category name="THIRD_CLASS_GROUP"><id>2</id></category>
+          <category name="FOURTH_CLASS_GROUP"><id>88</id></category>
+        </list>
+        """;
+
     private const string ExperienceXml = """
         <?xml version="1.0" encoding="UTF-8"?>
         <table maxLevel="2">
@@ -112,11 +126,18 @@ internal static class TestDatapack
             <baseAtkType>SWORD</baseAtkType>
           </staticData>
           <lvlUpgainData>
-            <level val="1"><hp>100.0</hp><mp>50.0</mp><cp>60.0</cp><hpRegen>2.0</hpRegen><mpRegen>1.0</mpRegen><cpRegen>2.0</cpRegen></level>
-            <level val="2"><hp>110.0</hp><mp>55.0</mp><cp>66.0</cp><hpRegen>2.5</hpRegen><mpRegen>1.5</mpRegen><cpRegen>2.5</cpRegen></level>
+        {LevelRows()}
           </lvlUpgainData>
         </list>
         """;
+
+    /// <summary>The rows of every level from 1 to 80, so that a test may raise a character to a level a class master gate asks for.</summary>
+    private static string LevelRows() => string.Concat(Enumerable.Range(1, 80).Select(level => level switch
+    {
+        1 => """<level val="1"><hp>100.0</hp><mp>50.0</mp><cp>60.0</cp><hpRegen>2.0</hpRegen><mpRegen>1.0</mpRegen><cpRegen>2.0</cpRegen></level>""",
+        2 => """<level val="2"><hp>110.0</hp><mp>55.0</mp><cp>66.0</cp><hpRegen>2.5</hpRegen><mpRegen>1.5</mpRegen><cpRegen>2.5</cpRegen></level>""",
+        _ => $"""<level val="{level}"><hp>{100.0 + level}</hp><mp>{50.0 + level}</mp><cp>{60.0 + level}</cp></level>""",
+    }));
 
     /// <summary>The place bonuses of the reference's file, which the formulas tests check against.</summary>
     private const string HitConditionXml = """

@@ -2,7 +2,9 @@ using L2.GameServer.Actors;
 using L2.GameServer.Administration;
 using L2.GameServer.Data;
 using L2.GameServer.Handlers;
+using L2.GameServer.Instances;
 using L2.GameServer.Sandbox;
+using L2.GameServer.Skills;
 using L2.GameServer.Skills.Targets;
 using L2.GameServer.World;
 using Microsoft.Extensions.Logging.Abstractions;
@@ -26,8 +28,10 @@ internal sealed class AdminFixture : IDisposable
         GameShutdown shutdown,
         HandlerRegistries registries,
         AdminCommandHandler dispatcher,
+        VoicedCommandHandler voiced,
         SandboxSpawner spawner)
     {
+        Voiced = voiced;
         World = world;
         Data = data;
         AdminData = adminData;
@@ -61,11 +65,18 @@ internal sealed class AdminFixture : IDisposable
 
     public AdminCommandHandler Dispatcher { get; }
 
+    /// <summary>The dispatcher of the voiced commands, such as the class master's.</summary>
+    public VoicedCommandHandler Voiced { get; }
+
     public SandboxSpawner Spawner { get; }
 
-    public static AdminFixture Create(NpcTemplates? npcs = null, SandboxConfig? sandbox = null)
+    public static AdminFixture Create(
+        NpcTemplates? npcs = null,
+        SandboxConfig? sandbox = null,
+        SkillTable? skillTable = null,
+        ClassMasterData? classMaster = null)
     {
-        var world = WorldFixture.Create();
+        var world = WorldFixture.Create(skillTable: skillTable);
         var data = TestDatapack.Shared;
         var adminData = AdminData.Load(RepositoryPaths.ConfigDirectory, NullLogger<AdminData>.Instance);
         sandbox ??= new SandboxConfig(new Location(82512, 148649, -3495));
@@ -75,6 +86,8 @@ internal sealed class AdminFixture : IDisposable
         var shutdown = new GameShutdown(lifetime, TimeProvider.System, NullLogger<GameShutdown>.Instance);
         var spawner = new SandboxSpawner(world.Registry, npcs, WorldFixture.NextObjectId);
 
+        // The summon command delegates to the item and spawn handlers through the registry, so the registry exists before the handlers.
+        var registries = HandlerRegistries.CreateEmpty();
         IAdminCommandHandler[] handlers =
         [
             new AdminAdmin(html),
@@ -95,13 +108,39 @@ internal sealed class AdminFixture : IDisposable
             new AdminGm(adminData, NullLogger<AdminGm>.Instance),
             new AdminShutdown(shutdown, NullLogger<AdminShutdown>.Instance),
             new AdminReload(adminData, NullLogger<AdminReload>.Instance),
+            new AdminMenu(world.Registry, html),
+            new AdminEditChar(world.Registry, html),
+            new AdminExpSp(data, html),
+            new AdminBuffs(world.Registry, world.Registry.SkillTable, html),
+            new AdminSkill(world.Registry, data, html),
+            new AdminDestroyItems(),
+            new AdminSummon(new AdminCreateItem(data, html), new AdminSpawn(spawner, npcs, sandbox)),
+            new AdminDelete(),
+            new AdminKick(world.Registry, adminData),
+            new AdminGmChat(world.Registry, adminData, html),
+            new AdminGmSpeed(),
+            new AdminOnline(world.Registry),
+            new AdminServerInfo(world.Registry, adminData, html),
+            new AdminChangeAccessLevel(world.Registry, adminData),
+            new AdminZone(world.Registry, html),
+            new AdminInstance(world.Registry, new InstanceManager(world.Registry, NullLogger<InstanceManager>.Instance)),
+            new AdminAnnounce(world.Registry),
+            new AdminBan(world.Registry),
         ];
 
-        var registries = HandlerRegistries.CreateEmpty();
         registries.Admin.RegisterAll(handlers);
+        registries.Voiced.RegisterAll(
+        [
+            new ClassMasterCommands(
+                classMaster ?? ClassMasterData.Disabled,
+                data,
+                world.Registry,
+                NullLogger<ClassMasterCommands>.Instance),
+        ]);
         registries.Target.RegisterAll(TargetHandlers.Table.Values);
         var dispatcher = new AdminCommandHandler(adminData, registries, NullLogger<AdminCommandHandler>.Instance);
-        return new AdminFixture(world, data, adminData, sandbox, npcs, html, lifetime, shutdown, registries, dispatcher, spawner);
+        var voiced = new VoicedCommandHandler(registries, NullLogger<VoicedCommandHandler>.Instance);
+        return new AdminFixture(world, data, adminData, sandbox, npcs, html, lifetime, shutdown, registries, dispatcher, voiced, spawner);
     }
 
     /// <summary>A character of the sandbox point with the given access level, its notifier attached, and an inventory that can make items.</summary>
@@ -121,6 +160,9 @@ internal sealed class AdminFixture : IDisposable
 
     /// <summary>Runs a command line as the character, as a client's packet would.</summary>
     public bool Run(Player player, string command) => Dispatcher.OnCommand(player, command);
+
+    /// <summary>Runs a voiced line, which starts with a dot, as the chat dispatcher would.</summary>
+    public bool RunVoiced(Player player, string text) => Voiced.OnCommand(player, text);
 
     public void Dispose() => Lifetime.Dispose();
 }
