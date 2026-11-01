@@ -34,6 +34,13 @@ M12b was checked with MariaDB 10.4.32: `dotnet build L2.sln -warnaserror` is cle
 trainer's `python -m human.smoke_test` runs unchanged against it (exit 0, `world_objects=19`, `agents=4`, `tracked_npcs=15`, cleaned up). The real-client
 check of the administration is not run.
 
+M13 was checked with MariaDB 10.4.32: `dotnet build L2.sln -warnaserror` is clean; the solution passes 1,367 tests, 0 failed (930 in
+`L2.GameServer.Tests`, 174 in `L2.Integration.Tests`, 143 in `L2.Commons.Tests`, 74 in `L2.Network.Tests`, 40 in `L2.LoginServer.Tests` and 6 in
+`L2.GameServer.Rl.Tests`). The host starts both halves, the link, the listener and the bridge, writes the start-up report, and stops through the two
+ordered phases; its output is in [hardening.md](hardening.md#tests-and-checks). The trainer's `python -m human.smoke_test` runs unchanged after the
+change (exit 0, `world_objects=19`, `agents=4`, `tracked_npcs=15`, cleaned up). No real client session was run, so the ignored-opcode half of the
+exit criterion stays open, and no shutdown under client or trainer load was measured.
+
 M1 delivers: the Blowfish engine with the protocol's word order; the checksum and the XOR pass; the login cipher with its
 static and session phases; the game cipher with its rolling counter; the modulus scramble and raw RSA without padding; the
 password hash; and the transport. The transport is a listener, a client with a read loop and a write loop, frames, a packet

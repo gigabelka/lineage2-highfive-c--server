@@ -167,3 +167,5 @@ of the values is still not run.
 - `dotnet run --project src/L2.Host -- --role both --run-seconds 8` starts the login half, the link, the world, the client listener and the
   bridge, writes the start-up report, and stops through the two ordered phases and then the rest. The run is the check of the coordinator; a
   shutdown **under load** with a client and a trainer connected is not run, because neither the client nor a long trainer run is available here.
+- The trainer's `python -m human.smoke_test` runs unchanged against the build (exit 0, `world_objects=19`, `agents=4`, `tracked_npcs=15`, cleaned
+  up). It exercises the bridge, not the client packets, so it does not close the opcode check.

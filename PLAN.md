@@ -377,8 +377,9 @@ exposes its snapshot and the client host reports it at shutdown. The deviations 
 password sends no recovery mail, a failed read of the second password disconnects, and the audit's target is empty. A defect found while writing the
 appendices is fixed: `UserInfo` wrote zero in the ten attack and defence fields after the paperdoll, and now writes the calculators' values. No real client session was run, so the
 ignored-opcode list of the exit criterion is empty and that check stays open. The five appendices (`appendix-a` to `appendix-e`), `glossary.md` and the
-root `README.md` are written. The build is clean and the tests pass (two new test classes for the flood protectors and the second password, and the audit
-and the coordinator).
+root `README.md` are written. The build is clean, the solution passes 1,367 tests with MariaDB, the host starts and stops through the ordered phases, and
+the trainer's `smoke_test` runs unchanged against the build. The new tests are the flood protectors, the second password, the packet-debug switches, the GM
+audit and the coordinator.
 
 ## Sizing, risk and stop criteria
 
