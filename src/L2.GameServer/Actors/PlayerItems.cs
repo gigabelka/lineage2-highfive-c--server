@@ -140,6 +140,13 @@ public sealed partial class Player : IEquipListener
     /// </summary>
     public override WeaponType AttackType => Inventory.Weapon?.Template.WeaponType is { } type && type != WeaponType.None ? type : base.AttackType;
 
+    /// <summary>
+    /// The element of the character's attack: the worn weapon's attribute when it has one, otherwise the element of the highest power, as the reference's
+    /// <c>CreatureStat.getAttackElement</c> reads the weapon first.
+    /// </summary>
+    public override int AttackElement =>
+        Inventory.Weapon is { } weapon && weapon.AttackElementType >= 0 ? weapon.AttackElementType : base.AttackElement;
+
     /// <summary>The arrows of a bow, or the bolts of a crossbow, which the character spends on each shot. Null for any other attack.</summary>
     public override IAmmunition? Ammunition => HasActiveWeapon && AttackType.IsRanged() ? new InventoryAmmunition(this) : null;
 
@@ -169,6 +176,7 @@ public sealed partial class Player : IEquipListener
     /// <summary>Takes a worn item's functions off the character, and recomputes the penalties.</summary>
     void IEquipListener.OnUnequipped(ItemInstance item)
     {
+        item.RemoveElementBonus(this);
         Stats.RemoveOwner(item);
         RefreshEnchant4Skill(item);
         RefreshPenalties();
@@ -279,7 +287,8 @@ public sealed partial class Player : IEquipListener
 
     /// <summary>
     /// The paperdoll's worn item has its functions applied: each one without a condition, the enchant functions through <see cref="EnchantFuncs"/>, which
-    /// read the item's current enchant level.
+    /// read the item's current enchant level. The item's elemental attributes are applied too, as a power or a resistance, as the reference's inventory does
+    /// on equip.
     /// </summary>
     private void ApplyWornItem(ItemInstance item)
     {
@@ -294,6 +303,8 @@ public sealed partial class Player : IEquipListener
                 ? EnchantFuncs.Create(template, item, Inventory.EnchantHpBonuses)
                 : EffectFuncs.Create(template, item));
         }
+
+        item.ApplyElementBonus(this);
     }
 
     /// <summary>

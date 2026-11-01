@@ -42,6 +42,15 @@ public interface IPlayerNotifier
     /// <summary>Tells the client the result of an enchant attempt, as the reference's <c>EnchantResult</c> does.</summary>
     void SendEnchantResult(EnchantResultCode code);
 
+    /// <summary>
+    /// Asks the client to choose the item the elemental stone it just used will raise, as the reference's <c>ExChooseInventoryAttributeItem</c> does. The
+    /// stone's element and the highest level its kind reaches are shown with it.
+    /// </summary>
+    void SendAttributeEnchantChoice(ItemInstance stone);
+
+    /// <summary>Tells the client the power an attribute enchant attempt added, as the reference's <c>ExAttributeEnchantResult</c> does.</summary>
+    void SendAttributeEnchantResult(int powerToAdd);
+
     /// <summary>Tells the client what changed in the inventory, as the reference's <c>InventoryUpdate</c> does.</summary>
     void SendItemChanges(IReadOnlyList<ItemUpdate> changes);
 

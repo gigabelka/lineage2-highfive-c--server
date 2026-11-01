@@ -35,6 +35,12 @@ internal sealed class RecordingNotifier : IPlayerNotifier
     /// <summary>The result codes of the attempts.</summary>
     public List<EnchantResultCode> EnchantResults { get; } = [];
 
+    /// <summary>The elemental stones whose attribute choice the client was asked for.</summary>
+    public List<ItemInstance> AttributeEnchantChoices { get; } = [];
+
+    /// <summary>The powers the attribute enchant attempts reported.</summary>
+    public List<int> AttributeEnchantResults { get; } = [];
+
     /// <summary>The changes of each inventory update.</summary>
     public List<IReadOnlyList<ItemUpdate>> ItemChanges { get; } = [];
 
@@ -53,6 +59,10 @@ internal sealed class RecordingNotifier : IPlayerNotifier
     public void SendEnchantSupportResult(int objectId) => EnchantSupportResults.Add(objectId);
 
     public void SendEnchantResult(EnchantResultCode code) => EnchantResults.Add(code);
+
+    public void SendAttributeEnchantChoice(ItemInstance stone) => AttributeEnchantChoices.Add(stone);
+
+    public void SendAttributeEnchantResult(int powerToAdd) => AttributeEnchantResults.Add(powerToAdd);
 
     public void SendItemChanges(IReadOnlyList<ItemUpdate> changes) => ItemChanges.Add(changes);
 

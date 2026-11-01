@@ -92,4 +92,34 @@ public sealed class CharacterLoaderSaveTests
         store.StoredContainer(record.ObjectId, ItemLocation.Freight).Should().ContainSingle()
             .Which.Count.Should().Be(2);
     }
+
+    [Fact]
+    public void A_character_is_loaded_with_its_items_elemental_attributes()
+    {
+        var fixture = WorldFixture.Create();
+        var record = CharacterRecords.Create(WorldFixture.NextObjectId(), "Keeper", account: "account");
+        var store = new RecordingCharacterStore(record)
+            .WithItems(record.ObjectId, new StoredItem(7001, 2369, 1, 0, ItemLocation.Inventory, 0, [new StoredElement(0, 20)]));
+        var loader = new CharacterLoader(store, TestDatapack.Shared, fixture.Registry);
+
+        var player = loader.Load(record);
+
+        player.Inventory.Items.Should().ContainSingle().Which.GetElemental(0)!.Value.Should().Be(20, "the fire attribute comes back with the item");
+    }
+
+    [Fact]
+    public void Saving_a_character_writes_its_items_elemental_attributes()
+    {
+        var fixture = WorldFixture.Create();
+        var record = CharacterRecords.Create(WorldFixture.NextObjectId(), "Keeper", account: "account");
+        var store = new RecordingCharacterStore(record);
+        var loader = new CharacterLoader(store, TestDatapack.Shared, fixture.Registry);
+        var sword = new ItemInstance(9001, TestDatapack.Shared.Items.Find(2369)!, 1, 0, ItemLocation.Inventory, 0);
+        sword.SetElement(0, 20);
+        var player = new Player(fixture.Registry, record, PlayerFixtures.FighterTemplate, PlayerFixtures.LevelUps, new PlayerInventory([sword]));
+
+        loader.Save(player);
+
+        store.ListItems(record.ObjectId).Should().ContainSingle().Which.Elements.Should().Equal(new StoredElement(0, 20));
+    }
 }

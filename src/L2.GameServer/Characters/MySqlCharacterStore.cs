@@ -63,6 +63,14 @@ public sealed class MySqlCharacterStore(IDbConnectionFactory connections) : ICha
         ORDER BY object_id
         """;
 
+    // The elemental attributes of a set of items, read with the items themselves.
+    private const string ListElementalsSql = """
+        SELECT itemId AS ItemId, elemType AS Element, elemValue AS Value
+        FROM item_elementals
+        WHERE itemId IN @ObjectIds
+        ORDER BY itemId, elemType
+        """;
+
     // The items of a warehouse or a freight, which the character keeps while it is out of the world. The location is the table's loc value.
     private const string ListContainerItemsSql = """
         SELECT object_id AS ObjectId, item_id AS ItemId, CAST(count AS SIGNED) AS Count, enchant_level AS EnchantLevel, loc AS Location, loc_data AS Slot
@@ -79,16 +87,34 @@ public sealed class MySqlCharacterStore(IDbConnectionFactory connections) : ICha
         """;
 
     // The items a character carries and wears are replaced on each save: the carried and worn rows are deleted, then each item is inserted with its enchant
-    // level, its place and its slot. The custom types and the mana take the defaults, as they do for a new item.
+    // level, its place and its slot. The custom types and the mana take the defaults, as they do for a new item. The elemental attributes are replaced with
+    // them: the rows of every item the character holds are deleted before the item rows go, so a destroyed item leaves none behind.
     private const string DeleteCarriedItemsSql = "DELETE FROM items WHERE owner_id = @OwnerId AND loc IN ('INVENTORY', 'PAPERDOLL')";
+
+    private const string DeleteCarriedElementalsSql = """
+        DELETE FROM item_elementals WHERE itemId IN
+            (SELECT object_id FROM items WHERE owner_id = @OwnerId AND loc IN ('INVENTORY', 'PAPERDOLL'))
+        """;
 
     private const string InsertCarriedItemSql = """
         INSERT INTO items (owner_id, object_id, item_id, count, enchant_level, loc, loc_data, custom_type1, custom_type2, mana_left, time)
         VALUES (@OwnerId, @ObjectId, @ItemId, @Count, @EnchantLevel, @Location, @Slot, 0, 0, -1, 0)
         """;
 
+    private const string InsertElementalSql = "INSERT INTO item_elementals (itemId, elemType, elemValue) VALUES (@ItemId, @Element, @Value)";
+
     // A stored container is replaced on each save, the way the carried and worn items are.
     private const string DeleteContainerItemsSql = "DELETE FROM items WHERE owner_id = @OwnerId AND loc = @Location";
+
+    private const string DeleteContainerElementalsSql = """
+        DELETE FROM item_elementals WHERE itemId IN
+            (SELECT object_id FROM items WHERE owner_id = @OwnerId AND loc = @Location)
+        """;
+
+    // The character's items, and the elemental rows that point at them, are removed with it.
+    private const string DeleteCharacterElementalsSql = """
+        DELETE FROM item_elementals WHERE itemId IN (SELECT object_id FROM items WHERE owner_id = @ObjectId)
+        """;
 
     // The place and the vitals a character leaves the world with. The position and the counters are the reference's storeCharBase columns, the maxima
     // included: the reference writes them with the current values, since they change with the level and the worn items.
@@ -156,29 +182,48 @@ public sealed class MySqlCharacterStore(IDbConnectionFactory connections) : ICha
     public IReadOnlyList<StoredItem> ListItems(int ownerId)
     {
         using var connection = connections.Open();
-        return connection.Query<ItemRow>(ListItemsSql, new { OwnerId = ownerId })
+        var rows = connection.Query<ItemRow>(ListItemsSql, new { OwnerId = ownerId }).ToList();
+        var elementals = ReadElementals(connection, rows.Select(row => row.ObjectId).ToList());
+        return rows
             .Select(row => new StoredItem(
                 row.ObjectId,
                 row.ItemId,
                 row.Count,
                 row.EnchantLevel ?? 0,
                 row.Location == PaperdollLocation ? ItemLocation.Paperdoll : ItemLocation.Inventory,
-                row.Slot ?? 0))
+                row.Slot ?? 0,
+                elementals.GetValueOrDefault(row.ObjectId)))
             .ToList();
     }
 
     public IReadOnlyList<StoredItem> ListContainerItems(int ownerId, ItemLocation location)
     {
         using var connection = connections.Open();
-        return connection.Query<ItemRow>(ListContainerItemsSql, new { OwnerId = ownerId, Location = LocationName(location) })
+        var rows = connection.Query<ItemRow>(ListContainerItemsSql, new { OwnerId = ownerId, Location = LocationName(location) }).ToList();
+        var elementals = ReadElementals(connection, rows.Select(row => row.ObjectId).ToList());
+        return rows
             .Select(row => new StoredItem(
                 row.ObjectId,
                 row.ItemId,
                 row.Count,
                 row.EnchantLevel ?? 0,
                 location,
-                row.Slot ?? 0))
+                row.Slot ?? 0,
+                elementals.GetValueOrDefault(row.ObjectId)))
             .ToList();
+    }
+
+    /// <summary>The elemental rows of a set of items, grouped by the item's object id. No item means no query.</summary>
+    private static Dictionary<int, List<StoredElement>> ReadElementals(System.Data.IDbConnection connection, List<int> objectIds)
+    {
+        if (objectIds.Count == 0)
+        {
+            return [];
+        }
+
+        return connection.Query<ElementalRow>(ListElementalsSql, new { ObjectIds = objectIds })
+            .GroupBy(row => row.ItemId)
+            .ToDictionary(group => group.Key, group => group.Select(row => new StoredElement(row.Element, row.Value)).ToList());
     }
 
     /// <summary>Replaces the stored items of a warehouse or a freight in one transaction, as the carried items are replaced.</summary>
@@ -186,6 +231,7 @@ public sealed class MySqlCharacterStore(IDbConnectionFactory connections) : ICha
     {
         using var connection = connections.Open();
         using var transaction = connection.BeginTransaction();
+        connection.Execute(DeleteContainerElementalsSql, new { OwnerId = ownerId, Location = LocationName(location) }, transaction);
         connection.Execute(DeleteContainerItemsSql, new { OwnerId = ownerId, Location = LocationName(location) }, transaction);
         foreach (var item in items)
         {
@@ -199,6 +245,7 @@ public sealed class MySqlCharacterStore(IDbConnectionFactory connections) : ICha
                 Location = LocationName(location),
                 item.Slot,
             }, transaction);
+            InsertElementals(connection, transaction, item);
         }
 
         transaction.Commit();
@@ -233,14 +280,25 @@ public sealed class MySqlCharacterStore(IDbConnectionFactory connections) : ICha
         });
     }
 
+    /// <summary>Writes the elemental rows of an item that has just been inserted.</summary>
+    private static void InsertElementals(System.Data.IDbConnection connection, System.Data.IDbTransaction transaction, StoredItem item)
+    {
+        foreach (var elemental in item.Elements)
+        {
+            connection.Execute(InsertElementalSql, new { ItemId = item.ObjectId, elemental.Element, elemental.Value }, transaction);
+        }
+    }
+
     /// <summary>
     /// Replaces the carried and worn items of a character, in one transaction: the old rows are deleted and the new ones inserted, so a failed insert leaves
-    /// the character with the rows it had.
+    /// the character with the rows it had. The elemental attributes of the retired rows are deleted with them, and the new items' attributes are written after
+    /// each item.
     /// </summary>
     public void SaveItems(int ownerId, IReadOnlyList<StoredItem> items)
     {
         using var connection = connections.Open();
         using var transaction = connection.BeginTransaction();
+        connection.Execute(DeleteCarriedElementalsSql, new { OwnerId = ownerId }, transaction);
         connection.Execute(DeleteCarriedItemsSql, new { OwnerId = ownerId }, transaction);
         foreach (var item in items)
         {
@@ -254,6 +312,7 @@ public sealed class MySqlCharacterStore(IDbConnectionFactory connections) : ICha
                 Location = item.Location == ItemLocation.Paperdoll ? PaperdollLocation : InventoryLocation,
                 item.Slot,
             }, transaction);
+            InsertElementals(connection, transaction, item);
         }
 
         transaction.Commit();
@@ -335,6 +394,7 @@ public sealed class MySqlCharacterStore(IDbConnectionFactory connections) : ICha
     {
         using var connection = connections.Open();
         using var transaction = connection.BeginTransaction();
+        connection.Execute(DeleteCharacterElementalsSql, new { ObjectId = objectId }, transaction);
         connection.Execute(DeleteItemsSql, new { ObjectId = objectId }, transaction);
         connection.Execute(DeleteHennasSql, new { OwnerId = objectId }, transaction);
         connection.Execute(DeleteSummonSql, new { OwnerId = objectId }, transaction);
@@ -534,6 +594,16 @@ public sealed class MySqlCharacterStore(IDbConnectionFactory connections) : ICha
         public string? Location { get; set; }
 
         public int? Slot { get; set; }
+    }
+
+    /// <summary>One elemental attribute row of an item's <c>item_elementals</c> rows.</summary>
+    private sealed class ElementalRow
+    {
+        public int ItemId { get; set; }
+
+        public int Element { get; set; }
+
+        public int Value { get; set; }
     }
 
     /// <summary>One worn henna of the character's <c>character_hennas</c> rows.</summary>

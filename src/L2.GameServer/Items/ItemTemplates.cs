@@ -136,7 +136,48 @@ public sealed class ItemTemplates
             ExtractableItems: definition.CapsuledItems,
             Conditions: definition.Conditions,
             ExtractableCountMin: set.GetInt("extractableCountMin", 0),
-            ExtractableCountMax: set.GetInt("extractableCountMax", 0));
+            ExtractableCountMax: set.GetInt("extractableCountMax", 0),
+            ElementEnabled: set.GetBool("element_enabled", false),
+            BaseElements: BaseElementsOf(definition.Funcs));
+    }
+
+    /// <summary>
+    /// The elemental attributes the item's <c>stats</c> block gives it, as the reference's <c>ItemTemplate.attach</c> records them: a <c>firePower</c> or a
+    /// <c>fireRes</c> function holds the fire attribute, and the six elements are read the same way. A second function of an element replaces the value of
+    /// the first, as the reference's <c>setElementals</c> does, and keeps its place.
+    /// </summary>
+    private static List<Elemental> BaseElementsOf(IReadOnlyList<FuncTemplate> funcs)
+    {
+        List<Elemental>? elements = null;
+        foreach (var func in funcs)
+        {
+            var element = func.Stat switch
+            {
+                "firePower" or "fireRes" => Stats.Elements.Fire,
+                "waterPower" or "waterRes" => Stats.Elements.Water,
+                "windPower" or "windRes" => Stats.Elements.Wind,
+                "earthPower" or "earthRes" => Stats.Elements.Earth,
+                "holyPower" or "holyRes" => Stats.Elements.Holy,
+                "darkPower" or "darkRes" => Stats.Elements.Dark,
+                _ => Stats.Elements.None,
+            };
+            if (element == Stats.Elements.None)
+            {
+                continue;
+            }
+
+            elements ??= [];
+            if (elements.Find(record => record.Element == element) is { } existing)
+            {
+                existing.Value = (int)func.Value;
+            }
+            else
+            {
+                elements.Add(new Elemental(element, (int)func.Value));
+            }
+        }
+
+        return elements ?? [];
     }
 
     /// <summary>

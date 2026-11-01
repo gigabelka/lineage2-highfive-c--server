@@ -70,6 +70,15 @@ public sealed class Servitor : Summon
     public override bool IsServitor => true;
 
     /// <summary>
+    /// The elemental power of an attack: a servitor fights with its master's attributes, as the reference's <c>Servitor.getAttackElementValue</c> reads the
+    /// owner's.
+    /// </summary>
+    public override int AttackElementValue(int element) => Owner.AttackElementValue(element);
+
+    /// <summary>The elemental resistance: a servitor defends with its master's attributes, as its reference does.</summary>
+    public override int DefenseElementValue(int element) => Owner.DefenseElementValue(element);
+
+    /// <summary>
     /// Sets the item the servitor takes from its owner at each interval. The count is taken from the owner's inventory; when the owner has not enough, the
     /// servitor leaves.
     /// </summary>

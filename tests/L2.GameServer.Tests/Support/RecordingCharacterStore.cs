@@ -59,6 +59,13 @@ internal sealed class RecordingCharacterStore(params CharacterRecord[] character
         return this;
     }
 
+    /// <summary>The items the given character starts with, as the item table would hold them.</summary>
+    public RecordingCharacterStore WithItems(int ownerId, params StoredItem[] items)
+    {
+        _items[ownerId] = [.. items];
+        return this;
+    }
+
     /// <summary>The stored container of a character as the last save wrote it, or null when the store holds none.</summary>
     public IReadOnlyList<StoredItem>? StoredContainer(int ownerId, ItemLocation location) =>
         _containers.TryGetValue((ownerId, location), out var items) ? items : null;

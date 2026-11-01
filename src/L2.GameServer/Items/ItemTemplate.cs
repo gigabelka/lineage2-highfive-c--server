@@ -48,7 +48,9 @@ public sealed record ItemTemplate(
     IReadOnlyList<ExtractableProduct>? ExtractableItems = null,
     IReadOnlyList<ConditionBlock>? Conditions = null,
     int ExtractableCountMin = 0,
-    int ExtractableCountMax = 0)
+    int ExtractableCountMax = 0,
+    bool ElementEnabled = false,
+    IReadOnlyList<Elemental>? BaseElements = null)
 {
     /// <summary>The second type the item list writes: weapon.</summary>
     public const int Type2Weapon = 0;
@@ -81,6 +83,16 @@ public sealed record ItemTemplate(
 
     /// <summary>The conditions of the item, which the client's use checks. Empty for an item with none.</summary>
     public IReadOnlyList<ConditionBlock> UseConditions => Conditions ?? [];
+
+    /// <summary>
+    /// The elemental attributes the datapack gives the item itself, as the reference records the <c>firePower</c>, <c>fireRes</c> and like functions of an
+    /// item's <c>stats</c> block. They are read for the client's item entry; the statistics they carry are applied as the item's ordinary functions. Empty
+    /// for an item with none.
+    /// </summary>
+    public IReadOnlyList<Elemental> BaseElementals => BaseElements ?? [];
+
+    /// <summary>Whether a stone may be applied to the item, as the item's <c>element_enabled</c> says.</summary>
+    public bool IsElementable => ElementEnabled;
 
     /// <summary>Whether the item is a potion, which may be used during a cast and is consumed by its skill.</summary>
     public bool IsPotion => EtcType == EtcItemType.Potion;

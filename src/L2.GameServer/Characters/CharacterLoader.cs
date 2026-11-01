@@ -70,11 +70,7 @@ public sealed class CharacterLoader(ICharacterStore store, GameData data, WorldR
             player.ClassId,
             player.BaseClassId,
             player.IsNoble));
-        store.SaveItems(
-            player.ObjectId,
-            player.Inventory.Items
-                .Select(item => new StoredItem(item.ObjectId, item.ItemId, item.Count, item.EnchantLevel, item.Location, item.Slot))
-                .ToList());
+        store.SaveItems(player.ObjectId, ToStored(player.Inventory.Items));
         store.SaveContainerItems(player.ObjectId, ItemLocation.Warehouse, ToStored(player.Warehouse.Items));
         store.SaveContainerItems(player.ObjectId, ItemLocation.Freight, ToStored(player.Freight.Items));
         store.SaveHennas(
@@ -128,10 +124,25 @@ public sealed class CharacterLoader(ICharacterStore store, GameData data, WorldR
     {
         var template = data.Items.Find(stored.ItemId)
             ?? throw new InvalidDataException($"Item {stored.ItemId} of character {ownerId} is not in the datapack.");
-        return new ItemInstance(stored.ObjectId, template, stored.Count, stored.EnchantLevel, stored.Location, stored.Slot);
+        var item = new ItemInstance(stored.ObjectId, template, stored.Count, stored.EnchantLevel, stored.Location, stored.Slot);
+        foreach (var elemental in stored.Elements)
+        {
+            item.SetElement(elemental.Element, elemental.Value);
+        }
+
+        return item;
     }
 
-    /// <summary>The stored rows of a container, as the store writes them.</summary>
+    /// <summary>The stored rows of a container, as the store writes them, with the elemental attributes of each item.</summary>
     private static List<StoredItem> ToStored(IReadOnlyList<ItemInstance> items) =>
-        items.Select(item => new StoredItem(item.ObjectId, item.ItemId, item.Count, item.EnchantLevel, item.Location, item.Slot)).ToList();
+        items
+            .Select(item => new StoredItem(
+                item.ObjectId,
+                item.ItemId,
+                item.Count,
+                item.EnchantLevel,
+                item.Location,
+                item.Slot,
+                item.Elementals.Select(elemental => new StoredElement(elemental.Element, elemental.Value)).ToList()))
+            .ToList();
 }

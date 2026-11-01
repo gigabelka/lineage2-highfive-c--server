@@ -38,6 +38,16 @@ internal static class ItemPackets
         writer.Write(enchantObjectId);
     });
 
+    /// <summary>The client asks for the attribute enchant of an item, or cancels with -1.</summary>
+    public static byte[] RequestEnchantItemAttribute(int objectId) => Build(0xD0, writer =>
+    {
+        writer.Write((ushort)0x35);
+        writer.Write(objectId);
+    });
+
+    /// <summary>The client cancels the enchant it started with a scroll.</summary>
+    public static byte[] CancelEnchantItem() => Build(0xD0, writer => writer.Write((ushort)0x4E));
+
     /// <summary>The client asks to draw a henna: its dye id.</summary>
     public static byte[] RequestHennaEquip(int dyeId) => Build(0x6F, writer => writer.Write(dyeId));
 
@@ -197,6 +207,33 @@ internal static class ItemPackets
 
     /// <summary>The support item's object id, or zero for a refusal, of an <c>ExPutEnchantSupportItemResult</c>.</summary>
     public static int ReadPutEnchantSupportResult(byte[] payload) => ReadExtendedResult(payload, 0x82, "ExPutEnchantSupportItemResult");
+
+    /// <summary>The stone's item id, the six element flags and the highest level, of an <c>ExChooseInventoryAttributeItem</c>.</summary>
+    public static (int ItemId, IReadOnlyList<int> Elements, int MaxLevel) ReadChooseInventoryAttributeItem(byte[] payload)
+    {
+        var reader = new PayloadReader(payload);
+        reader.ExpectOpcode(0xFE, "ExChooseInventoryAttributeItem");
+        var id = BinaryPrimitives.ReadUInt16LittleEndian(payload.AsSpan(1));
+        if (id != 0x62)
+        {
+            throw new InvalidDataException($"The packet was extended id 0x{id:X4}, not ExChooseInventoryAttributeItem 0x0062.");
+        }
+
+        reader.Skip(sizeof(ushort));
+        var itemId = reader.Int32();
+        var elements = new List<int>(6);
+        for (var element = 0; element < 6; element++)
+        {
+            elements.Add(reader.Int32());
+        }
+
+        var maxLevel = reader.Int32();
+        reader.ExpectEnd();
+        return (itemId, elements, maxLevel);
+    }
+
+    /// <summary>The power an attribute enchant attempt added, of an <c>ExAttributeEnchantResult</c>.</summary>
+    public static int ReadAttributeEnchantResult(byte[] payload) => ReadExtendedResult(payload, 0x61, "ExAttributeEnchantResult");
 
     /// <summary>The result code, the crystal id and the count of an <c>EnchantResult</c>.</summary>
     public static (int Result, int Crystal, long Count) ReadEnchantResult(byte[] payload)

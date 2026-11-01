@@ -20,6 +20,15 @@ public sealed partial class Player
     /// <summary>The support item the character chose, or <see cref="NoObject"/> when it chose none.</summary>
     public int ActiveEnchantSupportItemId { get; private set; } = NoObject;
 
+    /// <summary>
+    /// The elemental stone the character used, which the attribute enchant applies to the item the next <c>RequestExEnchantItemAttribute</c> names, or
+    /// <see cref="NoObject"/> when there is none.
+    /// </summary>
+    public int ActiveEnchantAttrItemId { get; private set; } = NoObject;
+
+    /// <summary>Sets the elemental stone of the attribute enchant, or clears it.</summary>
+    public void SetActiveEnchantAttrItemId(int objectId) => ActiveEnchantAttrItemId = objectId;
+
     /// <summary>The time the target was chosen, in milliseconds since the epoch, or zero when it has not been chosen.</summary>
     public long ActiveEnchantTimestamp { get; private set; }
 

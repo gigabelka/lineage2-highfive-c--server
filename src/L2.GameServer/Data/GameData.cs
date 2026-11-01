@@ -19,6 +19,7 @@ public sealed record GameData(
     EnchantHpBonuses EnchantHpBonuses,
     EnchantItemData EnchantItems,
     EnchantItemGroups EnchantGroups,
+    ElementalAttributeData Elementals,
     DatapackRegistries Registries)
 {
     /// <summary>Loads the tables. A missing or malformed file raises an exception that names the file.</summary>
@@ -42,6 +43,7 @@ public sealed record GameData(
             EnchantHpBonuses.Load(Path.Combine(data, "stats", "enchantHPBonus.xml")),
             EnchantItemData.Load(Path.Combine(data, "EnchantItemData.xml"), items),
             EnchantItemGroups.Load(Path.Combine(data, "EnchantItemGroups.xml")),
+            ElementalAttributeData.Load(Path.Combine(data, "ElementalAttributeData.xml"), items),
             new DatapackRegistries(data, options.CustomNpcs, options.CustomSkills));
     }
 }

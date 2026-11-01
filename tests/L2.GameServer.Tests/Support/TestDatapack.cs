@@ -28,6 +28,7 @@ internal static class TestDatapack
         File.WriteAllText(Path.Combine(root, "data", "stats", "enchantHPBonus.xml"), EnchantHpBonusXml);
         File.WriteAllText(Path.Combine(root, "data", "EnchantItemData.xml"), EmptyListXml);
         File.WriteAllText(Path.Combine(root, "data", "EnchantItemGroups.xml"), EmptyListXml);
+        File.WriteAllText(Path.Combine(root, "data", "ElementalAttributeData.xml"), EmptyListXml);
         File.WriteAllText(Path.Combine(root, "data", "stats", "hennaList.xml"), HennasXml);
         File.WriteAllText(Path.Combine(templates, "Fighter.xml"), Template(0, con: 33, men: 30));
         File.WriteAllText(Path.Combine(templates, "Warrior.xml"), Template(1, con: 33, men: 30));

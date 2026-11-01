@@ -82,6 +82,8 @@ internal static class GameClientPackets
         [ExtendedGameClientOpcodes.RequestEx2ndPasswordReq] = new(GameClientState.Authenticated, () => new RequestEx2ndPasswordReqPacket()),
         [ExtendedGameClientOpcodes.RequestExTryToPutEnchantTargetItem] = new(GameClientState.InGame, () => new RequestExTryToPutEnchantTargetItemPacket()),
         [ExtendedGameClientOpcodes.RequestExTryToPutEnchantSupportItem] = new(GameClientState.InGame, () => new RequestExTryToPutEnchantSupportItemPacket()),
+        [ExtendedGameClientOpcodes.RequestExCancelEnchantItem] = new(GameClientState.InGame, () => new RequestExCancelEnchantItemPacket()),
+        [ExtendedGameClientOpcodes.RequestExEnchantItemAttribute] = new(GameClientState.InGame, () => new RequestExEnchantItemAttributePacket()),
     };
 }
 

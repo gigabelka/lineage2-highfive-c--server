@@ -105,6 +105,7 @@ public static class GameServerRegistration
         services.AddSingleton<IItemHandler, Shots>();
         services.AddSingleton<IItemHandler, ItemSkills>();
         services.AddSingleton<IItemHandler, ExtractableItems>();
+        services.AddSingleton<IItemHandler, EnchantAttributeHandler>();
         services.AddHostedService<GameWorldBootstrap>();
         return services;
     }

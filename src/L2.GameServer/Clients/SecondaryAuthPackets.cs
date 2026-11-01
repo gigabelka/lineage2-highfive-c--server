@@ -19,6 +19,12 @@ internal static class ExtendedGameClientOpcodes
 
     /// <summary>The client chose the support item of the enchant.</summary>
     public const ushort RequestExTryToPutEnchantSupportItem = 0x4D;
+
+    /// <summary>The client cancels the enchant it started with a scroll.</summary>
+    public const ushort RequestExCancelEnchantItem = 0x4E;
+
+    /// <summary>The client asks for the elemental attribute of the item it chose with a stone.</summary>
+    public const ushort RequestExEnchantItemAttribute = 0x35;
 }
 
 /// <summary>The second-level ids of the extended server packets the port writes.</summary>
@@ -33,6 +39,12 @@ internal static class ExtendedGameServerOpcodes
 
     /// <summary>The answer to choosing the support item: its object id, or zero for a refusal.</summary>
     public const ushort ExPutEnchantSupportItemResult = 0x82;
+
+    /// <summary>The power the attribute enchant added to the item.</summary>
+    public const ushort ExAttributeEnchantResult = 0x61;
+
+    /// <summary>The elemental stone's element and level, shown while the client chooses the item to raise.</summary>
+    public const ushort ExChooseInventoryAttributeItem = 0x62;
 }
 
 /// <summary>

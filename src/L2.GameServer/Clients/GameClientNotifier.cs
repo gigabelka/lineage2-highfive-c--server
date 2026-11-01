@@ -15,7 +15,7 @@ namespace L2.GameServer.Clients;
 /// The notifications of a character that a game client drives: the page of an administrative command, the messages that answer one, the item list, the
 /// character's own info, a teleport, a revival and a death. A character without a client has no notifier, and nothing here is sent to one that is gone.
 /// </summary>
-internal sealed class GameClientNotifier(GameClient client, Player player, ExperienceTable experience) : IPlayerNotifier
+internal sealed class GameClientNotifier(GameClient client, Player player, ExperienceTable experience, Data.ElementalAttributeData elementals) : IPlayerNotifier
 {
     public void SendHtml(string html) => client.WritePacket(new NpcHtmlMessagePacket(html));
 
@@ -36,6 +36,14 @@ internal sealed class GameClientNotifier(GameClient client, Player player, Exper
     public void SendEnchantSupportResult(int objectId) => client.WritePacket(new ExPutEnchantSupportItemResultPacket(objectId));
 
     public void SendEnchantResult(EnchantResultCode code) => client.WritePacket(new EnchantResultPacket(code));
+
+    public void SendAttributeEnchantChoice(ItemInstance stone) =>
+        client.WritePacket(new ExChooseInventoryAttributeItemPacket(
+            stone.ItemId,
+            elementals.ElementOf(stone.ItemId),
+            elementals.Find(stone.ItemId)?.Type.MaxLevel() ?? 0));
+
+    public void SendAttributeEnchantResult(int powerToAdd) => client.WritePacket(new ExAttributeEnchantResultPacket(powerToAdd));
 
     public void SendItemChanges(IReadOnlyList<ItemUpdate> changes)
     {

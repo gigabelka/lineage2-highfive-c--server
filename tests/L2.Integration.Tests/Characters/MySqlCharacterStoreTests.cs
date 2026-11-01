@@ -175,6 +175,31 @@ public sealed class MySqlCharacterStoreTests
     }
 
     [SkippableFact]
+    public async Task Elemental_attributes_are_read_and_written_with_the_items_and_removed_with_them()
+    {
+        Skip.IfNot(TestServer.IsConfigured, TestServer.SkipReason);
+        await using var schema = await TemporarySchema.CreateInstalledAsync();
+        await schema.ExecuteAsync(InsertHero);
+        await using var factory = new MySqlDbConnectionFactory(schema.Settings);
+        var store = new MySqlCharacterStore(factory);
+
+        store.SaveItems(1000, [new StoredItem(7001, 2369, 1, 0, ItemLocation.Inventory, 0, [new StoredElement(0, 20), new StoredElement(1, 6)])]);
+
+        var loaded = store.ListItems(1000).Should().ContainSingle().Subject;
+        loaded.Elements.Should().BeEquivalentTo([new StoredElement(0, 20), new StoredElement(1, 6)]);
+        (await schema.ScalarAsync("SELECT COUNT(*) FROM item_elementals WHERE itemId = 7001")).Should().Be(2L);
+
+        store.SaveItems(1000, [new StoredItem(7001, 2369, 1, 0, ItemLocation.Inventory, 0)]);
+
+        (await schema.ScalarAsync("SELECT COUNT(*) FROM item_elementals WHERE itemId = 7001")).Should().Be(0L, "the item lost its attributes");
+
+        store.SaveItems(1000, [new StoredItem(7002, 2369, 1, 0, ItemLocation.Inventory, 0, [new StoredElement(0, 25)])]);
+        store.Delete(1000);
+
+        (await schema.ScalarAsync("SELECT COUNT(*) FROM item_elementals")).Should().Be(0L, "the character's attributes leave with its items");
+    }
+
+    [SkippableFact]
     public async Task A_stored_servitor_is_saved_replaced_read_back_and_removed_for_its_owner()
     {
         Skip.IfNot(TestServer.IsConfigured, TestServer.SkipReason);

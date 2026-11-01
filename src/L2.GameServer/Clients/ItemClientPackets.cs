@@ -1,6 +1,7 @@
 #nullable enable
 // Ported from L2J Mobius CT 2.6, java/org/l2jmobius/gameserver/network/clientpackets/{UseItem,RequestEnchantItem,RequestExTryToPutEnchantTargetItem,
-// RequestExTryToPutEnchantSupportItem}.java (the packets of using an item and of the three steps of an enchant) (MIT, Copyright (c) 2013 L2jMobius).
+// RequestExTryToPutEnchantSupportItem,RequestExCancelEnchantItem,RequestExEnchantItemAttribute}.java (the packets of using an item, of the three steps of an
+// enchant and of the attribute enchant) (MIT, Copyright (c) 2013 L2jMobius).
 // See NOTICE in the repository root.
 using L2.Network.Packets;
 
@@ -96,4 +97,34 @@ internal sealed class RequestExTryToPutEnchantSupportItemPacket : ReadablePacket
     }
 
     public override void Run() => Owner.TryPutEnchantSupport(_supportObjectId, _enchantObjectId);
+}
+
+/// <summary>
+/// The client asks for the elemental attribute of an item, with the stone it used earlier. The packet carries the item's object id, and -1 for a cancel; the
+/// reference's <c>RequestExEnchantItemAttribute</c>.
+/// </summary>
+internal sealed class RequestExEnchantItemAttributePacket : ReadablePacket<GameClient>
+{
+    private int _objectId;
+
+    public override bool Read(ref PacketReader reader)
+    {
+        if (reader.Remaining < sizeof(int))
+        {
+            return false;
+        }
+
+        _objectId = reader.ReadInt32();
+        return true;
+    }
+
+    public override void Run() => Owner.RequestAttributeEnchant(_objectId);
+}
+
+/// <summary>The client cancels the enchant it started with a scroll. The packet carries nothing; the reference's <c>RequestExCancelEnchantItem</c>.</summary>
+internal sealed class RequestExCancelEnchantItemPacket : ReadablePacket<GameClient>
+{
+    public override bool Read(ref PacketReader reader) => true;
+
+    public override void Run() => Owner.CancelEnchant();
 }

@@ -7,6 +7,7 @@ using L2.GameServer.Actors;
 using L2.GameServer.Characters;
 using L2.GameServer.Data;
 using L2.GameServer.Items;
+using L2.GameServer.Stats;
 using L2.GameServer.World;
 using L2.Network.Packets;
 
@@ -147,11 +148,11 @@ internal sealed class UserInfoPacket(Player player, ExperienceTable experience) 
         writer.WriteInt32(DefaultTitleColor);
         writer.WriteInt32(0); // the cursed weapon level
         writer.WriteInt32(0); // the transformation
-        writer.WriteInt16(-2); // the attack element: none, which the reference gives a weapon without elementals
-        writer.WriteInt16(0); // the attack element power
+        writer.WriteInt16((short)player.AttackElement);
+        writer.WriteInt16((short)player.AttackElementValue(player.AttackElement));
         for (var element = 0; element < 6; element++)
         {
-            writer.WriteInt16(0); // the defence against each element
+            writer.WriteInt16((short)player.DefenseElementValue(element));
         }
 
         writer.WriteInt32(0); // the agathion
@@ -165,17 +166,13 @@ internal sealed class UserInfoPacket(Player player, ExperienceTable experience) 
 
 /// <summary>
 /// The items the character owns. Each item is written with its object id, its id, its place, its count, its second type, whether it is worn, its
-/// body part, its enchant level and its mana and time. The starting items carry no elemental attribute and no enchant option, so those are written
-/// with the reference's defaults. The item list has no inventory block.
+/// body part, its enchant level, its mana and time, its elemental attack and defence and its enchant options. The item list has no inventory block.
 /// </summary>
 internal sealed class ItemListPacket(IReadOnlyList<ItemInstance> items, bool showWindow) : WritablePacket<GameClient>
 {
     /// <summary>The mana of an item that is not a shadow item, and the time of an item that has no time limit, as the reference writes them.</summary>
     private const int NoMana = -1;
     private const int NoTime = -9999;
-
-    /// <summary>The attack element of an item with none, and the power of an item with no element.</summary>
-    private const short NoElement = -2;
 
     protected override bool Write(GameClient client, PacketWriter writer)
     {
@@ -207,11 +204,11 @@ internal sealed class ItemListPacket(IReadOnlyList<ItemInstance> items, bool sho
         writer.WriteInt32(0); // the augmentation
         writer.WriteInt32(NoMana);
         writer.WriteInt32(NoTime);
-        writer.WriteInt16(NoElement);
-        writer.WriteInt16(0); // the attack element power
+        writer.WriteInt16((short)item.AttackElementType);
+        writer.WriteInt16((short)item.AttackElementPower);
         for (var element = 0; element < 6; element++)
         {
-            writer.WriteInt16(0); // the defence against each element
+            writer.WriteInt16((short)item.ElementDefenceValue(element));
         }
 
         for (var option = 0; option < 3; option++)
@@ -316,6 +313,39 @@ internal sealed class ExPutEnchantSupportItemResultPacket(int result) : Writable
         writer.WriteByte(GameServerOpcodes.Extended);
         writer.WriteInt16((short)ExtendedGameServerOpcodes.ExPutEnchantSupportItemResult);
         writer.WriteInt32(result);
+        return true;
+    }
+}
+
+/// <summary>
+/// The elemental stone the character used, shown while it chooses the item to raise. The stone's item id comes first, then one flag for each of the six
+/// elements, then the highest level the stone's kind reaches, as the reference's <c>ExChooseInventoryAttributeItem</c> writes them.
+/// </summary>
+internal sealed class ExChooseInventoryAttributeItemPacket(int itemId, int element, int maxLevel) : WritablePacket<GameClient>
+{
+    protected override bool Write(GameClient client, PacketWriter writer)
+    {
+        writer.WriteByte(GameServerOpcodes.Extended);
+        writer.WriteInt16((short)ExtendedGameServerOpcodes.ExChooseInventoryAttributeItem);
+        writer.WriteInt32(itemId);
+        for (var candidate = Elements.Fire; candidate <= Elements.Dark; candidate++)
+        {
+            writer.WriteInt32(candidate == element ? 1 : 0);
+        }
+
+        writer.WriteInt32(maxLevel);
+        return true;
+    }
+}
+
+/// <summary>The power an attribute enchant added to the item, as the reference's <c>ExAttributeEnchantResult</c> writes it.</summary>
+internal sealed class ExAttributeEnchantResultPacket(int powerToAdd) : WritablePacket<GameClient>
+{
+    protected override bool Write(GameClient client, PacketWriter writer)
+    {
+        writer.WriteByte(GameServerOpcodes.Extended);
+        writer.WriteInt16((short)ExtendedGameServerOpcodes.ExAttributeEnchantResult);
+        writer.WriteInt32(powerToAdd);
         return true;
     }
 }

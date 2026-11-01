@@ -393,7 +393,7 @@ public abstract class Creature(WorldRegistry registry, int objectId, string name
     }
 
     /// <summary>The element of the creature's attack: the element with the highest power, or -2 when every power is zero, as the reference returns.</summary>
-    public int AttackElement
+    public virtual int AttackElement
     {
         get
         {
@@ -414,11 +414,11 @@ public abstract class Creature(WorldRegistry registry, int objectId, string name
     }
 
     /// <summary>The power of an element for an attack. An element outside the six gives 0.</summary>
-    public int AttackElementValue(int element) =>
+    public virtual int AttackElementValue(int element) =>
         element is >= Elements.Fire and <= Elements.Dark ? (int)CalcStat(PowerStat(element), Base.ElementPower(element), null, null) : 0;
 
     /// <summary>The resistance of an element for a defence. An element outside the six gives 0.</summary>
-    public int DefenseElementValue(int element) =>
+    public virtual int DefenseElementValue(int element) =>
         element is >= Elements.Fire and <= Elements.Dark ? (int)CalcStat(ResistanceStat(element), Base.ElementResistance(element), null, null) : 0;
 
     /// <summary>The class of the creature's attack. A weapon in hand gives the weapon's class, which the items of M9a provide; without one, the base.</summary>

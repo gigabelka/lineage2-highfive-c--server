@@ -217,6 +217,54 @@ public sealed partial class GameClient
     private bool IsEnchantable(ItemInstance item) => (_services.Enchant ?? EnchantSettings.Shipped).IsEnchantable(item);
 
     /// <summary>
+    /// The client asks for the attribute of the item it chose with the elemental stone it used. <see cref="AttributeEnchant"/> runs the reference's checks and
+    /// the roll; this method sends the line, the changes, the power and the character's info, as the reference's packet does.
+    /// </summary>
+    internal void RequestAttributeEnchant(int objectId)
+    {
+        var player = Player;
+        if (player is null)
+        {
+            return;
+        }
+
+        var result = AttributeEnchant.Run(
+            player,
+            objectId,
+            _services.Data.Elementals,
+            _services.Enchant ?? EnchantSettings.Shipped,
+            Random.Shared.NextDouble() * 100);
+        if (result.Message is not null)
+        {
+            player.Notifier?.SendMessage(result.Message);
+        }
+
+        if (result.Status != AttributeEnchantStatus.Attempted)
+        {
+            return;
+        }
+
+        player.Notifier?.SendItemChanges(result.Changes);
+        player.Notifier?.SendAttributeEnchantResult(result.PowerToAdd);
+        player.Notifier?.SendUserInfo();
+    }
+
+    /// <summary>
+    /// The client cancels the enchant it started with a scroll. The reference answers with the error result and clears the active scroll.
+    /// </summary>
+    internal void CancelEnchant()
+    {
+        var player = Player;
+        if (player is null)
+        {
+            return;
+        }
+
+        player.Notifier?.SendEnchantResult(EnchantResultCode.Error);
+        player.SetActiveEnchantItemId(Player.NoObject);
+    }
+
+    /// <summary>
     /// Whether the conditions of the item hold for the character. A check the port does not evaluate refuses the use and is logged once, as the port
     /// refuses a skill whose condition it cannot test.
     /// </summary>
