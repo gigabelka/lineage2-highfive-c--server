@@ -202,7 +202,10 @@ finalizer do, without the packets. `Start` checks, in the reference's order:
 2. A channelled skill is refused with `NotSupportedException`: the channelling loop comes later. A skill that spends an item is refused with `ItemMissing` when the caster does not hold the count, and otherwise the count is taken from its inventory when the cast starts (M10a).
 3. The effects of the skill are created now. A stub effect throws here, before the caster changes anything.
 4. A toggle that is running is stopped, and the result says so (`Toggled`).
-5. The caster is not casting (`Busy`), not in the reuse delay of the skill (`Reuse`), and, for a magic skill that is not static, not muted (`Muted`).
+5. The caster is not casting (`Busy`), not in the reuse delay of the skill (`Reuse`), and, for a magic skill that is not static, not muted (`Muted`). A
+   character that asks for another skill while a cast is under way is refused `Busy`, but the skill is kept as its queued skill, and it starts when the
+   running cast lands. The same skill again, or one in its reuse delay, is not kept. A cast that starts clears the queue, and an aborted cast does not
+   start it.
 6. The MP covers the skill's cost and its initial cost (`NotEnoughMp`), and the HP is above the skill's HP cost (`NotEnoughHp`).
 7. The preconditions of the level hold for the caster and the target (`Conditions`, see [Conditions](#conditions)).
 8. The objects the skill reaches are decided, and the cast's target is chosen as the reference does: an aura or a ground skill is aimed at the
@@ -416,14 +419,16 @@ attach condition and its apply condition do. The checks the first wave evaluates
 | `player canResurrect` | The target is a dead character or summon that is not resurrection-blocked and has no offer waiting. A skill with an affect range always holds. The value of the datapack decides. |
 | `player canSummon` | The caster is a character with no summon out. The mount and the protection checks are not ported. |
 | `target race` | The target's race is the value. A monster's race is its template's `race` element, and a character's is its race. |
-| `using kind` | A monster's attack type is one of the names. A character's weapon is refused with `NotSupportedException` until M9a, which gives the item templates their weapon type. |
+| `using kind` | The names are weapon classes and armour classes, as the reference's `ConditionUsingItemType` reads them. A monster's attack type is one of the weapon names, and no armour name holds for it. A character's weapon is the class of the weapon in its right hand, its shield is the shield in its left hand, and its armour is read from its chest and legs as the reference reads them (a full armour is its chest; a chest and legs of different classes hold only `NONE`). |
 
 Every other check throws `NotSupportedException`, so a skill that needs one is refused before it takes effect, and a name the registry does not know
 throws `InvalidDataException`. The reference's messages for a failed check are not sent. A failed precondition refuses the cast with
 `Conditions`. A stat function with a condition is refused, because the calculator would need the effector of the buff to evaluate it.
 
-The trainers' skills that need the character's weapon (Power Strike and Mortal Blow, with their `using kind`, and Shield Stun) cannot be cast
-until M9a. Disrupt Undead is cast on an undead monster, and Resurrection on a dead character.
+The trainers' skills that need the character's weapon (Power Strike and Mortal Blow, with their `using kind`, and Shield Stun) are cast when the
+character wears the class they name. Before M9a the check of a character threw `NotSupportedException`, and the bridge counted every such cast as a
+failed action; M9a's item templates made the check possible, and it is read from the worn items now. Disrupt Undead is cast on an undead monster,
+and Resurrection on a dead character.
 
 ## Target handlers
 

@@ -113,7 +113,20 @@ public static class SkillCastFlow
 
         if (caster.IsCastingNow)
         {
+            // The reference queues a character's skill that is asked for during a cast, and refuses the request for now. The same skill again, and one in
+            // its reuse delay, are refused and not queued.
+            if (caster is Player queuer && caster.Cast is { } running && running.Skill.Id != skill.Id && !caster.IsSkillDisabled(skill))
+            {
+                queuer.QueuedSkill = skill;
+            }
+
             return Refused(SkillCastRefusal.Busy);
+        }
+
+        // A request that starts a cast clears the queue, as the reference's useMagic does before its checks.
+        if (caster is Player starter)
+        {
+            starter.QueuedSkill = null;
         }
 
         if (caster.IsSkillDisabled(skill))
@@ -218,7 +231,30 @@ public static class SkillCastFlow
         }
 
         CallSkill(caster, skill, cast.Targets);
+        StartQueued(caster);
         return new SkillCastOutcome(skill, Landed: true, Reached: cast.Targets);
+    }
+
+    /// <summary>
+    /// Starts the skill a character asked for while the cast that just landed was under way. The skill takes the character's current target, as the
+    /// reference's queued use does. A refusal is dropped, as the reference drops it; a skill the port cannot cast is dropped as the bridge refuses it.
+    /// </summary>
+    private static void StartQueued(Creature caster)
+    {
+        if (caster is not Player player || player.QueuedSkill is not { } queued)
+        {
+            return;
+        }
+
+        player.QueuedSkill = null;
+        try
+        {
+            Start(caster, queued, caster.Target as Creature);
+        }
+        catch (NotSupportedException)
+        {
+            // The queued skill has a part the port does not run yet; it is dropped here, as the bridge drops a refused cast.
+        }
     }
 
     /// <summary>

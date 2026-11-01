@@ -46,7 +46,7 @@ The actions:
 | `NoOp` | Accepted, does nothing. |
 | `MoveTo`, `MoveRelative` | Give up the attack and walk. A walk the movement refuses (a root, a stun, a death) is refused. |
 | `Attack` | The agent walks into reach of the target and strikes again each time its attack ends, until the target is dead or gone. Its automatic shots are used first. |
-| `UseSkill` | Casts a skill the agent knows at a target in its instance, or on itself when the target is zero. A skill that spends an item takes it from the agent's inventory when the cast starts, and the reagent is topped up first (see below). A cast that lands on a monster sends the servitor after it. |
+| `UseSkill` | Casts a skill the agent knows at a target in its instance, or on itself when the target is zero. A skill that spends an item takes it from the agent's inventory when the cast starts, and the reagent is topped up first (see below). A request made while another cast is under way is refused and counted in `actions_failed`, but the skill is kept: it starts when the running cast lands, as the reference's queued skill does. A cast that lands on a monster sends the servitor after it. |
 | `Stop` | Gives up the attack and the cast, stops the walk. |
 | `EquipItem` | Puts on the first carried item of the id. An item the agent does not carry, or one that cannot be worn, is refused and counted in `actions_failed`. |
 
@@ -69,9 +69,10 @@ The servitor fields are the summon of the agent when one is out, and zero while 
 The events are the damage of a physical attack that landed, and a death. Each agent gets an event once when it is the attacker and once when it is the
 target, and never twice for one event.
 
-- The port reports the damage of **physical attacks**, which is what the reference's notice covers too. The damage of a skill's effects, such as a
-  magical damage or a damage over time, is not reported, because the port raises no notice for it. This is a gap against the trainer's reward, and it is
-  recorded for M11.
+- The port reports the damage of **physical attacks** only, and so does the reference. Its `ON_CREATURE_DAMAGE_RECEIVED` notice, which its bridge's
+  event collector listens to, is raised by `notifyDamageReceived`, and that is called on the attack path alone (`Creature.java`). The damage of a
+  skill's effects, such as a magical damage or a damage over time, is therefore not an event on either server, and the trainer's damage reward, which
+  reads the events, does not count it. This is parity to keep, not a gap.
 - The notices are raised on the tick that lands the hit, so an event can reach the trainer one tick after the action that caused it.
 - A death carries its killer when the damage that caused it is known.
 
@@ -144,7 +145,6 @@ possible and is the known risk of the threading model. Serialising the world is 
   given the kit, so the granted items are added to it and the ones worn take their slots.
 - **The first automatic shot is spent at creation and at every reset**, as the reference's recharge does. The count a charge takes is the weapon's
   datapack count (`soulshots`, `spiritshots`), which the reference's handler is the source for.
-- **Skill damage is not an event** (see [Events](#events)).
 - **Agent lookup is by the agent account** (see [Agents](#agents)).
 - **`actions_failed` counts refusals the port can see**: a dead character, a target that is missing, dead or in another instance, a skill that is unknown or
   in its reuse delay, a skill that cannot be cast, an item the agent does not carry or cannot wear, and a walk the movement refuses. A walk or attack that

@@ -4,6 +4,7 @@ using L2.GameServer.Characters;
 using L2.GameServer.Data;
 using L2.GameServer.Groups;
 using L2.GameServer.Items;
+using L2.GameServer.Skills;
 using L2.GameServer.Stats;
 using L2.GameServer.World;
 
@@ -103,6 +104,12 @@ public sealed partial class Player : Playable
 
     /// <summary>The summon that is out: a servitor, and a pet once the pets are ported. A character has at most one, and it is null while none is out.</summary>
     public Summon? Summon { get; internal set; }
+
+    /// <summary>
+    /// The skill the character asked for while another cast was under way. It starts when that cast lands, and each new request replaces it; the next
+    /// cast that starts clears it, and an aborted cast does not start it, as the reference's queued skill works.
+    /// </summary>
+    public Skill? QueuedSkill { get; internal set; }
 
     /// <summary>
     /// The intelligence that drives the character when no client does. A character that a client drives never thinks: the client sends its actions.

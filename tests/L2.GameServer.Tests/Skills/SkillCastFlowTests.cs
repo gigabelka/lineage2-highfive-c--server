@@ -100,6 +100,62 @@ public sealed class SkillCastFlowTests
     }
 
     [Fact]
+    public void A_skill_asked_for_during_a_cast_is_refused_and_starts_when_the_cast_lands()
+    {
+        var caster = _world.Player("Caster");
+        caster.CurrentMp = 100;
+        var target = _world.Monster(0, 0);
+        target.CurrentHp = 100;
+        var first = StaticHeal(1);
+        var second = StaticHeal(2);
+        SkillCastFlow.Start(caster, first, target).Started.Should().BeTrue();
+
+        SkillCastFlow.Start(caster, second, target).Refusal.Should().Be(SkillCastRefusal.Busy, "the first cast is under way");
+        caster.QueuedSkill.Should().BeSameAs(second, "the request waits for the first cast to land");
+
+        for (var step = 0; step < 5; step++)
+        {
+            _world.Step();
+        }
+
+        target.CurrentHp.Should().Be(150, "the first skill landed on its tick");
+        caster.Cast?.Skill.Should().BeSameAs(second, "the queued skill started when the first cast landed");
+        caster.QueuedSkill.Should().BeNull("the queue is empty once it has started");
+    }
+
+    [Fact]
+    public void Asking_for_the_skill_that_is_being_cast_again_is_refused_and_not_queued()
+    {
+        var caster = _world.Player("Caster");
+        caster.CurrentMp = 100;
+        var target = _world.Monster(0, 0);
+        var skill = StaticHeal(1);
+        SkillCastFlow.Start(caster, skill, target).Started.Should().BeTrue();
+
+        SkillCastFlow.Start(caster, skill, target).Refusal.Should().Be(SkillCastRefusal.Busy);
+
+        caster.QueuedSkill.Should().BeNull("the same skill is not queued behind itself");
+    }
+
+    [Fact]
+    public void An_aborted_cast_does_not_start_the_queued_skill()
+    {
+        var caster = _world.Player("Caster");
+        caster.CurrentMp = 100;
+        var target = _world.Monster(0, 0);
+        SkillCastFlow.Start(caster, StaticHeal(1), target).Started.Should().BeTrue();
+        SkillCastFlow.Start(caster, StaticHeal(2), target).Refusal.Should().Be(SkillCastRefusal.Busy);
+
+        caster.AbortCast();
+        for (var step = 0; step < 6; step++)
+        {
+            _world.Step();
+        }
+
+        caster.IsCastingNow.Should().BeFalse("an aborted cast does not start the skill that waited behind it");
+    }
+
+    [Fact]
     public void A_target_beyond_the_cast_range_is_refused_and_nothing_is_spent()
     {
         var caster = _world.Player("Caster");
