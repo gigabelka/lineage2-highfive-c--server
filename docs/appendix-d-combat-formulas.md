@@ -72,6 +72,6 @@ with defaults, is [combat-and-formulas.md](combat-and-formulas.md#settings).
 
 ## Not in the formulas
 
-The paperdoll part of the defence (M9a/M9b), the henna and armour-set curves (M9b), the enchant curves (M9b), the siege gates, the champions, the
-residence and festival bonuses, the cubics, karma, and the system messages the reference sends. Each is listed with its milestone in
-[combat-and-formulas.md](combat-and-formulas.md#deviations-and-deferrals).
+The paperdoll part of the defence (M9a/M9b), the armour-set attribute curves (M9a), the siege gates, the champions, the residence and festival
+bonuses, the cubics, karma, and the system messages the reference sends. The item enchant and henna curves of M9b are in. Each remaining part is listed
+with its milestone in [combat-and-formulas.md](combat-and-formulas.md#deviations-and-deferrals).

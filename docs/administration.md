@@ -11,8 +11,8 @@ M12a is in code (`af7a22a`): the client's two command packets and the two chat f
 `config/`, and the binding test keeps the file and the handler table equal in both directions. M12b is in code: the character tools (the information pages,
 the experience and SP, the buffs and skills, the item destruction), the server and world tools (the character menu, the summon, the NPC deletion, the kick,
 the GM chat, the GM speed, the online report, the server information, the access level, the zone check, the instances, the announcements and the ban), the
-rewritten seven menu pages, and the voiced class master. `config/AdminCommands.xml` declares 118 commands, served by 36 handler classes and the class master's
-voiced commands. The exit check of M12b — every page of the menu opens with no unbound command and no dead link — is `AdminMenuLinkTests`. The exit check of
+rewritten seven menu pages, and the voiced class master. `config/AdminCommands.xml` declares 119 commands, served by 37 handler classes and the class master's
+voiced commands; the last is M9b's `//henna`. The exit check of M12b — every page of the menu opens with no unbound command and no dead link — is `AdminMenuLinkTests`. The exit check of
 M12a with a real client is not run; this machine has no client.
 
 ## The two files
@@ -95,6 +95,7 @@ The 52 names of the first part, in the grouping of the file:
 | `//invul`, `//setinvul` | toggles the administrative invulnerability |
 | `//add_level`, `//set_level` | the level of a character |
 | `//itemcreate`, `//create_item`, `//seteh` … `//setbe`, `//enchant` | the item creation page and the enchant levels |
+| `//henna` | opens the henna (symbol) window; the sandbox has no symbol maker NPC |
 | `//target`, `//gm` | the target, and the removal of the administrator's own GM status |
 | `//server_shutdown`, `//server_restart`, `//server_abort` | the scheduled stop of the host |
 | `//reload admin` | reads the two XML files again |
@@ -163,7 +164,8 @@ reference learns the new class's skills only when its automatic learning is on, 
   removes the object and no spawn record.
 - **Restart stops the process.** The reference restarts its JVM. The port stops the host, and the operator or the service manager starts it again.
 - **Enchant slots.** The reference's `AdminEnchant` comments use an older tablet's slot numbers and pass them to the paperdoll, so `seteh` would change the
-  chest. The port binds each command to the slot its name means. The enchant functions themselves are M9b; the level is shown and saved.
+  chest. The port binds each command to the slot its name means. The enchant functions of M9b read the level when a statistic is calculated, and the +4
+  skill follows the level here as it does on an enchant.
 - **Reload.** Only the two access files can be reloaded. The datapack tables (items, skills, NPCs) are held by objects the world keeps, and reloading them
   is not ported.
 - **The spawn roster.** `Sandbox.ini` limits the templates of an administrative spawn. The bridge's `SpawnNpc` is not limited by it, because the trainer's
@@ -207,6 +209,7 @@ With an account whose character has `accesslevel = 100` in the C# copy of the da
 //heal                          full HP, MP and CP
 //create_item 2369 1             a sword in the inventory
 //setew 10                       its enchant level, if it is worn in the right hand
+//henna                         the symbol window (a first-profession character has the slots)
 //move_to 82698 148638 -3473     Giran
 //goto aden                     another named place
 //current_player                the information page of the administrator

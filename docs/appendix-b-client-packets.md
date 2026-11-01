@@ -59,13 +59,13 @@ by one until a client session has shown which the client really sends, and that 
 | Family | Examples of the reference's names | Why |
 |---|---|---|
 | Attack and target | `AttackRequest`, `Action`, `RequestTargetCanceld` | The client's attack path is not ported; agents attack through the bridge and their own AI. |
-| Item use and drop | `UseItem`, `RequestDropItem`, `RequestUnEquipItem` | M9b and the client item actions. The bridge's `EquipItem` is the port's equip path. |
+| Item use and drop | `RequestDropItem`, `RequestUnEquipItem` | The client's `UseItem` is ported (M9b); dropping and unequipping on their own are not. The bridge's `EquipItem` is the port's other equip path. |
 | Social and shortcuts | `RequestSocialAction`, `RequestShortCutReg`, `RequestShortCutUse` | Not ported. |
 | Party, friends and clan | `RequestJoinParty`, `RequestAnswerJoinParty`, `RequestFriendInvite`, `RequestClanAskJoinByName` | M6b is the server-side party; its packets, and the social systems, are not ported. |
 | Trade, warehouse, private store | `RequestTrade`, `RequestWarehouseDeposit`, `RequestPrivateStoreBuy` | M9b; no service NPCs. |
 | Shops and multisell | `RequestBuyItem`, `RequestSellItem`, `MultiSellChoose` | No `buylists/` or `multisell/` in the trim. |
 | Quests, macros | `RequestQuestList`, `RequestShowMiniMap`, `RequestMakeMacro` | Dropped with the quests and the macro data. |
-| Enchanting and hennas | `RequestExEnchantSkill`, `RequestHennaEquip`, `RequestExCancelEnchantItem` | M9b. |
+| Enchanting and hennas | `RequestExEnchantSkill`, `RequestExCancelEnchantItem` | The item enchant and the henna packets are ported (M9b); the skill enchant and the cancel are not. |
 | Pets, servitors, summoning | `RequestPetUseItem`, `RequestDismissServitor` | M10a is the server-side servitor; its client packets are not ported, and M10b is deferred. |
 | Seven signs, Olympiad, duels, observers, community board | `RequestSevenSignsInfo`, `RequestOlympiadMatchList`, `RequestDuelStart`, `RequestJoinPartyRoom` | Optional or dropped milestones (O1, O2). |
 | Crates, fishing, airships, doors and the rest | `RequestOpenCrate`, `RequestFishingSkillList`, `RequestExGetOnAirShip` | Dropped with the content they read. |

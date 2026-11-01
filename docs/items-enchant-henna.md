@@ -2,8 +2,8 @@
 
 This page covers the item layer of M9. Its first part, M9a, is the contract minimum: the item templates, the inventory and the paperdoll, the penalties of
 weight and grade, the armour sets, the shots and the arrows, and the bridge's items. The second part, M9b, is the client-demo features: the warehouse, the
-enchanting, the hennas and the remaining item handlers. M9b is in progress: the enchant functions, the enchant process and the client's path to it are in
-code, and the hennas and the warehouse are not.
+enchanting, the hennas and the remaining item handlers. M9b is in progress: the enchant functions, the enchant process, the client's path to it and the
+hennas are in code, and the warehouse is not.
 
 ## The item templates
 
@@ -134,6 +134,30 @@ as automation. The reference's system messages about the enchant (the target pro
 HTML line, since the port has no system-message packet. The reference's `SkillList` after a +4 armour gains its skill is not sent: the port applies the
 skill's effects, but has no skill-list packet. The enchant log (`enchant.items`) is not written.
 
+## Hennas
+
+The hennas are the High Five symbols: up to three dyes drawn on a character, each giving some attributes and taking others. `Data.Hennas` reads the 180
+entries of `data/stats/hennaList.xml` in the file's order, with the six attribute deltas, the dyes and Adena a draw costs and a removal gives back, and
+the classes that may wear the henna.
+
+- **The slots.** A base class has none, a first profession two and a second or third three, as the reference counts them from the class hierarchy
+  (`PlayerClasses.LevelOf`). A draw goes into the first empty slot.
+- **The attribute function.** `Stats.HennaFunc` is added to the character's six attribute statistics. It reads the worn hennas when the statistic is
+  calculated, so a change needs no recalculation. Each attribute's total from hennas is capped at five, as the reference's `recalcHennaStats` caps it;
+  a negative total is not capped.
+- **The window.** The client's packets are `RequestHennaItemList` (`0xC3`) and `RequestHennaItemInfo` (`0xC4`) for the draw window, `RequestHennaEquip`
+  (`0x6F`) to draw, and `RequestHennaRemoveList` (`0x70`), `RequestHennaItemRemoveInfo` (`0x71`) and `RequestHennaRemove` (`0x72`) for the removal.
+  The answers are `HennaEquipList` (`0xEE`) for the draw list, `HennaItemDrawInfo` (`0xE4`), `HennaRemoveList` (`0xE6`) and `HennaItemRemoveInfo` (`0xE7`);
+  `HennaInfo` (`0xE5`) is sent at enter world and after each change.
+- **The draw.** The free slot, the class, the dyes the character carries and the Adena fee are checked; the dyes and the fee are spent; the change goes to
+  the client as `InventoryUpdate`, and `HennaInfo`, the character's info and a line follow. The removal checks the fee, gives the dyes back and takes it.
+- **The window's entry.** The reference opens the henna window from a symbol maker NPC, and the sandbox has no service NPC, so the administrative
+  command `//henna` opens it (see [administration.md](administration.md)).
+- **Persistence.** The worn hennas are read with the character and written back when it leaves (`character_hennas`, `class_index` zero because the port
+  has no dual class). The reference writes each change at once; the port writes them with the rest of the character.
+- **The counting difference.** The reference's `HennaEquipList` writes the whole list's count and then skips the hennas whose dye the character does not
+  carry, which leaves the count wrong. The port keeps only the entries it writes and counts those.
+
 ## The bridge's items
 
 - **Grants.** An agent created with items gets them added to its starting equipment, and the ones asked to be worn are put on, which takes the slot
@@ -159,7 +183,7 @@ statements are not run against a database in this milestone's checks.
 - The enchant skills (`enchant6skill` of a set, the skill enchant of `EnchantSkillGroups`) and the enchant options (`EnchantItemOptions.xml`).
 - The attribute bonuses of the armour sets, which need the attribute functions.
 - The fishing shot: the port has no fishing, so the handler is refused.
-- The hennas, the warehouse, the freight, the refund and the elemental attributes (M9b).
+- The warehouse, the freight, the refund and the elemental attributes (M9b). The hennas are in code.
 - The client check: no client has equipped an item, fired a shot or enchanted anything in the port.
 - The shot count per attack is the weapon's datapack attribute, as the port reads it. The reference's handler is the source to confirm it against when a
   client run is possible.

@@ -282,6 +282,26 @@ and after the kick the account can play again.
 - **The inventory update.** `InventoryUpdate` carries the number of changes and, for each, its kind (one added, two modified, three removed) and the
   item in the item list's layout. The client is also sent `UserInfo` again, and on a successful enchant of a worn item the whole item list.
 
+## Hennas
+
+| Direction | Opcode | Reference name | Port | State the packet is read in |
+|---|---|---|---|---|
+| client to server | `0xC3` | `RequestHennaItemList` | `RequestHennaItemListPacket` | InGame |
+| server to client | `0xEE` | `HennaEquipList` | `HennaEquipListPacket` | |
+| client to server | `0xC4` | `RequestHennaItemInfo` | `RequestHennaItemInfoPacket` | InGame |
+| server to client | `0xE4` | `HennaItemDrawInfo` | `HennaItemDrawInfoPacket` | |
+| client to server | `0x6F` | `RequestHennaEquip` | `RequestHennaEquipPacket` | InGame |
+| client to server | `0x70` | `RequestHennaRemoveList` | `RequestHennaRemoveListPacket` | InGame |
+| server to client | `0xE6` | `HennaRemoveList` | `HennaRemoveListPacket` | |
+| client to server | `0x71` | `RequestHennaItemRemoveInfo` | `RequestHennaItemRemoveInfoPacket` | InGame |
+| server to client | `0xE7` | `HennaItemRemoveInfo` | `HennaItemRemoveInfoPacket` | |
+| client to server | `0x72` | `RequestHennaRemove` | `RequestHennaRemovePacket` | InGame |
+| server to client | `0xE5` | `HennaInfo` | `HennaInfoPacket` | |
+
+- **The window.** The reference opens it from a symbol maker NPC; the sandbox has none, so `//henna` opens it. After that the client's own packets drive it.
+- **The changes.** A draw or a removal answers with `InventoryUpdate` (the dyes and the Adena), `HennaInfo`, `UserInfo` and a line.
+- **The character's info.** `UserInfo` sends the calculated attributes, so a henna's change shows there; the reference does the same.
+
 ## The dispatch table
 
 `GameClientPackets` maps the opcode byte to a row: the state the packet is allowed in, and the packet's factory. An opcode of `0xD0` opens a
@@ -335,11 +355,11 @@ review in M13: every opcode the client sends is either implemented or listed as 
 - **The adena, the skills and the shortcuts.** The reference's `initNewChar` also writes the adena, the skills the class learns at creation, and
   the shortcuts. The port writes the character row and the starting items, so a new character has no skills and no shortcuts yet. The skills
   come with M6, and the shortcuts with the table that holds them.
-- **The other enter-world packets.** The reference's `EnterWorld` sends the skills, the shortcuts, the hennas, the status of the character,
-  friends, quests and messages too. The milestones that add those systems send them.
+- **The other enter-world packets.** The reference's `EnterWorld` sends the skills, the shortcuts, the status of the character,
+  friends, quests and messages too. The hennas are sent (`HennaInfo`, M9b); the milestones that add the other systems send theirs.
 - **The walk as others see it.** `MoveToLocation` (`0x2F`) and `StopMove` (`0x47`) to the characters that see the walker come with the packets that
   show other characters. No other character is shown yet.
 - **Restore** (`CharacterRestore`, `0x7B`), and the clan checks of the deletion, which need clans (see above).
-- **The other `character_*` tables.** Skills, shortcuts, hennas and the rest are removed with a character by the milestones that fill them.
-  The store removes the character row and the items it owns.
+- **The other `character_*` tables.** Skills, shortcuts and the rest are removed with a character by the milestones that fill them. The store removes
+  the character row and the items it owns; the hennas are written and read, and a deletion removes them with the character.
 - **The game cipher.** See [The connection](#the-connection).

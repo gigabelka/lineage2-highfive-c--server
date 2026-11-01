@@ -11,9 +11,11 @@ The terms the port and the reference share, and the ones this repository adds. E
 | **Datapack** | The XML content under `data/`, trimmed from the reference's `dist/game/data/`. Its dialect is the reference's; only the loaders are rewritten. See [datapack-trim.md](datapack-trim.md) and [data-layer.md](data-layer.md). |
 | **Dynamic instance** | A `InstanceWorld` created at run time by the bridge or an admin command, with its own id, its own objects and no visibility across the boundary. See [instances.md](instances.md). |
 | **Effect** | A skill's handler, such as `Buff`, `Root` or `MagicalDamage`. The port names them as the datapack does and dispatches them through a hand-written table. See [skills-effects-conditions.md](skills-effects-conditions.md). |
+| **Enchant level** | The `+n` of an item, raised by a scroll. The functions of `Stats.EnchantFunc` read it while the item is worn. See [items-enchant-henna.md](items-enchant-henna.md). |
 | **Episode** | One training run between `Reset` calls of the bridge. `EpisodeManager` owns its bookkeeping. |
 | **Game tick** | The 100 ms heartbeat of `GameTimeTaskManager`. Movement, effects, casts, AI and regeneration read it. See [game-time.md](game-time.md). |
 | **GM audit** | The per-game-master log of administrative commands under `{LogDirectory}/GMAudit/`. See [hardening.md](hardening.md#gm-audit). |
+| **Henna** | A High Five symbol: a dye drawn into one of a character's three slots, adding some attributes and taking others. See [items-enchant-henna.md](items-enchant-henna.md#hennas). |
 | **Ignore rule** | An unknown client packet, or one sent in the wrong state, is logged once and never answered with a disconnect. See [appendix B](appendix-b-client-packets.md). |
 | **Interaction/session key** | The four integers of a play request: `PlayOk1`, `PlayOk2`, `LoginOk1`, `LoginOk2`. See [login-server.md](login-server.md). |
 | **Link** | The TCP connection on `127.0.0.1:9014` between the login and the game half. See [interserver-protocol.md](interserver-protocol.md). |

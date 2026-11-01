@@ -10,7 +10,8 @@ The plan, its milestones and their exit criteria are in [PLAN.md](PLAN.md). The 
 **Status.** M0 to M12b are in code, and M13 (hardening) is in code on branch `m3-game-world`: the flood protectors, the second password, the debug
 switches, the GM audit, the ordered shutdown and the start-up report. The **real-client checks have not been run**, because there is no Lineage II
 client on this machine; the trainer's `smoke_test` runs unchanged against the server and kills monsters. The M11 parity test waits for the Java
-oracle, and M9b (enchant, henna, warehouse) and M10b (pets) are deferred by decision. Every deviation is recorded in the page of its milestone.
+oracle, M9b is in progress (the item enchant and the hennas are in code, the warehouse, freight, refund and elemental attributes are not), and M10b (pets)
+is deferred by decision. Every deviation is recorded in the page of its milestone.
 
 ## Requirements
 
@@ -102,8 +103,8 @@ Every key, its default and the differences from the reference are in [docs/confi
 ## What is deliberately left out
 
 Quests, `spawns/`, service NPCs (merchants, teleporters, village masters, warehouses), villagers, clans, sieges, castles, forts, the manor, the
-seven signs, the Olympiad, PvP/karma/duel (optional O1), Kamael, geodata, enchanting and hennas (M9b), pets (M10b), the client-side party, trade
-and shop packets, and the game cipher. Each is recorded with its milestone or its decision in [PLAN.md](PLAN.md) and the page of its area.
+seven signs, the Olympiad, PvP/karma/duel (optional O1), Kamael, geodata, the M9b warehouse, freight and refund, pets (M10b), the client-side party,
+trade and shop packets, and the game cipher. Each is recorded with its milestone or its decision in [PLAN.md](PLAN.md) and the page of its area.
 
 ## Licence and attribution
 

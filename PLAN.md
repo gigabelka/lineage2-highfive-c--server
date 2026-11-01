@@ -304,8 +304,14 @@ The client's path is in code: `UseItem` (`0x19`, which also puts a wearable item
 `RequestEnchantItem` (`0x5F`), `ChooseInventoryItem` (`0x7C`), `EnchantResult` (`0x87`) and `InventoryUpdate` (`0x21`). The reference's two-second
 anti-automation delay is a refusal, since the port has no punishment manager, and its system messages are the port's HTML line. The tests are
 `EnchantEngineTests`, `EnchantHpBonusesTests`, `EnchantAttemptTests`, `EnchantScrollsHandlerTests`, the enchant cases of `PlayerItemsTests` and
-`ItemTemplatesTests`, and the loopback `EnchantClientTests`. The hennas, the warehouse, the freight, the refund, the elemental attributes and the
-remaining item handlers are not started.
+`ItemTemplatesTests`, and the loopback `EnchantClientTests`.
+The hennas are in code: `Data.Hennas` reads the 180 entries with their six attribute deltas, the dye counts and fees and the allowed classes; a character
+has the reference's slots (none for a base class, two for a first profession, three after it), `Stats.HennaFunc` reads the worn hennas when an attribute
+is calculated with the five-point cap, and the client's packets (`0xC3`, `0xC4`, `0x6F`, `0x70`, `0x71`, `0x72`) are answered with the reference's
+`0xEE`, `0xE4`, `0xE6`, `0xE7` and `0xE5`. The window has no symbol maker NPC in the sandbox, so `//henna` opens it. The worn hennas are read and written
+with the character in `character_hennas` (`class_index` zero; the reference writes each change at once). The tests are `HennasTests`,
+`PlayerHennasTests` and the loopback `HennaClientTests`. The warehouse, the freight, the refund, the elemental attributes and the remaining item
+handlers are not started.
 
 *Implementation notes (M10a):* The servitor is `L2.GameServer.Actors.Servitor`, a `Summon`: the abstract base, which holds the owner, the intelligence and
 the placement beside the owner. Kat the Cat is summoned through its skill's `Summon` effect (`Effects/Handlers/SummonEffects.cs`), which makes it

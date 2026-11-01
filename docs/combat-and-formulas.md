@@ -11,7 +11,7 @@ the code in the numbers, and where the two differ the port follows the code, as 
 |---|---|
 | The 127 statistics, their datapack names (`StatNames`) | Done |
 | Calculators, the generic functions (add, sub, mul, div, set, share) | Done. Enchant and enchant HP come with the items of M9b |
-| The base curves of the characteristics, the vitals, the attack, the defence and the speeds | Done, except the paperdoll part of the physical and magical defence and the henna and armour-set curves (M9a and M9b) |
+| The base curves of the characteristics, the vitals, the attack, the defence and the speeds | Done, except the paperdoll part of the physical and magical defence (M9a) and the armour-set attribute curves (M9a); the henna curves are in (M9b) |
 | Regeneration, physical, blow, backstab, magical and mana damage, the critical and magical critical, attack break, hit and miss, shield, attack and cast speed, the element and trait bonuses | Done |
 | Effect success, magical success, magical affect, probability, skill mastery, effect duration, buff and debuff reflection, resurrection share | Done. The cancel and steal functions read the effect list, and come with M6a |
 | Attack flow: checks, timings, soulshot, arrows, hit, damage, reflection, attack stance | Done. The hit is landed by the owner of the creature in `AttackFlow.Tick` (see [The attack flow](#the-attack-flow)) |

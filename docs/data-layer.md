@@ -105,7 +105,8 @@ it the datapack's `data` directory and the custom switches of `General.ini`.
 
 The player templates, the class list, the experience table, the level-up rows, the attribute bonuses and the starting equipment were read before
 M4 and are unchanged. The registries keep the element of each record (`Source`). The typed readers that use the fields, such as the NPC stats
-(M5, read by `NpcBaseStats`, and M7 for the AI), the pet levels (M10b), the henna stats (M9b), the armour set bonuses (M9a) and the skill-learning rules (M6a), come with their milestones.
+(M5, read by `NpcBaseStats`, and M7 for the AI), the pet levels (M10b), the armour set bonuses (M9a) and the skill-learning rules (M6a), come with
+their milestones. The henna attributes, fees and classes are read by `Hennas` for M9b.
 
 The overlay rule is the same for every registry that has a custom folder. The base files are read first, and a key that two base files define is an
 error. Then the custom files are read, and a custom definition replaces the base one with the same key. Two custom files may not define the same key.

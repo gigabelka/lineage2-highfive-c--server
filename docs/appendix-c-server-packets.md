@@ -75,10 +75,25 @@ every field and its comment.
 - **`TeleportToLocationPacket`** — `u8 0x22`, the object id, the position, the heading and `i32 0` (no fade).
 - **`ValidateLocationPacket`** — `u8 0x79`, the object id, the position and the heading.
 - **`NpcHtmlMessagePacket`** — `u8 0x19`, `i32 npcObjectId` (0 for an administrative page), the HTML as a `string`, `i32 itemId` (0).
+- **`InventoryUpdatePacket`** — `u8 0x21`, `i16` the number of changes, and for each a `i16` kind (one added, two modified, three removed) and the item
+  in the item list's layout.
+- **`ChooseInventoryItemPacket`** — `u8 0x7C`, `i32` the scroll's item id.
+- **`EnchantResultPacket`** — `u8 0x87`, `i32` the result code, `i32` the crystal id and `i64` the count (both zero in the port).
+- **`ExPutEnchantTargetItemResultPacket`** / **`ExPutEnchantSupportItemResultPacket`** — `u8 0xFE`, `u16 0x81`/`0x82`, `i32` the item's object id or zero.
+- **`HennaInfoPacket`** — `u8 0xE5`, six `u8` bonuses (INT, STR, CON, MEN, DEX, WIT), `i32 3` slots, `i32` the worn count and, for each, the dye id and
+  `i32 1`.
+- **`HennaItemDrawInfoPacket`** — `u8 0xE4`, the dye id, the dye item id, `i64` the dye count and the fee, the class flag, `i64` the Adena, and the six
+  attributes as `i32` now and `u8` with the henna.
+- **`HennaEquipListPacket`** — `u8 0xEE`, `i64` the Adena, `i32 3` slots, `i32` the count and, for each henna, the dye id, the dye item id, `i64` the
+  dye count and the fee, and the class flag.
+- **`HennaRemoveListPacket`** — `u8 0xE6`, `i64` the Adena, `i32 0`, `i32` the worn count and, for each, the dye id, the dye item id, the returned
+  count, `i32 0`, the fee, `i32 0` and `i32 1`.
+- **`HennaItemRemoveInfoPacket`** — `u8 0xE7`, the same fields as the draw's information, with the attributes without the henna and the removal's
+  count and fee.
 
 ## What the port does not send
 
-The reference's enter-world sequence is longer: skills and their reuse, shortcuts, hennas, subclasses, the friends and quest lists, the macro list,
+The reference's enter-world sequence is longer: skills and their reuse, shortcuts, subclasses, the friends and quest lists, the macro list,
 the status update, the party and clan windows, the buffers of the characters and NPCs around the player, and the system messages. The milestones
 that add those systems add their packets; [game-network-protocol.md](game-network-protocol.md#not-in-this-part) lists the state. The login half's
 packets are in [login-server.md](login-server.md), and the link's in [interserver-protocol.md](interserver-protocol.md).
