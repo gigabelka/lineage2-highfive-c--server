@@ -1,0 +1,87 @@
+# Appendix B — client packets
+
+Every opcode the game half reads, and the families it knowingly ignores. The notation is in [appendix A](appendix-a-protocol-notation.md). The
+implementation is `src/L2.GameServer/Clients/GameClientPackets.cs` and the packets it names.
+
+## Implemented
+
+| Opcode | Reference name | Port class | State |
+|---|---|---|---|
+| `0x0E` | `ProtocolVersion` | `ProtocolVersionPacket` | Connected |
+| `0x2B` | `AuthLogin` | `AuthLoginPacket` | Connected |
+| `0x13` | `NewCharacter` | `NewCharacterPacket` | Authenticated |
+| `0x0C` | `CharacterCreate` | `CharacterCreatePacket` | Authenticated |
+| `0x12` | `CharacterSelect` | `CharacterSelectPacket` | Authenticated |
+| `0x0D` | `CharacterDelete` | `CharacterDeletePacket` | Authenticated |
+| `0x11` | `EnterWorld` | `EnterWorldPacket` | Entering |
+| `0x57` | `RequestRestart` | `RequestRestartPacket` | InGame |
+| `0x7D` | `RequestRestartPoint` | `RequestRestartPointPacket` | InGame |
+| `0x0F` | `MoveToLocation` | `MoveToLocationPacket` | InGame |
+| `0x59` | `ValidatePosition` | `ValidatePositionPacket` | InGame |
+| `0x74` | `SendBypassBuildCmd` | `SendBypassBuildCmdPacket` | InGame |
+| `0x23` | `RequestBypassToServer` | `BypassToServerPacket` | InGame |
+| `0x49` | `Say2` | `Say2Packet` | InGame |
+
+## Extended
+
+| Id | Reference name | Port class | State |
+|---|---|---|---|
+| `0xD0 0x93` | `RequestEx2ndPasswordCheck` | `RequestEx2ndPasswordCheckPacket` | Authenticated |
+| `0xD0 0x94` | `RequestEx2ndPasswordVerify` | `RequestEx2ndPasswordVerifyPacket` | Authenticated |
+| `0xD0 0x95` | `RequestEx2ndPasswordReq` | `RequestEx2ndPasswordReqPacket` | Authenticated |
+
+The three second-password packets are the only extended client packets the port reads. The reference's second level has about 300 entries; the rest
+belong to the subsystems below.
+
+## What each one does
+
+- **`ProtocolVersion`** — records the revision, answers the key packet, closes a refused revision or a `-2` ping. The accepted revisions are
+  `267;268;271;273` from `GameServer.ini`.
+- **`AuthLogin`** — lower-cases the account, sends the play check over the link with the four keys, and accepts the client when the login half
+  answers. Two logins on one account of this server are refused.
+- **`NewCharacter`** — answers the nine starting classes (`NewCharacterSuccess`).
+- **`CharacterCreate`, `CharacterDelete`, `CharacterSelect`** — the selection screen. Creation runs the reference's checks in its order; deletion
+  marks or removes the row; selection passes the flood protector and the second password before it enters `Entering`.
+- **`EnterWorld`** — loads the character with its items, places it where it left, sends `UserInfo` and `ItemList`, and sends `Die` when it entered
+  dead. The reference's 104-byte body is not read.
+- **`RequestRestart`, `RequestRestartPoint`** — the return to the selection and the village restart after a death.
+- **`MoveToLocation`, `ValidatePosition`** — the walk and the reported place. The walk is a straight line with no geodata; the position check is
+  `ClientPositionCheck`.
+- **`SendBypassBuildCmd`, `RequestBypassToServer`, `Say2`** — the administrative and voiced command paths. An ordinary chat line is not broadcast:
+  the port has no chat channels.
+
+## Knowingly ignored
+
+These are the reference's opcode families that a High Five client sends and the port ignores, each because its subsystem is out of scope. They are
+the entries of `ref:java/.../network/ClientPackets.java` and `ExClientPackets.java` minus the implemented rows; the port cannot enumerate them one
+by one until a client session has shown which the client really sends, and that session has not been run.
+
+| Family | Examples of the reference's names | Why |
+|---|---|---|
+| Attack and target | `AttackRequest`, `Action`, `RequestTargetCanceld` | The client's attack path is not ported; agents attack through the bridge and their own AI. |
+| Item use and drop | `UseItem`, `RequestDropItem`, `RequestUnEquipItem` | M9b and the client item actions. The bridge's `EquipItem` is the port's equip path. |
+| Social and shortcuts | `RequestSocialAction`, `RequestShortCutReg`, `RequestShortCutUse` | Not ported. |
+| Party, friends and clan | `RequestJoinParty`, `RequestAnswerJoinParty`, `RequestFriendInvite`, `RequestClanAskJoinByName` | M6b is the server-side party; its packets, and the social systems, are not ported. |
+| Trade, warehouse, private store | `RequestTrade`, `RequestWarehouseDeposit`, `RequestPrivateStoreBuy` | M9b; no service NPCs. |
+| Shops and multisell | `RequestBuyItem`, `RequestSellItem`, `MultiSellChoose` | No `buylists/` or `multisell/` in the trim. |
+| Quests, macros | `RequestQuestList`, `RequestShowMiniMap`, `RequestMakeMacro` | Dropped with the quests and the macro data. |
+| Enchanting and hennas | `RequestExEnchantSkill`, `RequestHennaEquip`, `RequestExCancelEnchantItem` | M9b. |
+| Pets, servitors, summoning | `RequestPetUseItem`, `RequestDismissServitor` | M10a is the server-side servitor; its client packets are not ported, and M10b is deferred. |
+| Seven signs, Olympiad, duels, observers, community board | `RequestSevenSignsInfo`, `RequestOlympiadMatchList`, `RequestDuelStart`, `RequestJoinPartyRoom` | Optional or dropped milestones (O1, O2). |
+| Crates, fishing, airships, doors and the rest | `RequestOpenCrate`, `RequestFishingSkillList`, `RequestExGetOnAirShip` | Dropped with the content they read. |
+
+The client also sends a handful of setup packets on entering the world (`RequestKeyMapping`, `RequestManorList`, the item-aura and tutorial
+messages). The port ignores them like the rest, and logs each once.
+
+## The review
+
+Since M13 the client host logs, at shutdown, every packet and reason the port ignored during the run:
+
+```
+Opcode review: <count> client packets were ignored during this run.
+Opcode review: 0xD0 0x0002 — unknown.
+Opcode review: 0x1B — sent in the InGame state.
+```
+
+The entry is recorded once per packet and reason, whether or not `DebugUnknownPackets` prints the line. A session against this build replaces the
+reasoning above with the observed list; until then the plan's exit check for M13 remains open (see [hardening.md](hardening.md#opcode-coverage)).

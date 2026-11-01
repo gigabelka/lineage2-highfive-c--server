@@ -374,9 +374,11 @@ read, and the password rows are read before the character list is sent. The pack
 The ordered stop is `ShutdownCoordinator`, registered last so that it runs first: the bridge, then the clients, which saves every character, then the
 rest. `StartupReport` logs the totals at the end of the start-up and forces the lazy datapack registries, which adds about three seconds. `IgnoredPacketLog`
 exposes its snapshot and the client host reports it at shutdown. The deviations are in `docs/hardening.md`: the jail punishment is a kick, the second
-password sends no recovery mail, a failed read of the second password disconnects, and the audit's target is empty. No real client session was run, so the
-ignored-opcode list of the exit criterion is empty and that check stays open; the appendices and the `README.md` of the milestone are not written yet. The
-build is clean and the tests pass (two new test classes for the flood protectors and the second password, and the audit and the coordinator).
+password sends no recovery mail, a failed read of the second password disconnects, and the audit's target is empty. A defect found while writing the
+appendices is fixed: `UserInfo` wrote zero in the ten attack and defence fields after the paperdoll, and now writes the calculators' values. No real client session was run, so the
+ignored-opcode list of the exit criterion is empty and that check stays open. The five appendices (`appendix-a` to `appendix-e`), `glossary.md` and the
+root `README.md` are written. The build is clean and the tests pass (two new test classes for the flood protectors and the second password, and the audit
+and the coordinator).
 
 ## Sizing, risk and stop criteria
 

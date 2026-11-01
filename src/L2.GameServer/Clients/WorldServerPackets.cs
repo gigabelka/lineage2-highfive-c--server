@@ -76,16 +76,16 @@ internal sealed class UserInfoPacket(Player player, ExperienceTable experience) 
 
         writer.WriteInt32(0); // the talisman slots
         writer.WriteInt32(0); // whether a cloak can be worn
-        writer.WriteInt32(0); // P. Atk.
-        writer.WriteInt32(0); // P. Atk. Spd.
-        writer.WriteInt32(0); // P. Def.
-        writer.WriteInt32(0); // evasion
-        writer.WriteInt32(0); // accuracy
-        writer.WriteInt32(0); // critical hit
-        writer.WriteInt32(0); // M. Atk.
-        writer.WriteInt32(0); // M. Atk. Spd.
-        writer.WriteInt32(0); // P. Atk. Spd., written a second time, as the reference does
-        writer.WriteInt32(0); // M. Def.
+        writer.WriteInt32((int)player.PAtk(null));
+        writer.WriteInt32((int)player.PAtkSpd);
+        writer.WriteInt32((int)player.PDef(null));
+        writer.WriteInt32(player.EvasionRate(null));
+        writer.WriteInt32(player.Accuracy);
+        writer.WriteInt32(player.CriticalHit(null, null));
+        writer.WriteInt32((int)player.MAtk(null, null));
+        writer.WriteInt32(player.MAtkSpd);
+        writer.WriteInt32((int)player.PAtkSpd); // P. Atk. Spd., written a second time, as the reference does
+        writer.WriteInt32((int)player.MDef(null, null));
         writer.WriteInt32(0); // the PvP flag
         writer.WriteInt32(player.Karma);
         writer.WriteInt32((int)Math.Round(player.RunSpeed));

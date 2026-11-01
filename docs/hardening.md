@@ -152,6 +152,13 @@ the list is empty and the exit check cannot be closed by observation. What the p
 opcodes that the port knowingly ignores because their subsystem is out of scope. A client session against this build is the remaining check;
 until then the `Opcode review:` block of a run is the record to read.
 
+## Found on the way
+
+Writing [appendix C](appendix-c-server-packets.md) showed that `UserInfo` wrote zero in the ten fields after the paperdoll — P. Atk., both attack
+speeds, P. Def., evasion, accuracy, the critical rate, M. Atk., M. Atk. Spd. and M. Def. — although [combat-and-formulas.md](combat-and-formulas.md)
+and [game-network-protocol.md](game-network-protocol.md) say they come from the calculators. They now do, in the reference's order. The client check
+of the values is still not run.
+
 ## Tests and checks
 
 - `FloodProtectorTests`, `SecondaryAuthTests`, `GMAuditTests`, `ShutdownCoordinatorTests` in `L2.GameServer.Tests`.
