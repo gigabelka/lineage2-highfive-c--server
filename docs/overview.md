@@ -162,9 +162,10 @@ against the port in [bridge-porting-notes.md](bridge-porting-notes.md); a skill 
 reference does; the `using kind` condition of a character reads its weapon and armour; and `RegenerationTaskManager` applies the reference's HP, MP and CP
 regeneration to every creature of the world every three seconds, which is the largest difference a long training episode could see. The parity test itself,
 the exact and the statistical half, still needs the reference Java server as the oracle, and the per-character on-event flag that keeps the death penalty
-off an agent still needs the penalty written for ordinary characters; both are decisions recorded in PLAN.md. The solution passes 1,228 tests without the
-database (817 in `L2.GameServer.Tests`, 148 in `L2.Integration.Tests`, 143 in `L2.Commons.Tests`, 74 in `L2.Network.Tests`, 40 in `L2.LoginServer.Tests`,
-6 in `L2.GameServer.Rl.Tests`) and skips 23 that need it. Those 23 were not run after this change.
+off an agent still needs the penalty written for ordinary characters; both are decisions recorded in PLAN.md. The solution passes 1,251 tests with
+MariaDB 10.4 running (817 in `L2.GameServer.Tests`, 171 in `L2.Integration.Tests`, 143 in `L2.Commons.Tests`, 74 in `L2.Network.Tests`, 40 in
+`L2.LoginServer.Tests`, 6 in `L2.GameServer.Rl.Tests`). The trainer's `smoke_test` runs unchanged after the change and kills four monsters, with the
+same `world_objects`, `agents` and `tracked_npcs` counters as before.
 
 ## What M3d found in the reference
 
