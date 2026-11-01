@@ -296,8 +296,8 @@ observation are filled, and the mage's summon, its heal and its commanded attack
 on the way and are fixed here: the class learning took the `autoGet` skills only, where the reference's `learnClassSkills` takes the trainer's skills
 too, so the mage did not know its summon; an agent could not be made of a second profession, which the reference allows and the mage (class 11) is;
 and the party's experience share had no servitor penalty. Deferred with their reasons in `docs/pets-and-summons.md`: the pets (M10b), the servitor's
-buffs (`character_summon_skills_save`), the regeneration of every creature, the servitor's experience and level, and the packets a client needs to see
-a summon. The real-client check is not run. The trainer's `smoke_test` runs unchanged against the server and kills monsters, with Python 3.12 in a
+buffs (`character_summon_skills_save`), the regeneration of every creature (closed in M11), the servitor's experience and level, and the packets a client
+needs to see a summon. The real-client check is not run. The trainer's `smoke_test` runs unchanged against the server and kills monsters, with Python 3.12 in a
 venv outside both repositories (`docs/pets-and-summons.md` has the run). The run found one defect of M7, fixed here: the hate list was read by a
 monster's thinking and written by an attack on another thread, and the thinking failed; the list is locked now.
 
