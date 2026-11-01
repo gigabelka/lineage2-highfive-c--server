@@ -18,7 +18,7 @@ namespace L2.GameServer.Administration;
 /// out of order with the packet that asked for it. The confirmation dialog is not ported; a command that the file marks as confirmed runs at once, and the
 /// difference is recorded in <c>docs/administration.md</c>.
 /// </remarks>
-public sealed class AdminCommandHandler(AdminData data, HandlerRegistries registries, ILogger<AdminCommandHandler> logger)
+public sealed class AdminCommandHandler(AdminData data, HandlerRegistries registries, ILogger<AdminCommandHandler> logger, GMAudit? audit = null)
 {
     /// <summary>The access data the command rights come from.</summary>
     public AdminData Data => data;
@@ -69,7 +69,13 @@ public sealed class AdminCommandHandler(AdminData data, HandlerRegistries regist
 
         try
         {
-            return handler.OnCommand(text, player);
+            var accepted = handler.OnCommand(text, player);
+            if (accepted)
+            {
+                audit?.LogAction(player.Name, command, target: string.Empty, parameters: space < 0 ? string.Empty : text[(space + 1)..]);
+            }
+
+            return accepted;
         }
         catch (Exception exception) when (exception is not OperationCanceledException)
         {

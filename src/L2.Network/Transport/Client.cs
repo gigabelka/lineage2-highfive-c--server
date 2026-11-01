@@ -75,6 +75,8 @@ public abstract class Client<TClient> where TClient : Client<TClient>
             return;
         }
 
+        OnPacketQueued(packet);
+
         if (_config.DropPackets && Volatile.Read(ref _queued) > _config.DropPacketThreshold && packet.CanBeDropped((TClient)this))
         {
             return;
@@ -151,6 +153,13 @@ public abstract class Client<TClient> where TClient : Client<TClient>
 
     /// <summary>Runs once when the connection closes.</summary>
     protected virtual void OnDisconnected()
+    {
+    }
+
+    /// <summary>
+    /// Runs for each packet queued for sending, before it is enqueued. The packet-debug log of the game protocol reads it; the default does nothing.
+    /// </summary>
+    protected virtual void OnPacketQueued(WritablePacket<TClient> packet)
     {
     }
 

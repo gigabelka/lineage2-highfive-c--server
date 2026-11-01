@@ -6,6 +6,7 @@ using L2.GameServer.Data;
 using L2.GameServer.Groups;
 using L2.GameServer.Link;
 using L2.GameServer.Sandbox;
+using L2.GameServer.Security;
 using L2.GameServer.Skills;
 using L2.GameServer.Stats;
 using L2.GameServer.World;
@@ -45,7 +46,10 @@ public sealed record ServerConfig(
     PartySettings? GameParty,
     ZoneSettings? GameZones,
     AiSettings? GameAi,
-    RlBridgeConfig? GameBridge)
+    RlBridgeConfig? GameBridge,
+    FloodProtectorsConfig? GameFlood,
+    SecondaryAuthConfig? GameSecondaryAuth,
+    PacketDebugSettings? GamePacketDebug)
 {
     /// <summary>Reads the configuration files of <paramref name="configDirectory"/> for <paramref name="role"/>.</summary>
     public static ServerConfig Load(string configDirectory, ServerRole role, ILogger logger)
@@ -81,6 +85,9 @@ public sealed record ServerConfig(
         ZoneSettings? gameZones = null;
         AiSettings? gameAi = null;
         RlBridgeConfig? gameBridge = null;
+        FloodProtectorsConfig? gameFlood = null;
+        SecondaryAuthConfig? gameSecondaryAuth = null;
+        PacketDebugSettings? gamePacketDebug = null;
         if (role != ServerRole.Login)
         {
             var general = IniConfigReader.Load(Path.Combine(configDirectory, "General.ini"), logger: logger);
@@ -107,6 +114,9 @@ public sealed record ServerConfig(
             gameZones = ZoneSettings.From(general);
             gameAi = AiSettings.From(IniConfigReader.Load(Path.Combine(configDirectory, "NPC.ini"), logger: logger));
             gameBridge = RlBridgeConfig.From(IniConfigReader.Load(Path.Combine(custom, "RlBridge.ini"), logger: logger));
+            gameFlood = FloodProtectorsConfig.From(IniConfigReader.Load(Path.Combine(configDirectory, "FloodProtector.ini"), logger: logger));
+            gameSecondaryAuth = SecondaryAuthConfig.Load(configDirectory);
+            gamePacketDebug = PacketDebugSettings.From(IniConfigReader.Load(Path.Combine(configDirectory, "Development.ini"), logger: logger));
         }
 
         return new ServerConfig(
@@ -131,7 +141,10 @@ public sealed record ServerConfig(
             gameParty,
             gameZones,
             gameAi,
-            gameBridge);
+            gameBridge,
+            gameFlood,
+            gameSecondaryAuth,
+            gamePacketDebug);
     }
 }
 

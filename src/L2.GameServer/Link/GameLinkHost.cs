@@ -67,6 +67,9 @@ public sealed class GameLinkHost(
     public bool SendServerStatus(IReadOnlyList<(int Type, int Value)> attributes) =>
         _session?.Send(GameLinkPacketWriter.ServerStatus(attributes)) ?? false;
 
+    public bool SendTempBan(string account, string address, long untilMilliseconds) =>
+        _session?.Send(GameLinkPacketWriter.TempBan(account, address, untilMilliseconds)) ?? false;
+
     public void Dispose() => _cancellation.Dispose();
 
     private async Task RunAsync(CancellationToken cancellationToken)

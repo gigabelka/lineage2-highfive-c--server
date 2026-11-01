@@ -1,0 +1,116 @@
+#nullable enable
+// Ported from L2J Mobius CT 2.6, java/org/l2jmobius/gameserver/network/clientpackets/{RequestEx2ndPasswordCheck,RequestEx2ndPasswordVerify,
+// RequestEx2ndPasswordReq}.java and network/serverpackets/{Ex2ndPasswordCheck,Ex2ndPasswordVerify,Ex2ndPasswordAck}.java (GPL, Copyright (c) 2013
+// L2jMobius; see PLAN.md, Licensing).
+// See NOTICE in the repository root.
+using L2.Network.Packets;
+
+namespace L2.GameServer.Clients;
+
+/// <summary>The second-level ids of the extended client packets the port reads.</summary>
+internal static class ExtendedGameClientOpcodes
+{
+    public const ushort RequestEx2ndPasswordCheck = 0x93;
+    public const ushort RequestEx2ndPasswordVerify = 0x94;
+    public const ushort RequestEx2ndPasswordReq = 0x95;
+}
+
+/// <summary>The second-level ids of the extended server packets the port writes.</summary>
+internal static class ExtendedGameServerOpcodes
+{
+    public const ushort Ex2ndPasswordCheck = 0xE5;
+    public const ushort Ex2ndPasswordVerify = 0xE6;
+    public const ushort Ex2ndPasswordAck = 0xE7;
+}
+
+/// <summary>
+/// The client asks for the second-password dialog. The reference answers with the OK window when the feature is off or the account already answered.
+/// </summary>
+internal sealed class RequestEx2ndPasswordCheckPacket : ReadablePacket<GameClient>
+{
+    public override bool Read(ref PacketReader reader) => true;
+
+    public override void Run() => Owner.SecondaryAuthCheck();
+}
+
+/// <summary>The client answers the second password. The reference checks it and answers with <c>Ex2ndPasswordVerify</c>.</summary>
+internal sealed class RequestEx2ndPasswordVerifyPacket : ReadablePacket<GameClient>
+{
+    private string _password = string.Empty;
+
+    public override bool Read(ref PacketReader reader)
+    {
+        _password = reader.ReadStringZ();
+        return true;
+    }
+
+    public override void Run() => Owner.SecondaryAuthVerify(_password);
+}
+
+/// <summary>
+/// The client saves a first password, or changes the existing one. The first byte is 0 for a save and 2 for a change; a change carries the old password and
+/// then the new one, as the reference reads them.
+/// </summary>
+internal sealed class RequestEx2ndPasswordReqPacket : ReadablePacket<GameClient>
+{
+    private int _changePassword;
+    private string _password = string.Empty;
+    private string? _newPassword;
+
+    public override bool Read(ref PacketReader reader)
+    {
+        _changePassword = reader.ReadByte();
+        _password = reader.ReadStringZ();
+        _newPassword = _changePassword == 2 ? reader.ReadStringZ() : null;
+        return true;
+    }
+
+    public override void Run() => Owner.SecondaryAuthRequest(_changePassword, _password, _newPassword);
+}
+
+/// <summary>The dialog the client shows: a new password, the password, or none.</summary>
+internal sealed class Ex2ndPasswordCheckPacket(int windowType) : WritablePacket<GameClient>
+{
+    protected override bool Write(GameClient client, PacketWriter writer)
+    {
+        writer.WriteByte(GameServerOpcodes.Extended);
+        writer.WriteInt16((short)ExtendedGameServerOpcodes.Ex2ndPasswordCheck);
+        writer.WriteInt32(windowType);
+        writer.WriteInt32(0);
+        return true;
+    }
+}
+
+/// <summary>The answer to an attempt: right, wrong with the count, or the ban.</summary>
+internal sealed class Ex2ndPasswordVerifyPacket(int mode, int wrongAttempts) : WritablePacket<GameClient>
+{
+    public const int PasswordOk = 0;
+    public const int PasswordWrong = 1;
+    public const int PasswordBan = 2;
+
+    protected override bool Write(GameClient client, PacketWriter writer)
+    {
+        writer.WriteByte(GameServerOpcodes.Extended);
+        writer.WriteInt16((short)ExtendedGameServerOpcodes.Ex2ndPasswordVerify);
+        writer.WriteInt32(mode);
+        writer.WriteInt32(wrongAttempts);
+        return true;
+    }
+}
+
+/// <summary>The answer to a save or a change: accepted, or a pattern the client refuses.</summary>
+internal sealed class Ex2ndPasswordAckPacket(int response) : WritablePacket<GameClient>
+{
+    public const int Success = 0;
+    public const int WrongPattern = 1;
+
+    protected override bool Write(GameClient client, PacketWriter writer)
+    {
+        writer.WriteByte(GameServerOpcodes.Extended);
+        writer.WriteInt16((short)ExtendedGameServerOpcodes.Ex2ndPasswordAck);
+        writer.WriteByte(0);
+        writer.WriteInt32(response == WrongPattern ? 1 : 0);
+        writer.WriteInt32(0);
+        return true;
+    }
+}

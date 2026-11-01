@@ -9,6 +9,8 @@ using L2.Commons.Ids;
 using L2.Commons.Scheduling;
 using L2.GameServer;
 using L2.GameServer.Administration;
+using L2.GameServer.Clients;
+using L2.GameServer.Hosting;
 using L2.GameServer.Rl;
 using L2.Host;
 using L2.Host.Bootstrap;
@@ -87,7 +89,7 @@ static async Task<int> RunAsync(string[] args, StartupOptions options, ServerCon
 
         // The administration reads the two XML files of the configuration tree and the pages of the datapack; it registers before the client
         // side, which dispatches the commands of a client through it.
-        builder.Services.AddAdministration(options.ConfigDirectory, config.DatapackRoot);
+        builder.Services.AddAdministration(options.ConfigDirectory, config.DatapackRoot, config.Logging.Directory);
     }
 
     if (config.GameLink is not null)
@@ -96,14 +98,18 @@ static async Task<int> RunAsync(string[] args, StartupOptions options, ServerCon
     }
 
     // The client listener is registered last: it is bound only when the world and the link have started.
-    if (config.GameClient is not null && config.GameCreation is not null && config.GameSandbox is not null && config.GameDatapack is not null)
+    if (config.GameClient is not null && config.GameCreation is not null && config.GameSandbox is not null && config.GameDatapack is not null
+        && config.GameFlood is not null && config.GameSecondaryAuth is not null && config.GamePacketDebug is not null)
     {
         builder.Services.AddGameClients(
             config.GameClient,
             config.GameNetwork,
             config.GameCreation,
             config.GameSandbox,
-            () => state.ObjectIds);
+            () => state.ObjectIds,
+            config.GameFlood,
+            config.GameSecondaryAuth,
+            config.GamePacketDebug);
     }
 
     // The bridge is registered last of all: it needs the world and the clients' character store, it starts after them, and it stops first, while the
@@ -112,6 +118,27 @@ static async Task<int> RunAsync(string[] args, StartupOptions options, ServerCon
     {
         builder.Services.AddRlBridge(config.GameBridge, () => state.ObjectIds);
     }
+
+    // The ordered stop is registered last, so it runs first: the bridge is stopped before the clients are disconnected and saved, while the scheduler
+    // and the database are still up. The services that own those two steps stop again later in the sequence and find nothing to do.
+    builder.Services.AddSingleton<IHostedService>(provider =>
+    {
+        var phases = new List<ShutdownPhase>();
+        if (provider.GetService<RlBridgeServer>() is { } bridge)
+        {
+            phases.Add(new ShutdownPhase("bridge", bridge.StopAsync));
+        }
+
+        if (provider.GetService<GameClientHost>() is { } clients)
+        {
+            phases.Add(new ShutdownPhase("clients (disconnect and save)", clients.StopAsync));
+        }
+
+        return new ShutdownCoordinator(phases, provider.GetRequiredService<ILogger<ShutdownCoordinator>>());
+    });
+
+    // The report starts after everything else is up and has nothing to stop.
+    builder.Services.AddSingleton<IHostedService, StartupReport>();
 
     using var host = builder.Build();
     var lifetime = host.Services.GetRequiredService<IHostApplicationLifetime>();

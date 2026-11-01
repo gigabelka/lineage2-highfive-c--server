@@ -16,6 +16,7 @@ internal static class GameLinkOpcodes
     public const byte PlayerAuthRequest = 0x05;
     public const byte ServerStatus = 0x06;
     public const byte ReplyCharacters = 0x08;
+    public const byte TempBan = 0x0A;
 }
 
 /// <summary>The opcodes the login server sends to the game server.</summary>
@@ -127,6 +128,21 @@ internal static class GameLinkPacketWriter
         writer.WriteByte(GameLinkOpcodes.ReplyCharacters);
         writer.WriteStringZ(account);
         writer.WriteByte(0);
+        writer.WriteByte(0);
+        return writer.Written.ToArray();
+    }
+
+    /// <summary>
+    /// The temporary ban of an account and an address until an absolute time, as the reference's <c>TempBan</c> sends it. The login half stores the time
+    /// in <c>account_data</c> and bans the address.
+    /// </summary>
+    public static byte[] TempBan(string account, string address, long untilMilliseconds)
+    {
+        var writer = new PacketWriter();
+        writer.WriteByte(GameLinkOpcodes.TempBan);
+        writer.WriteStringZ(account);
+        writer.WriteStringZ(address);
+        writer.WriteInt64(untilMilliseconds);
         writer.WriteByte(0);
         return writer.Written.ToArray();
     }

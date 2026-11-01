@@ -37,6 +37,9 @@ internal static class GameServerOpcodes
     /// <summary>The opcode of the key packet. The reference's name for it is <c>VersionCheck</c>.</summary>
     public const byte VersionCheck = 0x2E;
 
+    /// <summary>The opcode that opens a second-level server packet, such as the second password's.</summary>
+    public const byte Extended = 0xFE;
+
     public const byte SsqInfo = 0x73;
 }
 

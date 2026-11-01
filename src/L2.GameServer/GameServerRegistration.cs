@@ -13,6 +13,7 @@ using L2.GameServer.Instances;
 using L2.GameServer.Link;
 using L2.GameServer.Movement;
 using L2.GameServer.Sandbox;
+using L2.GameServer.Security;
 using L2.GameServer.Skills;
 using L2.GameServer.Stats;
 using L2.GameServer.Summons;
@@ -109,15 +110,25 @@ public static class GameServerRegistration
     /// <see cref="AddGameWorld"/>.
     /// </summary>
     /// <param name="objectIds">The object id allocator. The host fills it at start-up, before any client can create a character.</param>
+    /// <param name="flood">The flood protectors of <c>FloodProtector.ini</c>.</param>
+    /// <param name="secondaryAuth">The second password of <c>SecondaryAuth.xml</c>.</param>
+    /// <param name="packetDebug">The packet-debug switches of <c>Development.ini</c>.</param>
     public static IServiceCollection AddGameClients(
         this IServiceCollection services,
         GameClientConfig config,
         NetworkConfig network,
         CharacterCreationConfig creation,
         SandboxConfig sandbox,
-        Func<IdAllocator?> objectIds)
+        Func<IdAllocator?> objectIds,
+        FloodProtectorsConfig flood,
+        SecondaryAuthConfig secondaryAuth,
+        PacketDebugSettings packetDebug)
     {
         services.AddSingleton(config);
+        services.AddSingleton(flood);
+        services.AddSingleton(secondaryAuth);
+        services.AddSingleton(packetDebug);
+        services.AddSingleton<ISecondaryAuthStore, MySqlSecondaryAuthStore>();
         services.AddSingleton<ICharacterStore, MySqlCharacterStore>();
         services.AddSingleton(provider => new CharacterList(
             provider.GetRequiredService<ICharacterStore>(),
@@ -155,7 +166,12 @@ public static class GameServerRegistration
                 provider.GetRequiredService<TimeProvider>(),
                 () => clock.GameTime,
                 provider.GetRequiredService<Administration.AdminCommandHandler>(),
-                provider.GetRequiredService<Administration.VoicedCommandHandler>());
+                provider.GetRequiredService<Administration.VoicedCommandHandler>(),
+                flood,
+                secondaryAuth,
+                provider.GetRequiredService<ISecondaryAuthStore>(),
+                packetDebug,
+                () => clock.GameTicks);
         });
         services.AddSingleton(provider => new GameClientHost(
             config,

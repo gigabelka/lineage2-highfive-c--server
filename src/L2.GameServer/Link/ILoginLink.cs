@@ -30,4 +30,10 @@ public interface ILoginLink
     bool SendPlayerAuthRequest(string account, int playOk1, int playOk2, int loginOk1, int loginOk2);
 
     bool SendServerStatus(IReadOnlyList<(int Type, int Value)> attributes);
+
+    /// <summary>
+    /// Asks the login half to ban an account and an address until an absolute time in Unix milliseconds, as the reference's <c>TempBan</c> packet does.
+    /// The second password and the flood protection use it.
+    /// </summary>
+    bool SendTempBan(string account, string address, long untilMilliseconds);
 }

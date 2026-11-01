@@ -54,8 +54,13 @@ internal static class GameClientPackets
         [GameClientOpcodes.Say2] = new(GameClientState.InGame, () => new Say2Packet()),
     };
 
-    /// <summary>Empty until the first extended packet is ported.</summary>
-    public static readonly IReadOnlyDictionary<ushort, GameClientPacketEntry> Extended = new Dictionary<ushort, GameClientPacketEntry>();
+    /// <summary>The extended packets the port reads: the second password of the character selection.</summary>
+    public static readonly IReadOnlyDictionary<ushort, GameClientPacketEntry> Extended = new Dictionary<ushort, GameClientPacketEntry>
+    {
+        [ExtendedGameClientOpcodes.RequestEx2ndPasswordCheck] = new(GameClientState.Authenticated, () => new RequestEx2ndPasswordCheckPacket()),
+        [ExtendedGameClientOpcodes.RequestEx2ndPasswordVerify] = new(GameClientState.Authenticated, () => new RequestEx2ndPasswordVerifyPacket()),
+        [ExtendedGameClientOpcodes.RequestEx2ndPasswordReq] = new(GameClientState.Authenticated, () => new RequestEx2ndPasswordReqPacket()),
+    };
 }
 
 /// <summary>

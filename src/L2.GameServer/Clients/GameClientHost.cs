@@ -22,6 +22,7 @@ public sealed class GameClientHost(
 {
     private PacketExecutor? _executor;
     private ConnectionListener<GameClient>? _listener;
+    private int _stopped;
 
     public Task StartAsync(CancellationToken cancellationToken)
     {
@@ -56,14 +57,23 @@ public sealed class GameClientHost(
         return Task.CompletedTask;
     }
 
+    /// <summary>The address the clients are accepted on, while the listener is up.</summary>
+    public System.Net.IPEndPoint? LocalEndPoint => _listener?.LocalEndPoint;
+
     public async Task StopAsync(CancellationToken cancellationToken)
     {
-        if (_listener is not null)
+        var listener = Interlocked.Exchange(ref _listener, null);
+        if (listener is not null)
         {
-            await _listener.StopAsync();
+            await listener.StopAsync();
+            logger.LogInformation("Game client listener stopped.");
         }
 
-        logger.LogInformation("Game client listener stopped.");
+        // The coordinator stops this service first, and the hosted-service sequence stops it again; the report is written once.
+        if (Interlocked.Exchange(ref _stopped, 1) == 0)
+        {
+            ReportIgnoredPackets();
+        }
     }
 
     /// <remarks>
@@ -74,5 +84,25 @@ public sealed class GameClientHost(
     {
         var executor = Interlocked.Exchange(ref _executor, null);
         executor?.Dispose();
+    }
+
+    /// <summary>
+    /// Logs the client packets this run ignored, as the opcode review of M13 asks. The list holds what the clients actually sent, not every opcode a
+    /// client could send; an empty list means no client session reached the server.
+    /// </summary>
+    private void ReportIgnoredPackets()
+    {
+        var ignored = services.Ignored.Snapshot();
+        if (ignored.Count == 0)
+        {
+            logger.LogInformation("Opcode review: no client packet was ignored during this run.");
+            return;
+        }
+
+        logger.LogInformation("Opcode review: {Count} client packets were ignored during this run.", ignored.Count);
+        foreach (var (packet, reason) in ignored)
+        {
+            logger.LogInformation("Opcode review: {Packet} — {Reason}.", packet, reason);
+        }
     }
 }

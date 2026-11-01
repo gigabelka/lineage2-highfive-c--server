@@ -15,8 +15,8 @@ several keys.
 | `Threads.ini` | Scheduler sizes, per role | merged, `[Login]` and `[Game]` |
 | `Network.ini` | Packet and buffer settings, per role where they differ | merged, `[Login]` and `[Game]` |
 | `Interface.ini` | GUI settings. Not used: the port has no GUI. | copied from the game tree (identical in both), with one comment line added |
-| `General.ini`, `Player.ini`, `Rates.ini`, `NPC.ini`, `FloodProtector.ini`, `IdManager.ini`, `GeoEngine.ini`, `Development.ini`, `Feature.ini` | game settings | copied unchanged |
-| `AccessLevels.xml`, `ClassMaster.xml`, `Scripts.xml`, `default-ipconfig.xml`, `hexid.txt`, `chatfilter.txt` | game data | copied unchanged |
+| `General.ini`, `Player.ini`, `Rates.ini`, `NPC.ini`, `FloodProtector.ini`, `IdManager.ini`, `GeoEngine.ini`, `Development.ini`, `Feature.ini` | game settings | copied unchanged; `FloodProtector.ini` and `Development.ini` have consumers since M13 (see below) |
+| `AccessLevels.xml`, `ClassMaster.xml`, `SecondaryAuth.xml`, `Scripts.xml`, `default-ipconfig.xml`, `hexid.txt`, `chatfilter.txt` | game data | copied unchanged |
 | `AdminCommands.xml` | administrative command rights | **trimmed to the commands the port implements**, because `AdminCommandBindingTests` keeps the file and the handler table equal in both directions (see [administration.md](administration.md)) |
 | `Custom/*.ini` | optional features | the ones with a consumer in the reference, see below |
 
@@ -123,8 +123,23 @@ The party reads `AltPartyRange`, `AltLeavePartyLeader` and the `PartyXpCutoff...
 `Rates.ini`. The shipped `RatePartyXp` is 0, so a party of two or more shares no experience, as the shipped file gives. The keys, their defaults
 and what they do are in [party.md](party.md#settings).
 
-## Datapack keys
+## Hardening keys
 
+Since M13 three files that the earlier milestones copied without a consumer are read. Their meaning and the deviations are in
+[hardening.md](hardening.md).
+
+| File | Keys | Read by | Notes |
+|---|---|---|---|
+| `FloodProtector.ini` | `FloodProtector<Name>Interval`, `...LogFlooding`, `...PunishmentLimit`, `...PunishmentType`, `...PunishmentTime` for the fifteen names of the file | `FloodProtectorsConfig` | The interval is in ticks of 100 ms. The punishment type is `none`, `kick`, `ban` or `jail`; an unknown name is `none`. `PunishmentTime` is minutes. |
+| `Development.ini` | `DebugClientPackets`, `DebugExClientPackets`, `DebugServerPackets`, `DebugUnknownPackets`, `ExcludedPacketList` | `PacketDebugSettings` | `ExcludedPacketList` is comma-separated and matched against packet class names without `Packet`. |
+| `SecondaryAuth.xml` | `enabled`, `maxAttempts`, `banTime`, `recoveryLink`, `forbiddenPasswords/password` | `SecondaryAuthConfig` | Validated against `data/xsd/SecondaryAuth.xsd`. `banTime` is minutes. |
+
+`Development.ini`'s other keys (`LogServerLoadTimes`, `NoQuests`, `NoSpawns`, `ShowQuestLoadInLogs`, `ShowScriptLoadInLogs`,
+`HtmlActionCacheDebug`) belong to systems the port does not have and are not read.
+
+`LogDirectory` (`Shared.ini`) also decides where the GM audit writes: `{LogDirectory}/GMAudit/{gm}.txt`.
+
+## Datapack keys
 The game half reads these three keys of `General.ini`. Each one decides whether a `custom` subdirectory of the datapack is read. A custom file
 replaces the base definition with the same key, so a switch that is off leaves the base definitions in place. The shipped values are all `True`.
 

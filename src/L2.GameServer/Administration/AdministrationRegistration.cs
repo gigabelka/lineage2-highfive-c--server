@@ -18,11 +18,13 @@ public static class AdministrationRegistration
     /// </summary>
     /// <param name="configDirectory">The merged configuration directory, which holds <c>AccessLevels.xml</c> and <c>AdminCommands.xml</c>.</param>
     /// <param name="datapackRoot">The datapack root, which holds <c>data/html/admin</c>.</param>
-    public static IServiceCollection AddAdministration(this IServiceCollection services, string configDirectory, string datapackRoot)
+    /// <param name="logDirectory">The log directory, under which the GM audit writes <c>GMAudit/</c>.</param>
+    public static IServiceCollection AddAdministration(this IServiceCollection services, string configDirectory, string datapackRoot, string logDirectory)
     {
         services.AddSingleton(provider => AdminData.Load(
             configDirectory,
             provider.GetRequiredService<ILogger<AdminData>>()));
+        services.AddSingleton(_ => new GMAudit(logDirectory));
         services.AddSingleton(_ => ClassMasterData.Load(configDirectory));
         services.AddSingleton(provider => new AdminHtml(Path.Combine(datapackRoot, "data", "html", "admin")));
         services.AddSingleton(provider => new GameShutdown(

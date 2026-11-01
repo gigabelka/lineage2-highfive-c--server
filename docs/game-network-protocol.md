@@ -263,8 +263,8 @@ and after the kick the account can play again.
 ## The dispatch table
 
 `GameClientPackets` maps the opcode byte to a row: the state the packet is allowed in, and the packet's factory. An opcode of `0xD0` opens a
-second level keyed by the `u16` that follows; that level is empty for now. The reference's third level, `0x51` with an `i32` sub-id for the
-bookmarks, is added with the first packet that needs it.
+second level keyed by the `u16` that follows; it holds the three second-password packets (`0x93`, `0x94`, `0x95`), which are read in the
+Authenticated state. The reference's third level, `0x51` with an `i32` sub-id for the bookmarks, is added with the first packet that needs it.
 
 A packet is ignored, and never answered with a disconnect, when:
 
@@ -299,6 +299,10 @@ review in M13: every opcode the client sends is either implemented or listed as 
   no such check.
 - **No refusal of a restart.** The reference refuses a restart while the character is enchanting, changing class, trading, in combat or taking part
   in a festival, and answers 0. The port has none of those states, so it accepts every restart from a character in the world.
+- **The second password.** When `config/SecondaryAuth.xml` enables it, a `CharacterSelect` before the account has answered its second password is
+  not taken: the server sends the dialog instead (`Ex2ndPasswordCheck`, `0xFE 0xE5`). The three extended client packets and the three server replies,
+  the storage in `account_gsdata` and the ban through the link's `TempBan` are in [hardening.md](hardening.md). The password rows are read before the
+  character list is sent.
 - **The kick sends no message.** The reference ends the connection of a kicked character with the system message that another person has logged in
   with the same account. The port has no system-message packet yet, so the connection closes without it.
 
@@ -314,5 +318,4 @@ review in M13: every opcode the client sends is either implemented or listed as 
 - **Restore** (`CharacterRestore`, `0x7B`), and the clan checks of the deletion, which need clans (see above).
 - **The other `character_*` tables.** Skills, shortcuts, hennas and the rest are removed with a character by the milestones that fill them.
   The store removes the character row and the items it owns.
-- **Outbound `0xFE` packets.** The reference's extended server packets are not written yet.
 - **The game cipher.** See [The connection](#the-connection).

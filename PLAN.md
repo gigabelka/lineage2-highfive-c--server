@@ -81,6 +81,12 @@ M10a adds three more files that follow GPL reference files, under the same open 
 (`Summon.java`), its intelligence (`SummonAI.java`) and the decay and the follow task managers are MIT in the reference, so their ports are
 MIT without a question.
 
+M13 adds the second password under the same open decision: `src/L2.GameServer/Security/SecondaryAuthConfig.cs`, `SecondaryAuthStore.cs` and
+`SecondaryPasswordAuth.cs`, and `src/L2.GameServer/Clients/SecondaryAuthPackets.cs`, follow `data/xml/SecondaryAuthData.java`,
+`security/SecondaryPasswordAuth.java` and the six `RequestEx2ndPassword*`/`Ex2ndPassword*` packets, which carry the GPL header. The reference's
+`config/SecondaryAuth.xml` and `data/xsd/SecondaryAuth.xsd` are copied with the rest of the configuration and schemas. They carry the MIT header
+of the port, pending the same decision; `NOTICE` records them.
+
 The reference sources are MIT (`Copyright (c) 2013 L2jMobius`; the notice is in 1014 of the 1994 `ref:java/**/*.java` files), so a C# port is permitted. MIT requires the copyright notice to travel with substantial portions, and this is a line-by-line port: at M0 add a root `NOTICE` reproducing the L2jMobius MIT notice, state the derivation in `README.md` and `LICENSE`, and keep an attribution header in ported files whose structure follows a specific Java class. Note separately that MIT covers the L2jMobius code only — the datapack content and the client protocol derive from NCSoft's game data, which is why this repository stays private and ships no client files.
 
 ## Configuration merge
@@ -357,6 +363,20 @@ new class's skills and survives the character leaving the world. The seven menu 
 **M13 — Hardening and release.** Flood protectors, secondary auth, shutdown coordinator with ordered persistence (bridge stopped before players are disconnected, while the scheduler and DB are still up), packet-debug logging, GM audit, startup report. Close out opcode coverage from the M3d log of ignored opcodes: every opcode the client actually sent during the sessions above is either implemented or explicitly listed as intentionally ignored — that list, not "everything the client could ever send", bounds this milestone. Appendices: `appendix-a-protocol-notation`, `appendix-b-client-packets`, `appendix-c-server-packets`, `appendix-d-combat-formulas`, `appendix-e-database-schema`, `glossary`. Then `README.md` at the repo root: what this is, requirements, database setup, `dotnet run --project src/L2.Host`, the merged config layout, the sandbox, how to point `rl/python` at it, the licensing/attribution note, and what was deliberately left out.
 *Exit:* a clean shutdown under load loses no character state; a long trainer run and a long client session both end without leaks in `Stats`; the ignored-opcode list holds nothing the client needs an answer to.
 *Docs:* `hardening`, appendices, `README.md`.
+
+*Implementation notes (M13, in code):* The flood protectors are `Security/FloodProtectorsConfig`, `FloodProtectorAction` and `FloodProtectors`, read from
+`FloodProtector.ini` with the reference's defaults and punishments; they are consulted by `CharacterSelect` and `RequestBypassToServer`, the two packets
+the port has that the reference protects, and the other thirteen are kept for the packets of the later milestones. The second password is
+`SecondaryAuthConfig` over the reference's `config/SecondaryAuth.xml` and its XSD, `SecondaryPasswordAuth` over the `account_gsdata` rows, and the six
+extended packets (`0xD0 0x93`–`0x95` in, `0xFE 0xE5`–`0xE7` out); the game half now writes the link's `TempBan` (`0x0A`), which the login half already
+read, and the password rows are read before the character list is sent. The packet-debug switches are `PacketDebugSettings` over the five
+`Development.ini` keys, with a new network hook for the outbound side. The GM audit is `GMAudit`, called once per accepted command from the dispatcher.
+The ordered stop is `ShutdownCoordinator`, registered last so that it runs first: the bridge, then the clients, which saves every character, then the
+rest. `StartupReport` logs the totals at the end of the start-up and forces the lazy datapack registries, which adds about three seconds. `IgnoredPacketLog`
+exposes its snapshot and the client host reports it at shutdown. The deviations are in `docs/hardening.md`: the jail punishment is a kick, the second
+password sends no recovery mail, a failed read of the second password disconnects, and the audit's target is empty. No real client session was run, so the
+ignored-opcode list of the exit criterion is empty and that check stays open; the appendices and the `README.md` of the milestone are not written yet. The
+build is clean and the tests pass (two new test classes for the flood protectors and the second password, and the audit and the coordinator).
 
 ## Sizing, risk and stop criteria
 

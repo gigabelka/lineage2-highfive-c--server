@@ -13,6 +13,7 @@ internal sealed class FakeLoginLink(int serverId) : ILoginLink
     private readonly List<(string Account, int PlayOk1, int PlayOk2, int LoginOk1, int LoginOk2)> _authRequests = [];
     private readonly List<string> _inGame = [];
     private readonly List<string> _logouts = [];
+    private readonly List<(string Account, string Address, long Until)> _temporaryBans = [];
 
     public bool IsUp { get; set; } = true;
 
@@ -107,4 +108,30 @@ internal sealed class FakeLoginLink(int serverId) : ILoginLink
     }
 
     public bool SendServerStatus(IReadOnlyList<(int Type, int Value)> attributes) => IsUp;
+
+    public bool SendTempBan(string account, string address, long untilMilliseconds)
+    {
+        lock (_lock)
+        {
+            if (!IsUp)
+            {
+                return false;
+            }
+
+            _temporaryBans.Add((account, address, untilMilliseconds));
+            return true;
+        }
+    }
+
+    /// <summary>The temporary bans the game half asked for, as the login half would apply them.</summary>
+    public IReadOnlyList<(string Account, string Address, long Until)> TemporaryBans
+    {
+        get
+        {
+            lock (_lock)
+            {
+                return _temporaryBans.ToList();
+            }
+        }
+    }
 }

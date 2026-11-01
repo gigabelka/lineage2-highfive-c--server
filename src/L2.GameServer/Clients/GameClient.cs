@@ -10,6 +10,7 @@ using L2.GameServer.Data;
 using L2.GameServer.Link;
 using L2.GameServer.Movement;
 using L2.GameServer.Sandbox;
+using L2.GameServer.Security;
 using L2.GameServer.World;
 using L2.Network.Config;
 using L2.Network.Packets;
@@ -35,12 +36,14 @@ public enum GameClientState
 /// packets. A packet is dispatched only in the state that allows it, and a packet that is unknown or out of state is logged once and ignored,
 /// never answered with a disconnect.
 /// </summary>
-public sealed class GameClient : Client<GameClient>
+public sealed class GameClient : Client<GameClient>, IFloodProtectedClient
 {
     private readonly GameClientServices _services;
     private readonly ILogger _logger;
+    private readonly FloodProtectors _flood;
     private volatile GameClientState _state = GameClientState.Connected;
     private volatile IReadOnlyList<CharacterRecord> _selection = [];
+    private volatile SecondaryPasswordAuth? _secondaryAuth;
 
     public GameClient(Socket socket, NetworkConfig config, PacketExecutor executor, ILogger logger, GameClientServices services)
         : base(socket, config, executor, logger)
@@ -48,6 +51,7 @@ public sealed class GameClient : Client<GameClient>
         _services = services;
         _logger = logger;
         Key = RandomNumberGenerator.GetBytes(8);
+        _flood = new FloodProtectors(this, services.Flood ?? FloodProtectorsConfig.Disabled, services.GameTicks ?? (() => 0), logger);
     }
 
     /// <summary>The eight bytes the key packet carries to the client.</summary>
@@ -83,7 +87,12 @@ public sealed class GameClient : Client<GameClient>
     {
         Session = session;
         _state = GameClientState.Authenticated;
-        _ = Task.Run(SendCharacterList);
+        _ = Task.Run(() =>
+        {
+            // The second password is read before the list is sent, so a character cannot be selected while its rows are still unread.
+            LoadSecondaryAuth();
+            SendCharacterList();
+        });
     }
 
     /// <summary>
@@ -121,7 +130,7 @@ public sealed class GameClient : Client<GameClient>
         if (opcode == GameClientOpcodes.Extended)
         {
             var sub = reader.ReadUInt16();
-            return Route(GameClientPackets.Extended, sub, $"0xD0 0x{sub:X4}");
+            return Route(GameClientPackets.Extended, sub, $"0xD0 0x{sub:X4}", extended: true);
         }
 
         return Route(GameClientPackets.Standard, opcode, $"0x{opcode:X2}");
@@ -143,6 +152,16 @@ public sealed class GameClient : Client<GameClient>
     /// </summary>
     internal void SelectCharacter(int slot)
     {
+        if (!_flood.CanSelectCharacter())
+        {
+            return;
+        }
+
+        if (!CheckSecondaryAuth())
+        {
+            return;
+        }
+
         var character = FindInSelection(slot);
         if (character is null)
         {
@@ -410,6 +429,11 @@ public sealed class GameClient : Client<GameClient>
     /// </summary>
     internal void Bypass(string command)
     {
+        if (!_flood.CanUseServerBypass())
+        {
+            return;
+        }
+
         var player = Player;
         if (player is null)
         {
@@ -513,22 +537,245 @@ public sealed class GameClient : Client<GameClient>
         return slot >= 0 && slot < selection.Count ? selection[slot] : null;
     }
 
-    private ReadablePacket<GameClient>? Route<TKey>(IReadOnlyDictionary<TKey, GameClientPacketEntry> table, TKey key, string label)
+    private ReadablePacket<GameClient>? Route<TKey>(IReadOnlyDictionary<TKey, GameClientPacketEntry> table, TKey key, string label, bool extended = false)
         where TKey : notnull
     {
         if (!table.TryGetValue(key, out var entry))
         {
-            _services.Ignored.Record(label, "unknown");
+            _services.Ignored.Record(label, "unknown", _services.PacketDebug?.DebugUnknownPackets ?? true);
             return null;
         }
 
         if (entry.State != _state)
         {
-            _services.Ignored.Record(label, $"sent in the {_state} state");
+            _services.Ignored.Record(label, $"sent in the {_state} state", _services.PacketDebug?.DebugUnknownPackets ?? true);
             return null;
         }
 
-        return entry.Create();
+        var packet = entry.Create();
+        var debug = _services.PacketDebug;
+        if (debug is not null && (extended ? debug.DebugExClientPackets : debug.DebugClientPackets))
+        {
+            var name = PacketName(packet);
+            if (debug.IsLogged(name))
+            {
+                _logger.LogDebug("Client packet {Opcode} {Packet} read from {Client}.", label, name, DescribeClient());
+            }
+        }
+
+        return packet;
+    }
+
+    /// <summary>The class name of a packet without its <c>Packet</c> suffix, which is the name the excluded list uses.</summary>
+    private static string PacketName(object packet)
+    {
+        var name = packet.GetType().Name;
+        return name.EndsWith("Packet", StringComparison.Ordinal) ? name[..^"Packet".Length] : name;
+    }
+
+    /// <summary>Logs a queued server packet when the packet-debug switch is on.</summary>
+    protected override void OnPacketQueued(L2.Network.Packets.WritablePacket<GameClient> packet)
+    {
+        var debug = _services.PacketDebug;
+        if (debug is not { DebugServerPackets: true })
+        {
+            return;
+        }
+
+        var name = PacketName(packet);
+        if (debug.IsLogged(name))
+        {
+            _logger.LogDebug("Server packet {Packet} queued for {Client}.", name, DescribeClient());
+        }
+    }
+
+    // The flood protector's view of this connection.
+
+    bool IFloodProtectedClient.IsGameMaster =>
+        Player is { } player && (_services.Admin?.Data.GetAccessLevel(player.AccessLevel).IsGm ?? false);
+
+    string IFloodProtectedClient.DescribeClient() => DescribeClient();
+
+    void IFloodProtectedClient.Kick() => Disconnect();
+
+    /// <summary>
+    /// Bans the account at the login half for the duration the punishment gives, and then closes the connection. A client with no account is
+    /// closed without a ban, because the login half has no name to ban.
+    /// </summary>
+    void IFloodProtectedClient.BanAccount(TimeSpan duration)
+    {
+        if (Account is { Length: > 0 } account)
+        {
+            var address = RemoteEndPoint?.Address.ToString() ?? string.Empty;
+            _services.Link.SendTempBan(account, address, _services.Time.GetUtcNow().Add(duration).ToUnixTimeMilliseconds());
+        }
+
+        Disconnect();
+    }
+
+    private string DescribeClient()
+    {
+        if (Player is { } player)
+        {
+            return $"{player.Name}({player.ObjectId})";
+        }
+
+        return Account is { Length: > 0 } account ? account : RemoteEndPoint?.ToString() ?? "unknown client";
+    }
+
+    // The second password.
+
+    /// <summary>The second password of the account, once its rows are read. Null while the feature is off or before the read.</summary>
+    internal SecondaryPasswordAuth? SecondaryAuth => _secondaryAuth;
+
+    private void LoadSecondaryAuth()
+    {
+        var config = _services.SecondaryAuth;
+        if (config is not { Enabled: true })
+        {
+            return;
+        }
+
+        try
+        {
+            var auth = new SecondaryPasswordAuth(config, _services.SecondaryAuthStore ?? throw new InvalidOperationException(
+                "The second password is enabled but no store is registered."), Account ?? string.Empty);
+            auth.Load();
+            _secondaryAuth = auth;
+        }
+        catch (Exception exception) when (exception is not OperationCanceledException)
+        {
+            _logger.LogError(exception, "The second password of account {Account} could not be read; the client is disconnected.", Account);
+            Disconnect();
+        }
+    }
+
+    /// <summary>Whether a character may be selected now. A feature that is off allows it; a loaded password that is not answered opens its dialog.</summary>
+    private bool CheckSecondaryAuth()
+    {
+        if (_services.SecondaryAuth is not { Enabled: true })
+        {
+            return true;
+        }
+
+        var auth = _secondaryAuth;
+        if (auth is not { IsLoaded: true })
+        {
+            // The rows are still being read. The client has not been sent its list yet, so it cannot name a character it was shown.
+            return false;
+        }
+
+        if (auth.IsAuthed)
+        {
+            return true;
+        }
+
+        OpenSecondaryAuthDialog();
+        return false;
+    }
+
+    /// <summary>Answers <c>RequestEx2ndPasswordCheck</c>: the reference sends the OK window when the feature is off or already answered.</summary>
+    internal void SecondaryAuthCheck()
+    {
+        if (_services.SecondaryAuth is not { Enabled: true } || _secondaryAuth is { IsAuthed: true })
+        {
+            WritePacket(new Ex2ndPasswordCheckPacket((int)SecondaryAuthWindow.Ok));
+            return;
+        }
+
+        OpenSecondaryAuthDialog();
+    }
+
+    /// <summary>Sends the dialog named by the stored state: a new password, the password, or no dialog.</summary>
+    internal void OpenSecondaryAuthDialog()
+    {
+        var window = _secondaryAuth?.Window ?? SecondaryAuthWindow.New;
+        WritePacket(new Ex2ndPasswordCheckPacket((int)window));
+    }
+
+    /// <summary>Answers <c>RequestEx2ndPasswordVerify</c> with the reference's three modes.</summary>
+    internal void SecondaryAuthVerify(string password)
+    {
+        if (_services.SecondaryAuth is not { Enabled: true })
+        {
+            return;
+        }
+
+        var auth = _secondaryAuth;
+        if (auth is not { IsLoaded: true })
+        {
+            return;
+        }
+
+        switch (auth.Check(password))
+        {
+            case SecondaryAuthOutcome.Ok:
+                WritePacket(new Ex2ndPasswordVerifyPacket(Ex2ndPasswordVerifyPacket.PasswordOk, auth.WrongAttempts));
+                break;
+            case SecondaryAuthOutcome.WrongPassword:
+                WritePacket(new Ex2ndPasswordVerifyPacket(Ex2ndPasswordVerifyPacket.PasswordWrong, auth.WrongAttempts));
+                break;
+            case SecondaryAuthOutcome.Banned:
+                BanForSecondPassword(auth);
+                break;
+        }
+    }
+
+    /// <summary>Answers <c>RequestEx2ndPasswordReq</c>: a first password, or the change of the existing one.</summary>
+    internal void SecondaryAuthRequest(int changePassword, string password, string? newPassword)
+    {
+        if (_services.SecondaryAuth is not { Enabled: true })
+        {
+            return;
+        }
+
+        var auth = _secondaryAuth;
+        if (auth is not { IsLoaded: true })
+        {
+            return;
+        }
+
+        var outcome = changePassword switch
+        {
+            0 => auth.Save(password),
+            2 when newPassword is not null => auth.Change(password, newPassword),
+            _ => SecondaryAuthOutcome.Refused,
+        };
+        switch (outcome)
+        {
+            case SecondaryAuthOutcome.Ok:
+                WritePacket(new Ex2ndPasswordAckPacket(Ex2ndPasswordAckPacket.Success));
+                break;
+            case SecondaryAuthOutcome.WrongPattern:
+                WritePacket(new Ex2ndPasswordAckPacket(Ex2ndPasswordAckPacket.WrongPattern));
+                break;
+            case SecondaryAuthOutcome.WrongPassword:
+                WritePacket(new Ex2ndPasswordVerifyPacket(Ex2ndPasswordVerifyPacket.PasswordWrong, auth.WrongAttempts));
+                break;
+            case SecondaryAuthOutcome.Banned:
+                BanForSecondPassword(auth);
+                break;
+            case SecondaryAuthOutcome.Refused:
+                Disconnect();
+                break;
+        }
+    }
+
+    /// <summary>
+    /// The maximum of wrong answers: the account is banned at the login half, and the connection closes with the ban packet, as the reference's
+    /// <c>close(new Ex2ndPasswordVerify(PASSWORD_BAN, ...))</c> does. The mail the reference also sends is not ported.
+    /// </summary>
+    private void BanForSecondPassword(SecondaryPasswordAuth auth)
+    {
+        if (Account is { Length: > 0 } account)
+        {
+            var address = RemoteEndPoint?.Address.ToString() ?? string.Empty;
+            var until = _services.Time.GetUtcNow().Add(_services.SecondaryAuth!.BanTime).ToUnixTimeMilliseconds();
+            _services.Link.SendTempBan(account, address, until);
+        }
+
+        _logger.LogWarning("Account {Account} answered its second password wrongly {Count} times; it is banned and disconnected.", Account, auth.WrongAttempts);
+        Close(new Ex2ndPasswordVerifyPacket(Ex2ndPasswordVerifyPacket.PasswordBan, _services.SecondaryAuth!.MaxAttempts));
     }
 }
 
@@ -549,4 +796,9 @@ public sealed record GameClientServices(
     TimeProvider Time,
     Func<int> GameMinute,
     AdminCommandHandler? Admin = null,
-    VoicedCommandHandler? Voiced = null);
+    VoicedCommandHandler? Voiced = null,
+    FloodProtectorsConfig? Flood = null,
+    SecondaryAuthConfig? SecondaryAuth = null,
+    ISecondaryAuthStore? SecondaryAuthStore = null,
+    PacketDebugSettings? PacketDebug = null,
+    Func<int>? GameTicks = null);
