@@ -119,6 +119,11 @@ reference, and the server logs a warning. `StartingLevel`, `StartingSP`, `Starti
 character is level 1 with no skill points and no adena, at the sandbox point, as the shipped values give. See
 [game-network-protocol.md](game-network-protocol.md#creation-screen-selection-and-deletion).
 
+Skill learning reads `AutoLearnSkills` (`Player.ini`, reference default `False`). When it is off, a character that enters the world learns the
+automatic skills of its class tree (`autoGet`), as the reference's `rewardSkills` does by default; when it is on, it learns every skill the tree offers,
+the trainer ones included. `AutoLearnSkillsWithoutItems` is not read: the port does not keep the item a skill learn may ask for, so the trainer skills
+are given without that check. See [game-network-protocol.md](game-network-protocol.md#enter-world).
+
 The party reads `AltPartyRange`, `AltLeavePartyLeader` and the `PartyXpCutoff...` keys of `Player.ini`, and `RatePartyXp` and `RatePartySp` of
 `Rates.ini`. The shipped `RatePartyXp` is 0, so a party of two or more shares no experience, as the shipped file gives. The keys, their defaults
 and what they do are in [party.md](party.md#settings). The items read `RateExtractable` of `Rates.ini` (`ItemSettings`), the multiplier of the

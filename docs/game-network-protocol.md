@@ -126,14 +126,16 @@ character with a clan id in a copied database is deleted like any other. The pla
 | client to server | `0x11` | `EnterWorld` | `EnterWorldPacket` | Entering |
 | server to client | `0x32` | `UserInfo` | `UserInfoPacket` | |
 | server to client | `0x11` | `ItemList` | `ItemListPacket` | |
+| server to client | `0xE5` | `HennaInfo` | `HennaInfoPacket` | |
+| server to client | `0x5F` | `SkillList` | `SkillListPacket` | |
 
 The opcode `0x11` names two packets, one for each direction, as in the reference: the two are in separate tables.
 
 `EnterWorld` carries 104 bytes that the reference reads as unknown values and as five traceroute addresses. The port reads none of them. On this
 packet the port loads the character: its row with the position and the current HP, MP and CP; its items (`ListItems`), the inventory and the
-paperdoll in the order of their object ids; and the template of its class, for the base attributes, the speeds and the collision. A class with no
-template, or an item the datapack does not hold, disconnects the client, and so does a failed read. The character is placed at the point it left the
-world at, in the shared world (instance 0), and the state moves to `InGame`. The server then sends:
+paperdoll in the order of their object ids; its learned skills (`ListSkills`); and the template of its class, for the base attributes, the speeds and
+the collision. A class with no template, or an item the datapack does not hold, disconnects the client, and so does a failed read. The character is
+placed at the point it left the world at, in the shared world (instance 0), and the state moves to `InGame`. The server then sends:
 
 1. `UserInfo`. The port writes the base attributes, the HP, MP and CP, the paperdoll (object ids, item ids and augmentations), the walk, run and
    swimming speeds of the template, the collision, the look, the title, the class, the inventory limit and the reference's default colours. The
@@ -141,8 +143,24 @@ world at, in the shared world (instance 0), and the state moves to `InGame`. The
    and M. Def. The move and attack multipliers are one, and the loads are zero until the weight is counted (M9a). The inventory limit is 80, or 100
    for a dwarf: the shipped `MaximumSlotsForNoDwarf` and `MaximumSlotsForDwarf`, which the port does not read yet.
 2. `ItemList`, with every item the character owns.
-3. `Die`, when the character left the world with less than half a point of HP. It comes after the items, as in the reference (see
+3. `HennaInfo`, with the worn hennas and their bonuses (M9b).
+4. `SkillList`, with the skills the character knows: for each, the passive flag as a word, the level, the id, the disabled byte and the enchant
+   byte. The port has no clan, so the disabled byte is always zero. The enchant byte is one when the datapack holds an enchant level of the skill,
+   which is the reference's test for the skills its window may offer to enchant. The list is the learned skills of the load plus the automatic
+   ones the class tree gives at the character's level, and the temporary skill of a worn +4 item when it has one.
+5. `Die`, when the character left the world with less than half a point of HP. It comes after the items, as in the reference (see
    [Death and the village](#death-and-the-village)).
+
+The load restores the skills of `character_skills` and then teaches the automatic ones of the class tree, as the reference's `restoreSkills` and
+`rewardSkills` do in that order. `AutoLearnSkills` (`Player.ini`, `False` in the shipped file) widens the reward to every skill the class tree offers,
+the trainer ones included; `AutoLearnSkillsWithoutItems` is not read, because the port does not keep the item a skill learn may ask for. A skill the
+datapack no longer holds is skipped at the load and is gone from the next save. The learned skills are written with the character (`SaveSkills`); the
+temporary skills an item, an armour set or a penalty gives are not written, as the reference does not store them either. A learned skill is a known skill and is listed, but the port does not apply a passive skill's effects when it
+is learned: some passives of a class tree, `Lucky` for one, are effects whose handlers are still stubs (M6d), and the reference applies them through the
+skill's own functions. The item, armour-set and penalty passives are applied by their own paths. Learning and losing a skill
+during play sends `SkillList` again: the administrative commands and the class master do, and so does the +4 skill of a worn item when its level crosses
+the threshold. The reference also sends it when an armour set's skill changes; the port's `SkillList` does not hold those skills, since a set's skills
+are effects on the character rather than learned skills.
 
 The reference sends many more packets on entry (see [Not in this part](#not-in-this-part)). A real client may wait for one of them; the
 real-client check will show which.
@@ -167,8 +185,8 @@ The item layer is the minimal one that enter world and creation need. M4b and M9
   them: the attack element -2, the power and the defence against each element zero, and three zero enchant options.
 
 On leaving the world the character's position, HP, MP and CP, and since M12a its level, experience, skill points and access level, are written
-(`SaveState`); its items, including each item's enchant level, are written by `SaveItems`. The reference also sets the `online` flag of the row, which the
-port does not write.
+(`SaveState`); its items, including each item's enchant level, are written by `SaveItems`, and its learned skills by `SaveSkills`. The reference also
+sets the `online` flag of the row, which the port does not write.
 
 ## Death and the village
 
@@ -403,14 +421,15 @@ review in M13: every opcode the client sends is either implemented or listed as 
 
 ## Not in this part
 
-- **The adena, the skills and the shortcuts.** The reference's `initNewChar` also writes the adena, the skills the class learns at creation, and
-  the shortcuts. The port writes the character row and the starting items, so a new character has no skills and no shortcuts yet. The skills
-  come with M6, and the shortcuts with the table that holds them.
-- **The other enter-world packets.** The reference's `EnterWorld` sends the skills, the shortcuts, the status of the character,
-  friends, quests and messages too. The hennas are sent (`HennaInfo`, M9b); the milestones that add the other systems send theirs.
+- **The adena and the shortcuts.** The reference's `initNewChar` also writes the adena, the skills the class learns at creation, and the shortcuts.
+  The port writes the character row and the starting items, and a new character has no adena and no shortcuts. It has no stored skills either: its
+  first entry into the world teaches it the automatic skills of its class tree (`CharacterLoader`), as every later entry does. The shortcuts wait
+  for the table that holds them.
+- **The other enter-world packets.** The reference's `EnterWorld` sends the shortcuts, the status of the character, friends, quests and messages too.
+  The hennas (`HennaInfo`, M9b) and the skills (`SkillList`) are sent; the milestones that add the other systems send theirs.
 - **The walk as others see it.** `MoveToLocation` (`0x2F`) and `StopMove` (`0x47`) to the characters that see the walker come with the packets that
   show other characters. No other character is shown yet.
 - **Restore** (`CharacterRestore`, `0x7B`), and the clan checks of the deletion, which need clans (see above).
-- **The other `character_*` tables.** Skills, shortcuts and the rest are removed with a character by the milestones that fill them. The store removes
-  the character row and the items it owns; the hennas are written and read, and a deletion removes them with the character.
+- **The other `character_*` tables.** Shortcuts and the rest are removed with a character by the milestones that fill them. The store removes
+  the character row and the items it owns; the skills and the hennas are written and read, and a deletion removes them with the character.
 - **The game cipher.** See [The connection](#the-connection).

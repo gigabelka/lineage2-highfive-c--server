@@ -86,8 +86,9 @@ An agent is an ordinary character under the account `AgentAccount` (`rl_agents` 
   trainer removes it first and creates it again, as the reference's trainer does.
 - **Level.** The level is raised to the request's level and never lowered. The experience is set to the level's amount and the vitals are full.
 - **Skills.** The class skills of the class and its parents are taught at the highest level the character's level allows: the ones the tree gives as
-  `autoGet` and the ones a trainer teaches (`learnedByNpc`), as the reference does for an agent (`ClassSkillLearning.LearnClassSkills`). Skills learned on
-  level-up are not taught yet. An agent is made of any class of the datapack, a second profession included; a client's creation keeps the base classes.
+  `autoGet` and the ones a trainer teaches (`learnedByNpc`), as the reference does for an agent (`ClassSkillLearning.LearnClassSkills`). The learned
+  skills are kept in `character_skills` with the character, so a later load restores them; the automatic skills of the tree are also given at the load
+  itself (`CharacterLoader`), as the reference's `rewardSkills` does. Skills learned on level-up are not taught yet. An agent is made of any class of the datapack, a second profession included; a client's creation keeps the base classes.
 - **Items.** A request's items are checked first: one that the datapack does not hold is refused with `InvalidArgument`, and nothing is created. When the
   character is created, each granted item is added with its count, and the ones asked to be worn are put on. The consumables and the automatic shots are
   kept on the agent, to be topped up on every load and reset (see [Reset](#reset)).

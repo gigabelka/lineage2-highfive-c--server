@@ -252,8 +252,8 @@ The reference drives an enchant in four steps, and the port keeps them:
 
 The reference's two-second delay is enforced as a refusal, because the port has no punishment manager; the reference punishes a request that comes sooner
 as automation. The reference's system messages about the enchant (the target prompt, the safe and blessed failures, the refusal) are sent as the port's
-HTML line, since the port has no system-message packet. The reference's `SkillList` after a +4 armour gains its skill is not sent: the port applies the
-skill's effects, but has no skill-list packet. The enchant log (`enchant.items`) is not written.
+HTML line, since the port has no system-message packet. The reference's `SkillList` after a +4 armour gains its skill is sent: the skill is added to the
+character's known skills, and its notifier tells the client. The enchant log (`enchant.items`) is not written.
 
 ## Elemental attributes
 

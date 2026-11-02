@@ -344,6 +344,16 @@ gives the ordinary skills when the set is complete, the shield skills only while
 +6 or more, and an enchant level that changes while the item is worn refreshes them (`EnchantEngine`). `Stats.ArmorSetFunc`, added to the character's curves,
 adds the set's attribute bonuses when the attribute is calculated, from the set of the worn chest, as the reference's `FuncArmorSet` does. The tests are
 `ArmorSetRulesTests`, `ArmorSetBonusTests` and the bridge's `BridgeItemTests`.
+The client skill layer is in code. `Player.LearnSkill`/`ForgetSkill` keep a learned skill apart from the temporary ones an item, a set or a penalty gives
+(`Actors/PlayerSkills.cs`), and `CharacterLoader` restores the `character_skills` rows and then teaches the `autoGet` skills of the class tree, as the
+reference's `restoreSkills` and `rewardSkills` do in that order; `AutoLearnSkills` of `Player.ini` widens the reward to the trainer skills too
+(`Skills/SkillLearnSettings.cs`), and `AutoLearnSkillsWithoutItems` is not read because the port does not keep the item a learn may ask for. The learned
+skills are written with the character by `ICharacterStore.ListSkills`/`SaveSkills`; `ClassSkillLearning.LearnAutoGetSkills` is the reward and
+`LearnClassSkills` the agent's wider path, and both now persist what they teach. The client's list is `SkillList` (`0x5F`, `Clients/SkillServerPackets.cs`):
+the passive flag, the level, the id, the disabled byte (always zero, since the port has no clan) and the enchant byte, which is the reference's test of an
+enchant level over 99 in the datapack (`SkillRegistry.IsEnchantable`). The enter-world sequence sends it after `HennaInfo`, and learning or losing a skill
+during play sends it again: the administrative commands, the class master and the +4 skill of a worn item. The tests are `SkillLearningTests`, the loopback
+`SkillClientTests`, the new case of `MySqlCharacterStoreTests`, and the `SkillList` decoder of the integration harness.
 The item handlers of M9b are in code too: the conditions of a carried item are checked before it is used or worn (`Items.ItemConditions` over the
 evaluator of the skills, extended with the player, target, zone and category checks the item data uses), and an item's skills are applied at once
 by `Player.UseItemSkills` through the item handlers `ItemSkills`/`ItemSkillsTemplate`/`Elixir` (an item skill with a stub effect or an untestable
@@ -393,8 +403,9 @@ prices it by the crystal grade (S, S80 and S84 separately, for a weapon and an a
 there. The tests are `ElementalItemsTests`, `ElementalReleaseTests`, `AttributeEnchantTests`, the two elemental cases of
 `CharacterLoaderSaveTests`, the case of `MySqlCharacterStoreTests` and the loopback `AttributeEnchantClientTests` and `AttributeReleaseClientTests`.
 The enchant options are not started: they name entries of the augmentation option pool, which the trim drops with `augmentation/`, so `EnchantItemOptions.xml`
-is not read and `Item.getEnchantOptions` stays at the reference's defaults. The skill enchant (`EnchantSkillGroups`) waits for the skill-enchant packets of
-the skill layer. The `Book`, `SummonItems` and `PetFood` handlers wait for the reasons `items-enchant-henna.md` gives.
+is not read and `Item.getEnchantOptions` stays at the reference's defaults. The skill enchant (`EnchantSkillGroups`) waits for its own client packets
+(`ExEnchantSkillList` and `RequestExEnchantSkill`), which the skill layer does not contain; the pool of the enchant groups is read and the datapack's
+`EnchantSkillGroups.xml` is checked, so the data side is ready. The `Book`, `SummonItems` and `PetFood` handlers wait for the reasons `items-enchant-henna.md` gives.
 
 *Implementation notes (M10a):* The servitor is `L2.GameServer.Actors.Servitor`, a `Summon`: the abstract base, which holds the owner, the intelligence and
 the placement beside the owner. Kat the Cat is summoned through its skill's `Summon` effect (`Effects/Handlers/SummonEffects.cs`), which makes it
