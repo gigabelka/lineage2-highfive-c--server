@@ -33,6 +33,7 @@ Every packet the game half sends. The notation is in [appendix A](appendix-a-pro
 | `0xFE 0xE5` | `Ex2ndPasswordCheck` | `Ex2ndPasswordCheckPacket` | The second-password dialog or its OK |
 | `0xFE 0xE6` | `Ex2ndPasswordVerify` | `Ex2ndPasswordVerifyPacket` | The answer to an attempt, and the ban |
 | `0xFE 0xE7` | `Ex2ndPasswordAck` | `Ex2ndPasswordAckPacket` | The answer to a save or a change |
+| `0xFE 0x4A` | `ExUseSharedGroupItem` | `ExUseSharedGroupItemPacket` | A use of an item with a shared reuse group, a refusal by its delay, and enter world |
 
 The three second-password packets are described in [hardening.md](hardening.md#second-password), with the client's side.
 
@@ -80,6 +81,7 @@ every field and its comment.
 - **`ChooseInventoryItemPacket`** — `u8 0x7C`, `i32` the scroll's item id.
 - **`EnchantResultPacket`** — `u8 0x87`, `i32` the result code, `i32` the crystal id and `i64` the count (both zero in the port).
 - **`ExPutEnchantTargetItemResultPacket`** / **`ExPutEnchantSupportItemResultPacket`** — `u8 0xFE`, `u16 0x81`/`0x82`, `i32` the item's object id or zero.
+- **`ExUseSharedGroupItemPacket`** — `u8 0xFE`, `u16 0x4A`, `i32` the item id, `i32` the shared group, `i32` the seconds left and `i32` the delay in seconds.
 - **`HennaInfoPacket`** — `u8 0xE5`, six `u8` bonuses (INT, STR, CON, MEN, DEX, WIT), `i32 3` slots, `i32` the worn count and, for each, the dye id and
   `i32 1`.
 - **`HennaItemDrawInfoPacket`** — `u8 0xE4`, the dye id, the dye item id, `i64` the dye count and the fee, the class flag, `i64` the Adena, and the six

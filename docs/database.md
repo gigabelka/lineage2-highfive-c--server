@@ -110,7 +110,7 @@ On start-up the game half runs `DatabaseIdCleanup`, which is a port of the refer
 - expiry of `character_instance_time` and restorable `character_skills_save` rows, always.
 
 The SQL is copied from the Java source. The two wedding statements are left out because the wedding
-feature is not ported. Cleanup statements that fail are logged and skipped, as in the reference. The character rows the game half writes are `characters`, `items` and, since M10a, the one `character_summons` row of a character's servitor (see [pets-and-summons.md](pets-and-summons.md)); `character_summon_skills_save` is not written yet. The
+feature is not ported. Cleanup statements that fail are logged and skipped, as in the reference. The character rows the game half writes are `characters`, `items`, since M10a the one `character_summons` row of a character's servitor (see [pets-and-summons.md](pets-and-summons.md)), and since M9b the `character_item_reuse_save` rows of its running item delays; `character_summon_skills_save` is not written yet. The
 read of used ids is different: if it fails, start-up stops, because allocating over ids of unknown use
 would overwrite rows.
 

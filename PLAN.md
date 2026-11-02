@@ -93,6 +93,10 @@ M9b adds three more under the same decision: `src/L2.GameServer/Clients/GameClie
 `src/L2.GameServer/Clients/AttributeReleasePackets.cs` follows the GPL `ExBaseAttributeCancelResult.java`, while the window and the request are
 MIT. The port's files carry the MIT header, and `NOTICE` records them.
 
+The item reuse adds one more under the same decision: `ExUseSharedGroupItemPacket` in
+`src/L2.GameServer/Clients/WorldServerPackets.cs` follows the GPL `network/serverpackets/ExUseSharedGroupItem.java`; the stamps and the use check
+in `src/L2.GameServer/Actors/PlayerItemReuse.cs` follow the MIT `Creature.java`, `TimeStamp.java` and `UseItem.java`. `NOTICE` records it.
+
 The warehouse command is one more file under the same decision: `src/L2.GameServer/Administration/AdminWarehouse.cs` follows
 `ref:dist/game/data/scripts/handlers/bypass/npc/PrivateWarehouse.java`, which is MIT, and `Freight.java`, which carries the GPL header. The port's file
 takes the command names and the behaviour, not the code, and carries the MIT header; `NOTICE` records it. The refund container in
@@ -336,13 +340,18 @@ condition is refused before anything changes, and the item is spent by its defau
 `Items.Handlers.ExtractableItems` with the `RateExtractable` rate of `Rates.ini` (now `ItemSettings`), and the two item-granting effects
 `Restoration` and `RestorationRandom` are handlers, which brings the effect stubs to 105. The chance of an extractable product is read as a
 percentage, which is recorded as a difference from the reference's handler (its own `RestorationRandom` reads percentages), and its
-minimum-count loop is cut off when a pass adds nothing, because the reference's loop would not end. The item's own reuse delay is not tracked.
+minimum-count loop is cut off when a pass adds nothing, because the reference's loop would not end.
 The tests are `ItemConditionsTests`, `ItemSkillsHandlerTests`, `ExtractableItemsHandlerTests`, `ItemEffectTests`, the loopback
 `UseItemClientTests`, and the new cases of `SkillConditionTests`. The calculator and the dice are handlers too: `Items.Handlers.Calculator` answers
 `ShowCalculator` (`0xE2`) with the item's id, and `Items.Handlers.RollingDice` rolls one to six, shows `Dice` (`0xDA`) to the roller and the
 characters that see it, announces the number to the witnesses of a peace zone or to the party, and is guarded by the `RollDice` flood protector. The
 die's computed point is used directly, since the port ships no geodata, and the reference's Olympiad refusal has no counterpart (O2). The tests are
 `CalculatorHandlerTests`, `RollingDiceHandlerTests` and two new cases of `UseItemClientTests`.
+The reuse delay of an item is in code too: `src/L2.GameServer/Actors/PlayerItemReuse.cs` keeps the stamps of the reference's `Creature`, a use of an
+item with `reuse_delay` that has not passed is refused with the time left, the items of one `shared_reuse_group` are disabled together, and the client is
+told with `ExUseSharedGroupItem` (`0xFE 0x4A`). The stamps are written to `character_item_reuse_save` as wall-clock end times when the character leaves
+and restored when it is loaded, the reference's ten-millisecond cutoff included. `equip_reuse_delay`, the pet use and the automatic use are not ported.
+The tests are `ItemReuseTests`, the new cases of `CharacterLoaderSaveTests` and `MySqlCharacterStoreTests`, and two more cases of `UseItemClientTests`.
 The warehouse, the freight and the refund are in code too: `Items.Warehouse` holds the three containers, whose base location is their own, over the
 transfer of `ItemContainer` (a whole item keeps its object id and its enchant level, a stack joins the stack of its id, a count split off takes a new
 object id). The private warehouse has the shipped places of the race plus `whLimit`, the freight 200 plus `freightLimit`, and the refund the reference's

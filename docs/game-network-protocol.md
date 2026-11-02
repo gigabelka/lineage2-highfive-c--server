@@ -268,6 +268,7 @@ and after the kick the account can play again.
 | server to client | `0x7C` | `ChooseInventoryItem` | `ChooseInventoryItemPacket` | |
 | server to client | `0xE2` | `ShowCalculator` | `ShowCalculatorPacket` | |
 | server to client | `0xDA` | `Dice` | `DicePacket` | |
+| server to client | `0xFE 0x4A` | `ExUseSharedGroupItem` | `ExUseSharedGroupItemPacket` | |
 | client to server | `0xD0 0x4C` | `RequestExTryToPutEnchantTargetItem` | `RequestExTryToPutEnchantTargetItemPacket` | InGame |
 | server to client | `0xFE 0x81` | `ExPutEnchantTargetItemResult` | `ExPutEnchantTargetItemResultPacket` | |
 | client to server | `0xD0 0x4D` | `RequestExTryToPutEnchantSupportItem` | `RequestExTryToPutEnchantSupportItemPacket` | InGame |
@@ -288,6 +289,9 @@ and after the kick the account can play again.
   item table holds `EnchantScrolls`, which starts the enchant, `EnchantAttribute`, which starts the attribute enchant, `ItemSkills`/`ItemSkillsTemplate`/
   `Elixir`, which apply the item's skills, `Shots`, `ExtractableItems`, which gives the products, `Calculator`, which asks the client to open the
   calculator, and `RollingDice`, which rolls and shows the die. An item whose handler the port does not have is logged and nothing else happens.
+  A use of an item whose `reuse_delay` has not passed is refused before the handler with the time that is left, and the same check covers the items of its
+  `shared_reuse_group`; a use that succeeds starts the delay, and the client is told the group's time with `ExUseSharedGroupItem`. The delays the
+  character left the world with are told the same way when it enters again.
   The packet's own flood protector is the `UseItem` row of `FloodProtector.ini`; the dice handler adds the `RollDice` row for its own throw.
 - **The four steps of an enchant** are in [items-enchant-henna.md](items-enchant-henna.md): the scroll (`UseItem`), the target and the support item
   (the two extended packets), and the attempt (`RequestEnchantItem`). The scroll's `ChooseInventoryItem` asks the client for the target.

@@ -146,8 +146,14 @@ An item whose `handler` is `ItemSkills`, `ItemSkillsTemplate` or `Elixir` gives 
 - the item is spent by its default action (`CAPSULE` and `SKILL_REDUCE` with `immediate_effect`, and no skill of its own spending an item),
   and the client is sent the change and its new information.
 
-The item's own reuse delay (`reuse_delay`) is not tracked: the port has no item-reuse table, and the skill's own reuse stands for it. The
-reference's `checkReuse` of the item is not made for the same reason.
+The reuse delay of an item (`reuse_delay`) is tracked as the reference tracks it (`Player.ItemReuseStamps`, the item time stamps of the reference's
+`Creature`). A used item whose handler reports success starts its delay; a second use inside the delay is refused with the time that is left, and the
+items of one `shared_reuse_group` are disabled together. The stamps are kept in game ticks while the character plays and written to
+`character_item_reuse_save` as wall-clock times when it leaves the world, so a delay that was still running goes on when the character comes back; a stamp
+with ten milliseconds or less left is dropped at the restore, as the reference drops it. The client is told the time of a shared group with
+`ExUseSharedGroupItem` (`0xFE 0x4A`) after a use, on a refusal, and at enter world for the delays the character left with. The reference also reads the
+delay when a pet uses an item and when the automatic use runs; the port has neither, and it does not read `equip_reuse_delay`, which disables the active
+skills of a worn item, since the port applies the skills of a worn item as functions and effects rather than as active skills.
 
 An item whose `handler` is `ExtractableItems` gives the products of its `<capsuled_items>` (`Items.Handlers.ExtractableItems`): the pack is
 spent first, each product's chance is rolled, its count is multiplied by `RateExtractable`, and the products are added. A stackable product is
@@ -181,6 +187,10 @@ does not have (O2), and its system message is the port's line of text.
 
 The two handlers are `Items.Handlers.Calculator` and `Items.Handlers.RollingDice`, registered in the item table. The tests are
 `CalculatorHandlerTests`, `RollingDiceHandlerTests` and the two new cases of the loopback `UseItemClientTests`.
+
+The item reuse delay is tested by `ItemReuseTests` (the delay, the shared group, the clock and the wall-clock stamps), the new cases of
+`CharacterLoaderSaveTests` and `MySqlCharacterStoreTests` (the load, the save and the SQL), and the two new cases of `UseItemClientTests` (the refusal
+and the delay told at enter world).
 
 ## Enchanting
 
@@ -338,7 +348,8 @@ statements are not run against a database in this milestone's checks.
   and `PetFood` (the pets are M10b), and the handlers of the unported systems (`Bypass`, `Maps`, `Recipes`, `MercTicket`, `Seed`, `Harvester`,
   `Disguise`, `NicknameColor`, `CharmOfCourage`, `TeleportBookmark`, `SpecialXMas`, `SevenSignsRecord`, `EventItem`). An item that names one of them is
   logged once and its use does nothing.
-- The item's own reuse delay and the extractable rate of the reference's chance roll (see above).
+- The extractable rate of the reference's chance roll (see above).
+- `equip_reuse_delay`, which disables the active skills of a worn item in the reference; the port's worn skills are functions and effects, not active skills.
 - The client check: no client has equipped an item, fired a shot or enchanted anything in the port.
 - The shot count per attack is the weapon's datapack attribute, as the port reads it. The reference's handler is the source to confirm it against when a
   client run is possible.

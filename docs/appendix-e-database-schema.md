@@ -68,6 +68,12 @@ Read by `CharacterLoader` (`loc IN ('INVENTORY', 'PAPERDOLL')`), replaced by `Sa
 The stored servitor: one row per character, `ownerId`, `summonSkillId`, `curHp`, `curMp`, `time`. Written when a character leaves with a live
 servitor, removed for an agent when it is loaded, and read when a client enters the world (M10a).
 
+### `character_item_reuse_save`
+
+The item reuse delays a character still has running (M9b): `charId`, `itemId`, `itemObjId`, `reuseDelay` (milliseconds) and `systime` (the
+wall-clock end of the delay, milliseconds since the epoch). Read when the character is loaded, replaced with the delays still running when it is
+saved, and removed with the character; a delay that has passed is not written.
+
 ### `account_gsdata` (second password)
 
 The reference's game-server data table, used since M13: `account_name`, `var`, `value`, with a primary key on the first two. The port reads and
