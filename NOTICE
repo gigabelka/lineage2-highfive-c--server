@@ -96,6 +96,11 @@ network/serverpackets/ExUseSharedGroupItem.java, which carries the GNU General P
 (src/L2.GameServer/Actors/PlayerItemReuse.cs) follow the MIT Creature.java, TimeStamp.java and UseItem.java. The port's files carry the MIT header,
 pending the same licensing decision; see PLAN.md (Licensing).
 
+The armour-set attribute bonus (src/L2.GameServer/Stats/ArmorSetFunc.cs) follows
+mechanics/stats/functions/formulas/FuncArmorSet.java, which carries the GNU General Public License header; the set itself
+(src/L2.GameServer/Items/ArmorSetRules.cs) follows the MIT ArmorSetData.java and Player.java. The port's files carry the MIT header,
+pending the same licensing decision; see PLAN.md (Licensing).
+
 The second password (src/L2.GameServer/Security/SecondaryAuthConfig.cs, SecondaryAuthStore.cs and SecondaryPasswordAuth.cs, and
 src/L2.GameServer/Clients/SecondaryAuthPackets.cs) follows reference files that carry the GNU General Public License header:
 data/xml/SecondaryAuthData.java, security/SecondaryPasswordAuth.java, the network/clientpackets/RequestEx2ndPassword*.java and the

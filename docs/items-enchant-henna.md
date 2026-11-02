@@ -56,12 +56,17 @@ The passive skills are not listed in the observation's effects, as the reference
 
 ## Armour sets
 
-A set is complete when each part it names has one of its pieces worn. A part is the chest, the legs, the head, the gloves, the feet or the shield, and a
-set with a shield part needs the shield too. A complete set gives its skills (`skill`), and while its shield is worn it also gives its shield skills
-(`shield_skill`). The skills are passive, and they go with the set when it is no longer complete.
+A set is complete when each body part it names has one of its pieces worn. The body parts are the chest, the legs, the head, the gloves and the feet; the
+shield is not one of them, because the reference's `containAll` does not read it. A complete set gives its skills (`skill`); while its shield is worn it also
+gives its shield skills (`shield_skill`), which the reference applies from `containShield`; and while every part it names is at +6 or more it gives its
+`enchant6skill` skills, as its `isEnchanted6` checks. All three kinds are passive, applied through the effect list, and they go with the set when it stops
+being complete or with the shield when it comes off. An enchant level that changes while the item is worn refreshes the set, so a part that reaches +6
+gives the enchant skill at once.
 
-Two parts of a set are not applied yet: the attribute bonuses of its `str` and `con` elements (the attributes are the stat functions of M5, and the bonus is
-read from the set), and the enchant skill of its `enchant6skill`, which is not written.
+A complete set also adds the attribute bonuses of its `str`, `dex`, `con`, `int`, `wit` and `men` elements to the character's base attributes. The port
+follows the reference's `FuncArmorSet` (`Stats.ArmorSetFunc`): only a character gets the bonus, and it reads the set of the chest it wears when the attribute
+is calculated. The earlier port read the shield as a part of completeness and required it for the set's ordinary skills; the reference does not, and the
+bridge test now records its behaviour.
 
 ## Shots and arrows
 
@@ -336,11 +341,10 @@ statements are not run against a database in this milestone's checks.
 
 - The system-message packet, the enchant log and the crystals of a destroyed item (M9b). The enchant's own packets are in code; the lines that answer it
   are HTML pages, and a destroyed item gives no crystals.
-- The enchant skills (`enchant6skill` of a set, the skill enchant of `EnchantSkillGroups`) and the enchant options (`EnchantItemOptions.xml`). The skill
-  enchant waits for the skill-enchant packets of the skill layer. The enchant options name entries of the augmentation option pool
+- The skill enchant (`EnchantSkillGroups`) and the enchant options (`EnchantItemOptions.xml`). The skill enchant waits for the skill-enchant packets of
+  the skill layer. The enchant options name entries of the augmentation option pool
   (`data/stats/augmentation/options`), which the datapack trim drops with the rest of `augmentation/`; without that pool an option names no skill and no
   statistic, so the file is not read.
-- The attribute bonuses of the armour sets, which need the attribute functions.
 - The fishing shot: the port has no fishing, so the handler is refused.
 - The clan warehouse, which needs clans; and the refund, which waits for a merchant with a trade window. The private warehouse, the freight's withdrawal
   and the freight's package deposit are in code (M9b).

@@ -97,6 +97,10 @@ The item reuse adds one more under the same decision: `ExUseSharedGroupItemPacke
 `src/L2.GameServer/Clients/WorldServerPackets.cs` follows the GPL `network/serverpackets/ExUseSharedGroupItem.java`; the stamps and the use check
 in `src/L2.GameServer/Actors/PlayerItemReuse.cs` follow the MIT `Creature.java`, `TimeStamp.java` and `UseItem.java`. `NOTICE` records it.
 
+The armour-set attribute bonus adds one more under the same decision: `src/L2.GameServer/Stats/ArmorSetFunc.cs` follows
+`ref:java/.../mechanics/stats/functions/formulas/FuncArmorSet.java`, which carries the GPL header; the set reader `src/L2.GameServer/Items/ArmorSetRules.cs`
+follows the MIT `ArmorSetData.java` and `Player.java`. The port's files carry the MIT header, and `NOTICE` records it.
+
 The warehouse command is one more file under the same decision: `src/L2.GameServer/Administration/AdminWarehouse.cs` follows
 `ref:dist/game/data/scripts/handlers/bypass/npc/PrivateWarehouse.java`, which is MIT, and `Freight.java`, which carries the GPL header. The port's file
 takes the command names and the behaviour, not the code, and carries the MIT header; `NOTICE` records it. The refund container in
@@ -333,6 +337,13 @@ is calculated with the five-point cap, and the client's packets (`0xC3`, `0xC4`,
 `0xEE`, `0xE4`, `0xE6`, `0xE7` and `0xE5`. The window has no symbol maker NPC in the sandbox, so `//henna` opens it. The worn hennas are read and written
 with the character in `character_hennas` (`class_index` zero; the reference writes each change at once). The tests are `HennasTests`,
 `PlayerHennasTests` and the loopback `HennaClientTests`.
+The armour sets are complete now. `Items.ArmorSetRules` reads the pieces of each body part, the shield apart from them, the `skill`, `shield_skill` and
+`enchant6skill` lists and the `str`, `dex`, `con`, `int`, `wit` and `men` bonuses; a set is complete when each body part it names has one of its pieces worn,
+and the shield is not one of them, as the reference's `containAll` does not read it (the earlier port required it, which is fixed). `Player.RefreshArmorSets`
+gives the ordinary skills when the set is complete, the shield skills only while the shield is worn and the enchant skills only while every named part is at
++6 or more, and an enchant level that changes while the item is worn refreshes them (`EnchantEngine`). `Stats.ArmorSetFunc`, added to the character's curves,
+adds the set's attribute bonuses when the attribute is calculated, from the set of the worn chest, as the reference's `FuncArmorSet` does. The tests are
+`ArmorSetRulesTests`, `ArmorSetBonusTests` and the bridge's `BridgeItemTests`.
 The item handlers of M9b are in code too: the conditions of a carried item are checked before it is used or worn (`Items.ItemConditions` over the
 evaluator of the skills, extended with the player, target, zone and category checks the item data uses), and an item's skills are applied at once
 by `Player.UseItemSkills` through the item handlers `ItemSkills`/`ItemSkillsTemplate`/`Elixir` (an item skill with a stub effect or an untestable
