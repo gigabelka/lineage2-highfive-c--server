@@ -139,6 +139,23 @@ internal static class DatapackFixture
             </list>
             """);
 
+        // The calculator and dice paths of M9b: an item whose use opens the client's calculator, and a dice item.
+        File.WriteAllText(Path.Combine(directory, "04232-04393.xml"), """
+            <?xml version="1.0" encoding="UTF-8"?>
+            <list>
+              <item id="4232" type="EtcItem" name="Dice">
+                <set name="bodypart" val="none" />
+                <set name="default_action" val="DICE" />
+                <set name="handler" val="RollingDice" />
+              </item>
+              <item id="4393" type="EtcItem" name="Calculator">
+                <set name="bodypart" val="none" />
+                <set name="default_action" val="CALC" />
+                <set name="handler" val="Calculator" />
+              </item>
+            </list>
+            """);
+
         // The freight and attribute release paths of M9b: an S84 weapon whose release costs the reference's price, and a freightable scroll.
         File.WriteAllText(Path.Combine(directory, "00052-13016.xml"), """
             <?xml version="1.0" encoding="UTF-8"?>

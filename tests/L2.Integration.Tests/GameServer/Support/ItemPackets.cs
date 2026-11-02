@@ -13,6 +13,34 @@ internal static class ItemPackets
     /// <summary>The opcode of <c>EnchantResult</c>.</summary>
     public const byte EnchantResultOpcode = 0x87;
 
+    /// <summary>The opcode of <c>ShowCalculator</c>.</summary>
+    public const byte ShowCalculatorOpcode = 0xE2;
+
+    /// <summary>The opcode of <c>Dice</c>.</summary>
+    public const byte DiceOpcode = 0xDA;
+
+    /// <summary>The calculator item the client was asked to open.</summary>
+    public static int ReadShowCalculator(byte[] payload)
+    {
+        var reader = new PayloadReader(payload);
+        reader.ExpectOpcode(ShowCalculatorOpcode, "ShowCalculator");
+        var calculatorId = reader.Int32();
+        reader.ExpectEnd();
+        return calculatorId;
+    }
+
+    /// <summary>A dice roll: the roller's object id, the dice item, the number and the point the die lands at.</summary>
+    public sealed record DiceRoll(int ObjectId, int ItemId, int Number, int X, int Y, int Z);
+
+    public static DiceRoll ReadDice(byte[] payload)
+    {
+        var reader = new PayloadReader(payload);
+        reader.ExpectOpcode(DiceOpcode, "Dice");
+        var roll = new DiceRoll(reader.Int32(), reader.Int32(), reader.Int32(), reader.Int32(), reader.Int32(), reader.Int32());
+        reader.ExpectEnd();
+        return roll;
+    }
+
     /// <summary>The client uses an item: its object id and whether the use was forced.</summary>
     public static byte[] UseItem(int objectId, bool ctrl = false) => Build(0x19, writer =>
     {

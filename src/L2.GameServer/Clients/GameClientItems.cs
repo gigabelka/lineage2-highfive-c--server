@@ -21,6 +21,11 @@ public sealed partial class GameClient
     private readonly HashSet<string> _uncheckedItemConditions = [];
 
     /// <summary>
+    /// Whether the dice protector of <c>FloodProtector.ini</c> allows another throw, as the reference's dice handler reads it from its client.
+    /// </summary>
+    internal bool CanRollDice() => _flood.CanRollDice();
+
+    /// <summary>
     /// The client uses an item. A wearable item is put on or taken off; any other item goes to the handler its template names, and an item whose handler the
     /// port does not have is logged and does nothing. The reference also refuses a use while trading, in a store, while fishing and during a cast; the port
     /// has no trading, store or fishing, and a cast is not a reason to refuse a use here.

@@ -35,6 +35,15 @@ internal sealed class RecordingNotifier : IPlayerNotifier
     /// <summary>The result codes of the attempts.</summary>
     public List<EnchantResultCode> EnchantResults { get; } = [];
 
+    /// <summary>The calculator item ids the client was asked to open.</summary>
+    public List<int> Calculators { get; } = [];
+
+    /// <summary>The dice rolls the client was shown: the roller, the item, the number and the point.</summary>
+    public List<(int ObjectId, int ItemId, int Number, int X, int Y, int Z)> Dice { get; } = [];
+
+    /// <summary>Whether the dice protector allows a throw. A test sets it to false to refuse one.</summary>
+    public bool DiceAllowed { get; set; } = true;
+
     /// <summary>The elemental stones whose attribute choice the client was asked for.</summary>
     public List<ItemInstance> AttributeEnchantChoices { get; } = [];
 
@@ -59,6 +68,12 @@ internal sealed class RecordingNotifier : IPlayerNotifier
     public void SendEnchantSupportResult(int objectId) => EnchantSupportResults.Add(objectId);
 
     public void SendEnchantResult(EnchantResultCode code) => EnchantResults.Add(code);
+
+    public void SendCalculator(int calculatorId) => Calculators.Add(calculatorId);
+
+    public void SendDice(int objectId, int itemId, int number, int x, int y, int z) => Dice.Add((objectId, itemId, number, x, y, z));
+
+    public bool CanRollDice() => DiceAllowed;
 
     public void SendAttributeEnchantChoice(ItemInstance stone) => AttributeEnchantChoices.Add(stone);
 

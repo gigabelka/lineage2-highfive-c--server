@@ -14,8 +14,12 @@ public sealed class UseItemClientTests
 {
     private const int Potion = 6001;
     private const int RestrictedPotion = 6002;
+    private const int Calculator = 6003;
+    private const int Dice = 6004;
     private const int PotionItemId = 1060;
     private const int RestrictedPotionItemId = 1061;
+    private const int CalculatorItemId = 4393;
+    private const int DiceItemId = 4232;
 
     [Fact]
     public async Task A_potion_lands_its_skill_and_the_client_sees_the_new_vitals()
@@ -57,5 +61,46 @@ public sealed class UseItemClientTests
 
         GamePackets.ReadNpcHtml(await client.ReceiveAsync()).Html.Should().Contain("You cannot use this item now.");
         player.Inventory.GetItemCount(RestrictedPotionItemId).Should().Be(1, "the potion is not spent");
+    }
+
+    [Fact]
+    public async Task The_calculator_item_asks_the_client_to_open_it_and_is_not_spent()
+    {
+        var store = new FakeCharacterStore(CharacterRows.Create(1, "Counter"))
+            .WithItems(1, new StoredItem(Calculator, CalculatorItemId, 1, 0, ItemLocation.Inventory, 0));
+        await using var game = GameStack.Start(characters: store);
+        await using var client = await GameClientSimulator.ConnectAsync(game.ClientEndPoint);
+        await LogInAsync(game, client, "alice");
+        await EnterAsync(client, slot: 0);
+        var player = game.World.FindPlayer(1)!;
+
+        await client.SendAsync(ItemPackets.UseItem(Calculator));
+
+        ItemPackets.ReadShowCalculator(await client.ReceiveAsync()).Should().Be(CalculatorItemId);
+        player.Inventory.GetItemCount(CalculatorItemId).Should().Be(1, "the calculator is not spent");
+    }
+
+    [Fact]
+    public async Task A_dice_throw_shows_the_die_and_tells_the_roller_the_number()
+    {
+        var store = new FakeCharacterStore(CharacterRows.Create(1, "Gambler"))
+            .WithItems(1, new StoredItem(Dice, DiceItemId, 1, 0, ItemLocation.Inventory, 0));
+        await using var game = GameStack.Start(characters: store);
+        await using var client = await GameClientSimulator.ConnectAsync(game.ClientEndPoint);
+        await LogInAsync(game, client, "alice");
+        await EnterAsync(client, slot: 0);
+        var player = game.World.FindPlayer(1)!;
+
+        await client.SendAsync(ItemPackets.UseItem(Dice));
+
+        var roll = ItemPackets.ReadDice(await client.ReceiveAsync());
+        roll.ObjectId.Should().Be(player.ObjectId);
+        roll.ItemId.Should().Be(DiceItemId);
+        roll.Number.Should().BeInRange(1, 6);
+        roll.X.Should().Be(player.X + 40, "the die lands forty units in front of the character, whose heading is zero");
+        roll.Y.Should().Be(player.Y);
+        roll.Z.Should().Be(player.Z);
+        GamePackets.ReadNpcHtml(await client.ReceiveAsync()).Html.Should().Contain($"{player.Name} has rolled a {roll.Number}.");
+        player.Inventory.GetItemCount(DiceItemId).Should().Be(1, "the dice are not spent");
     }
 }

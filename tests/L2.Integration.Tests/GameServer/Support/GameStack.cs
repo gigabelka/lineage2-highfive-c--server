@@ -128,6 +128,8 @@ internal sealed class GameStack : IAsyncDisposable
             new ItemSkills(),
             new ExtractableItems(NullLogger<ExtractableItems>.Instance),
             new EnchantAttributeHandler(),
+            new Calculator(),
+            new RollingDice(),
         ]);
         var services = new GameClientServices(
             config,

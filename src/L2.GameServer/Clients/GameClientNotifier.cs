@@ -37,6 +37,13 @@ internal sealed class GameClientNotifier(GameClient client, Player player, Exper
 
     public void SendEnchantResult(EnchantResultCode code) => client.WritePacket(new EnchantResultPacket(code));
 
+    public void SendCalculator(int calculatorId) => client.WritePacket(new ShowCalculatorPacket(calculatorId));
+
+    public void SendDice(int objectId, int itemId, int number, int x, int y, int z) =>
+        client.WritePacket(new DicePacket(objectId, itemId, number, x, y, z));
+
+    public bool CanRollDice() => client.CanRollDice();
+
     public void SendAttributeEnchantChoice(ItemInstance stone) =>
         client.WritePacket(new ExChooseInventoryAttributeItemPacket(
             stone.ItemId,

@@ -287,6 +287,35 @@ internal sealed class EnchantResultPacket(EnchantResultCode code) : WritablePack
     }
 }
 
+/// <summary>The calculator of the item the character used. The packet carries the item's template id.</summary>
+internal sealed class ShowCalculatorPacket(int calculatorId) : WritablePacket<GameClient>
+{
+    protected override bool Write(GameClient client, PacketWriter writer)
+    {
+        writer.WriteByte(GameServerOpcodes.ShowCalculator);
+        writer.WriteInt32(calculatorId);
+        return true;
+    }
+}
+
+/// <summary>
+/// A dice roll: the roller's object id, the dice item, the number rolled and the point the die lands at. The reference's <c>Dice</c>.
+/// </summary>
+internal sealed class DicePacket(int objectId, int itemId, int number, int x, int y, int z) : WritablePacket<GameClient>
+{
+    protected override bool Write(GameClient client, PacketWriter writer)
+    {
+        writer.WriteByte(GameServerOpcodes.Dice);
+        writer.WriteInt32(objectId);
+        writer.WriteInt32(itemId);
+        writer.WriteInt32(number);
+        writer.WriteInt32(x);
+        writer.WriteInt32(y);
+        writer.WriteInt32(z);
+        return true;
+    }
+}
+
 /// <summary>
 /// The answer to choosing the item to enchant. The result is the item's object id, or zero when the scroll does not fit it. The reference's
 /// <c>ExPutEnchantTargetItemResult</c>.

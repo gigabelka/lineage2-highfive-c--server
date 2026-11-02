@@ -52,6 +52,12 @@ internal static class GameServerOpcodes
     /// <summary>The result of an enchant attempt.</summary>
     public const byte EnchantResult = 0x87;
 
+    /// <summary>The client is asked to open the calculator of the item it used.</summary>
+    public const byte ShowCalculator = 0xE2;
+
+    /// <summary>A dice roll is shown at the point the die lands, to the roller and to everyone who can see it.</summary>
+    public const byte Dice = 0xDA;
+
     /// <summary>The hennas the character wears and the bonuses they give.</summary>
     public const byte HennaInfo = 0xE5;
 

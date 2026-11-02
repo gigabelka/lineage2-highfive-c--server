@@ -4,8 +4,8 @@ using L2.GameServer.Items;
 namespace L2.GameServer.Actors;
 
 /// <summary>
-/// The client of a character: what a game command tells it. A character that a client drives has one; a bridge agent, and a character in a unit test,
-/// has none, and every notification is then dropped.
+/// The client of a character: what a game command tells it, and the few questions a command asks it. A character that a client drives has one; a bridge
+/// agent, and a character in a unit test, has none, and every notification is then dropped.
 /// </summary>
 public interface IPlayerNotifier
 {
@@ -41,6 +41,18 @@ public interface IPlayerNotifier
 
     /// <summary>Tells the client the result of an enchant attempt, as the reference's <c>EnchantResult</c> does.</summary>
     void SendEnchantResult(EnchantResultCode code);
+
+    /// <summary>Asks the client to open the calculator of the item it used, as the reference's <c>ShowCalculator</c> does. The item is not spent.</summary>
+    void SendCalculator(int calculatorId);
+
+    /// <summary>Shows a dice roll at the point the die lands, as the reference's <c>Dice</c> does; the roller and the characters that see it receive it.</summary>
+    void SendDice(int objectId, int itemId, int number, int x, int y, int z);
+
+    /// <summary>
+    /// Whether the client's dice protector allows another throw, as the reference reads it through <c>FloodProtectors.canRollDice</c>. A character with no
+    /// client has none to ask, so the dice handler refuses the throw.
+    /// </summary>
+    bool CanRollDice();
 
     /// <summary>
     /// Asks the client to choose the item the elemental stone it just used will raise, as the reference's <c>ExChooseInventoryAttributeItem</c> does. The
