@@ -41,6 +41,9 @@ internal sealed class RecordingNotifier : IPlayerNotifier
     /// <summary>The dice rolls the client was shown: the roller, the item, the number and the point.</summary>
     public List<(int ObjectId, int ItemId, int Number, int X, int Y, int Z)> Dice { get; } = [];
 
+    /// <summary>The shared reuse group updates the client was told: the item, the group, the time left and the delay.</summary>
+    public List<(int ItemId, int Group, long RemainingMs, int ReuseMs)> SharedGroupReuses { get; } = [];
+
     /// <summary>Whether the dice protector allows a throw. A test sets it to false to refuse one.</summary>
     public bool DiceAllowed { get; set; } = true;
 
@@ -72,6 +75,9 @@ internal sealed class RecordingNotifier : IPlayerNotifier
     public void SendCalculator(int calculatorId) => Calculators.Add(calculatorId);
 
     public void SendDice(int objectId, int itemId, int number, int x, int y, int z) => Dice.Add((objectId, itemId, number, x, y, z));
+
+    public void SendSharedGroupReuse(int itemId, int group, long remainingMs, int reuseMs) =>
+        SharedGroupReuses.Add((itemId, group, remainingMs, reuseMs));
 
     public bool CanRollDice() => DiceAllowed;
 

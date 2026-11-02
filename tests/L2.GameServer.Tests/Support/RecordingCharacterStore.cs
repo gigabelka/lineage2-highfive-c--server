@@ -10,6 +10,7 @@ internal sealed class RecordingCharacterStore(params CharacterRecord[] character
     private readonly Dictionary<int, List<StoredItem>> _items = [];
     private readonly Dictionary<(int OwnerId, ItemLocation Location), List<StoredItem>> _containers = [];
     private readonly Dictionary<int, List<StoredHenna>> _hennas = [];
+    private readonly Dictionary<int, List<StoredItemReuse>> _itemReuse = [];
 
     public Dictionary<int, StoredSummon> Summons { get; } = [];
 
@@ -84,6 +85,24 @@ internal sealed class RecordingCharacterStore(params CharacterRecord[] character
 
     public void RemoveSummon(int ownerId) => Summons.Remove(ownerId);
 
+    /// <summary>The item reuse delays a character starts with, as the table would hold them.</summary>
+    public RecordingCharacterStore WithItemReuse(int ownerId, params StoredItemReuse[] stamps)
+    {
+        _itemReuse[ownerId] = [.. stamps];
+        return this;
+    }
+
+    /// <summary>The item reuse delays the store holds for a character, as the last save wrote them.</summary>
+    public IReadOnlyList<StoredItemReuse> ItemReuseOf(int ownerId) => _itemReuse.GetValueOrDefault(ownerId) ?? [];
+
+    public IReadOnlyList<StoredItemReuse> ListItemReuse(int ownerId)
+    {
+        ThrowIfReadsFail();
+        return ItemReuseOf(ownerId);
+    }
+
+    public void SaveItemReuse(int ownerId, IReadOnlyList<StoredItemReuse> stamps) => _itemReuse[ownerId] = [.. stamps];
+
     public bool NameExists(string name)
     {
         ThrowIfReadsFail();
@@ -127,6 +146,7 @@ internal sealed class RecordingCharacterStore(params CharacterRecord[] character
         Deleted.Add(objectId);
         Summons.Remove(objectId);
         _hennas.Remove(objectId);
+        _itemReuse.Remove(objectId);
         foreach (var key in _containers.Keys.Where(key => key.OwnerId == objectId).ToList())
         {
             _containers.Remove(key);

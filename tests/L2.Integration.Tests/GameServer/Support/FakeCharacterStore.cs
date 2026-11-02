@@ -20,6 +20,7 @@ internal sealed class FakeCharacterStore(params CharacterRecord[] characters) : 
     private readonly List<CharacterState> _saved = [];
     private readonly Dictionary<int, StoredSummon> _summons = [];
     private readonly Dictionary<int, List<StoredHenna>> _hennas = [];
+    private readonly Dictionary<int, List<StoredItemReuse>> _itemReuse = [];
 
     /// <summary>When set, every read of the items throws, as a table that cannot be read does. Set it before the client asks.</summary>
     public bool FailItemReads { get; set; }
@@ -170,6 +171,36 @@ internal sealed class FakeCharacterStore(params CharacterRecord[] characters) : 
 
     public StoredSummon? FindSummon(int ownerId) => SummonOf(ownerId);
 
+    /// <summary>The item reuse delays the given character starts with, keyed by owner.</summary>
+    public FakeCharacterStore WithItemReuse(int ownerId, params StoredItemReuse[] stamps)
+    {
+        lock (_lock)
+        {
+            _itemReuse[ownerId] = [.. stamps];
+        }
+
+        return this;
+    }
+
+    /// <summary>The item reuse delays the store holds for a character.</summary>
+    public IReadOnlyList<StoredItemReuse> ItemReuseOf(int ownerId)
+    {
+        lock (_lock)
+        {
+            return _itemReuse.GetValueOrDefault(ownerId) ?? [];
+        }
+    }
+
+    public IReadOnlyList<StoredItemReuse> ListItemReuse(int ownerId) => ItemReuseOf(ownerId);
+
+    public void SaveItemReuse(int ownerId, IReadOnlyList<StoredItemReuse> stamps)
+    {
+        lock (_lock)
+        {
+            _itemReuse[ownerId] = [.. stamps];
+        }
+    }
+
     public void SaveSummon(int ownerId, StoredSummon summon)
     {
         lock (_lock)
@@ -310,6 +341,12 @@ internal sealed class FailingCharacterStore : ICharacterStore
         throw new InvalidOperationException("The database is not reachable.");
 
     public void RemoveSummon(int ownerId) =>
+        throw new InvalidOperationException("The database is not reachable.");
+
+    public IReadOnlyList<StoredItemReuse> ListItemReuse(int ownerId) =>
+        throw new InvalidOperationException("The database is not reachable.");
+
+    public void SaveItemReuse(int ownerId, IReadOnlyList<StoredItemReuse> stamps) =>
         throw new InvalidOperationException("The database is not reachable.");
 
     public bool NameExists(string name) =>

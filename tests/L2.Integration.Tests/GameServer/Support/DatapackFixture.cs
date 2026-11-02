@@ -153,6 +153,13 @@ internal static class DatapackFixture
                 <set name="default_action" val="CALC" />
                 <set name="handler" val="Calculator" />
               </item>
+              <item id="4394" type="EtcItem" name="Calculator With Reuse">
+                <set name="bodypart" val="none" />
+                <set name="default_action" val="CALC" />
+                <set name="handler" val="Calculator" />
+                <set name="reuse_delay" val="1500" />
+                <set name="shared_reuse_group" val="7" />
+              </item>
             </list>
             """);
 

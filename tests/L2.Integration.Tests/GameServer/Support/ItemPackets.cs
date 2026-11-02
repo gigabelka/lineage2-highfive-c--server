@@ -19,6 +19,30 @@ internal static class ItemPackets
     /// <summary>The opcode of <c>Dice</c>.</summary>
     public const byte DiceOpcode = 0xDA;
 
+    /// <summary>The opcode of the extended packets.</summary>
+    public const byte ExtendedOpcode = 0xFE;
+
+    /// <summary>The second id of <c>ExUseSharedGroupItem</c>.</summary>
+    public const ushort UseSharedGroupItemId = 0x4A;
+
+    /// <summary>The time an item of a shared reuse group stays disabled: the item, the group, the time left and the delay, in seconds.</summary>
+    public sealed record SharedGroupReuse(int ItemId, int Group, int RemainingSeconds, int TotalSeconds);
+
+    public static SharedGroupReuse ReadUseSharedGroupItem(byte[] payload)
+    {
+        var reader = new PayloadReader(payload);
+        reader.ExpectOpcode(ExtendedOpcode, "Extended");
+        var id = reader.Int16();
+        if (id != UseSharedGroupItemId)
+        {
+            throw new InvalidDataException($"The extended packet was 0x{id:X2}, not ExUseSharedGroupItem 0x{UseSharedGroupItemId:X2}.");
+        }
+
+        var reuse = new SharedGroupReuse(reader.Int32(), reader.Int32(), reader.Int32(), reader.Int32());
+        reader.ExpectEnd();
+        return reuse;
+    }
+
     /// <summary>The calculator item the client was asked to open.</summary>
     public static int ReadShowCalculator(byte[] payload)
     {

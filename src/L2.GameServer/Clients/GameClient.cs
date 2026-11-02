@@ -7,6 +7,7 @@ using L2.GameServer.Actors;
 using L2.GameServer.Administration;
 using L2.GameServer.Characters;
 using L2.GameServer.Data;
+using L2.GameServer.Items;
 using L2.GameServer.Link;
 using L2.GameServer.Movement;
 using L2.GameServer.Sandbox;
@@ -263,6 +264,19 @@ public sealed partial class GameClient : Client<GameClient>, IFloodProtectedClie
         WritePacket(new UserInfoPacket(player, _services.Data.Experience));
         WritePacket(new ItemListPacket(player.Inventory.Items, showWindow: false));
         WritePacket(new HennaInfoPacket(player));
+
+        // The reuse delays the character left the world with. The reference tells the client the delays of the items it carries and of an etc item's
+        // shared group, so the icons of the group stay greyed for the time that is left.
+        foreach (var stamp in player.ItemReuseStamps.Values)
+        {
+            var remaining = player.ItemRemainingReuseMs(stamp.ItemObjectId);
+            if (remaining > 0
+                && stamp.SharedReuseGroup > 0
+                && player.Inventory.FindByObjectId(stamp.ItemObjectId) is { Template.Kind: ItemKind.EtcItem })
+            {
+                player.Notifier?.SendSharedGroupReuse(stamp.ItemId, stamp.SharedReuseGroup, remaining, stamp.ReuseMs);
+            }
+        }
 
         // A character that left the world with no HP enters dead. The client is told after its items, as the reference tells it.
         player.Died += OnDied;

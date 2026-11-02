@@ -148,6 +148,21 @@ public sealed class MySqlCharacterStore(IDbConnectionFactory connections) : ICha
         ORDER BY slot
         """;
 
+    // The item reuse delays a character still has running, as the reference's restoreItemReuse reads them.
+    private const string ListItemReuseSql = """
+        SELECT itemId AS ItemId, itemObjId AS ItemObjectId, reuseDelay AS ReuseDelay, CAST(systime AS SIGNED) AS SystemTime
+        FROM character_item_reuse_save
+        WHERE charId = @OwnerId
+        ORDER BY itemId, itemObjId
+        """;
+
+    private const string DeleteItemReuseSql = "DELETE FROM character_item_reuse_save WHERE charId = @OwnerId";
+
+    private const string InsertItemReuseSql = """
+        INSERT INTO character_item_reuse_save (charId, itemId, itemObjId, reuseDelay, systime)
+        VALUES (@OwnerId, @ItemId, @ItemObjectId, @ReuseDelay, @SystemTime)
+        """;
+
     private const string DeleteHennasSql = "DELETE FROM character_hennas WHERE charId = @OwnerId AND class_index = 0";
 
     private const string InsertHennaSql = """
@@ -398,6 +413,7 @@ public sealed class MySqlCharacterStore(IDbConnectionFactory connections) : ICha
         connection.Execute(DeleteItemsSql, new { ObjectId = objectId }, transaction);
         connection.Execute(DeleteHennasSql, new { OwnerId = objectId }, transaction);
         connection.Execute(DeleteSummonSql, new { OwnerId = objectId }, transaction);
+        connection.Execute(DeleteItemReuseSql, new { OwnerId = objectId }, transaction);
         connection.Execute(DeleteCharacterSql, new { ObjectId = objectId }, transaction);
         transaction.Commit();
     }
@@ -430,6 +446,33 @@ public sealed class MySqlCharacterStore(IDbConnectionFactory connections) : ICha
     {
         using var connection = connections.Open();
         connection.Execute(DeleteSummonSql, new { OwnerId = ownerId });
+    }
+
+    public IReadOnlyList<StoredItemReuse> ListItemReuse(int ownerId)
+    {
+        using var connection = connections.Open();
+        return connection.Query<StoredItemReuse>(ListItemReuseSql, new { OwnerId = ownerId }).ToList();
+    }
+
+    /// <summary>Replaces the item reuse delays of a character in one transaction, as the hennas are replaced.</summary>
+    public void SaveItemReuse(int ownerId, IReadOnlyList<StoredItemReuse> stamps)
+    {
+        using var connection = connections.Open();
+        using var transaction = connection.BeginTransaction();
+        connection.Execute(DeleteItemReuseSql, new { OwnerId = ownerId }, transaction);
+        foreach (var stamp in stamps)
+        {
+            connection.Execute(InsertItemReuseSql, new
+            {
+                OwnerId = ownerId,
+                stamp.ItemId,
+                stamp.ItemObjectId,
+                stamp.ReuseDelay,
+                stamp.SystemTime,
+            }, transaction);
+        }
+
+        transaction.Commit();
     }
 
     /// <summary>The <c>loc</c> value of a location, which is the enum's name.</summary>

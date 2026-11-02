@@ -1,4 +1,5 @@
 using FluentAssertions;
+using L2.GameServer.Characters;
 using L2.GameServer.Items;
 using L2.Integration.Tests.GameServer.Support;
 using static L2.Integration.Tests.GameServer.Support.GameSession;
@@ -16,10 +17,12 @@ public sealed class UseItemClientTests
     private const int RestrictedPotion = 6002;
     private const int Calculator = 6003;
     private const int Dice = 6004;
+    private const int ReuseCalculator = 6005;
     private const int PotionItemId = 1060;
     private const int RestrictedPotionItemId = 1061;
     private const int CalculatorItemId = 4393;
     private const int DiceItemId = 4232;
+    private const int ReuseCalculatorItemId = 4394;
 
     [Fact]
     public async Task A_potion_lands_its_skill_and_the_client_sees_the_new_vitals()
@@ -102,5 +105,50 @@ public sealed class UseItemClientTests
         roll.Z.Should().Be(player.Z);
         GamePackets.ReadNpcHtml(await client.ReceiveAsync()).Html.Should().Contain($"{player.Name} has rolled a {roll.Number}.");
         player.Inventory.GetItemCount(DiceItemId).Should().Be(1, "the dice are not spent");
+    }
+
+    [Fact]
+    public async Task A_used_item_with_a_reuse_delay_is_refused_until_the_delay_passes()
+    {
+        var store = new FakeCharacterStore(CharacterRows.Create(1, "Counter"))
+            .WithItems(1, new StoredItem(ReuseCalculator, ReuseCalculatorItemId, 1, 0, ItemLocation.Inventory, 0));
+        await using var game = GameStack.Start(characters: store);
+        await using var client = await GameClientSimulator.ConnectAsync(game.ClientEndPoint);
+        await LogInAsync(game, client, "alice");
+        await EnterAsync(client, slot: 0);
+        var player = game.World.FindPlayer(1)!;
+
+        await client.SendAsync(ItemPackets.UseItem(ReuseCalculator));
+
+        ItemPackets.ReadShowCalculator(await client.ReceiveAsync()).Should().Be(ReuseCalculatorItemId);
+        var reuse = ItemPackets.ReadUseSharedGroupItem(await client.ReceiveAsync());
+        reuse.ItemId.Should().Be(ReuseCalculatorItemId);
+        reuse.Group.Should().Be(7);
+        reuse.TotalSeconds.Should().Be(1, "1500 ms is written to the client as one second");
+
+        await client.SendAsync(ItemPackets.UseItem(ReuseCalculator));
+
+        GamePackets.ReadNpcHtml(await client.ReceiveAsync()).Html.Should().Contain("re-use time");
+        ItemPackets.ReadUseSharedGroupItem(await client.ReceiveAsync()).Group.Should().Be(7, "the group's icons stay greyed for the time that is left");
+        player.Inventory.GetItemCount(ReuseCalculatorItemId).Should().Be(1, "the calculator is not spent");
+    }
+
+    [Fact]
+    public async Task A_reuse_delay_still_running_when_the_character_enters_the_world_is_told_to_the_client()
+    {
+        var store = new FakeCharacterStore(CharacterRows.Create(1, "Counter"))
+            .WithItems(1, new StoredItem(ReuseCalculator, ReuseCalculatorItemId, 1, 0, ItemLocation.Inventory, 0))
+            .WithItemReuse(1, new StoredItemReuse(ReuseCalculatorItemId, ReuseCalculator, 1500, DateTimeOffset.UtcNow.ToUnixTimeMilliseconds() + 1500));
+        await using var game = GameStack.Start(characters: store);
+        await using var client = await GameClientSimulator.ConnectAsync(game.ClientEndPoint);
+        await LogInAsync(game, client, "alice");
+        await EnterAsync(client, slot: 0);
+
+        var reuse = ItemPackets.ReadUseSharedGroupItem(await client.ReceiveAsync());
+
+        reuse.ItemId.Should().Be(ReuseCalculatorItemId);
+        reuse.Group.Should().Be(7);
+        reuse.RemainingSeconds.Should().BeInRange(0, 1);
+        reuse.TotalSeconds.Should().Be(1);
     }
 }

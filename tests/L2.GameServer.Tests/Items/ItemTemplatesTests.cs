@@ -111,6 +111,20 @@ public sealed class ItemTemplatesTests : IDisposable
         staff.Enchant4SkillRef.Should().Be((3006, 1));
     }
 
+    [Fact]
+    public void An_item_reads_its_reuse_delay_and_its_shared_group()
+    {
+        Write("08600-08699.xml",
+            "<item id=\"8622\" type=\"EtcItem\" name=\"Elixir\"><set name=\"bodypart\" val=\"none\" />" +
+            "<set name=\"reuse_delay\" val=\"300000\" /><set name=\"shared_reuse_group\" val=\"1\" /></item>\n" +
+            "<item id=\"8623\" type=\"EtcItem\" name=\"Plain\"><set name=\"bodypart\" val=\"none\" /></item>\n");
+
+        var items = new ItemTemplates(_directory);
+
+        (items.Find(8622)!.ReuseDelayMs, items.Find(8622)!.SharedReuseGroup).Should().Be((300000, 1));
+        (items.Find(8623)!.ReuseDelayMs, items.Find(8623)!.SharedReuseGroup).Should().Be((0, 0), "an item without the settings has no delay and no group");
+    }
+
     private void Write(string fileName, string items) =>
         File.WriteAllText(Path.Combine(_directory, fileName), $"<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<list>\n{items}</list>\n");
 

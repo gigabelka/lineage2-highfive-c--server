@@ -122,4 +122,56 @@ public sealed class CharacterLoaderSaveTests
 
         store.ListItems(record.ObjectId).Should().ContainSingle().Which.Elements.Should().Equal(new StoredElement(0, 20));
     }
+
+    [Fact]
+    public void A_character_is_loaded_with_the_item_reuse_still_running()
+    {
+        var fixture = WorldFixture.Create();
+        var record = CharacterRecords.Create(WorldFixture.NextObjectId(), "Counter", account: "account");
+        var end = fixture.Time.GetUtcNow().ToUnixTimeMilliseconds() + 1500;
+        var store = new RecordingCharacterStore(record)
+            .WithItems(record.ObjectId, new StoredItem(7001, 4393, 1, 0, ItemLocation.Inventory, 0))
+            .WithItemReuse(record.ObjectId, new StoredItemReuse(4393, 7001, 1500, end));
+        var loader = new CharacterLoader(store, TestDatapack.Shared, fixture.Registry);
+
+        var player = loader.Load(record);
+
+        player.ItemRemainingReuseMs(7001).Should().Be(1500, "the delay the character left the world with goes on");
+    }
+
+    [Fact]
+    public void A_reuse_row_of_an_item_without_a_delay_is_dropped()
+    {
+        var fixture = WorldFixture.Create();
+        var record = CharacterRecords.Create(WorldFixture.NextObjectId(), "Counter", account: "account");
+        var end = fixture.Time.GetUtcNow().ToUnixTimeMilliseconds() + 1500;
+        var store = new RecordingCharacterStore(record)
+            .WithItems(record.ObjectId, new StoredItem(7001, 2369, 1, 0, ItemLocation.Inventory, 0))
+            .WithItemReuse(record.ObjectId, new StoredItemReuse(2369, 7001, 1500, end));
+        var loader = new CharacterLoader(store, TestDatapack.Shared, fixture.Registry);
+
+        var player = loader.Load(record);
+
+        player.ItemRemainingReuseMs(7001).Should().Be(-1, "the item itself has no reuse delay");
+    }
+
+    [Fact]
+    public void Saving_a_character_writes_the_item_reuse_still_running()
+    {
+        var fixture = WorldFixture.Create();
+        var record = CharacterRecords.Create(WorldFixture.NextObjectId(), "Counter", account: "account");
+        var store = new RecordingCharacterStore(record);
+        var loader = new CharacterLoader(store, TestDatapack.Shared, fixture.Registry);
+        var item = new ItemInstance(9001, TestDatapack.Shared.Items.Find(4393)!, 1, 0, ItemLocation.Inventory, 0);
+        var player = new Player(fixture.Registry, record, PlayerFixtures.FighterTemplate, PlayerFixtures.LevelUps, new PlayerInventory([item]));
+        player.AddItemTimeStamp(item, 1500);
+
+        loader.Save(player);
+
+        var saved = store.ItemReuseOf(record.ObjectId).Should().ContainSingle().Which;
+        saved.ItemId.Should().Be(4393);
+        saved.ItemObjectId.Should().Be(9001);
+        saved.ReuseDelay.Should().Be(1500);
+        saved.SystemTime.Should().Be(fixture.Time.GetUtcNow().ToUnixTimeMilliseconds() + 1500);
+    }
 }

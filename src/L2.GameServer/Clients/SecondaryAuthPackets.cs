@@ -54,6 +54,9 @@ internal static class ExtendedGameServerOpcodes
 
     /// <summary>The answer to the release of one attribute of an item.</summary>
     public const ushort ExBaseAttributeCancelResult = 0x75;
+
+    /// <summary>The time an item stays disabled by its reuse delay or by its shared group.</summary>
+    public const ushort ExUseSharedGroupItem = 0x4A;
 }
 
 /// <summary>

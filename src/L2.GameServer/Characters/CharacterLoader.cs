@@ -39,6 +39,7 @@ public sealed class CharacterLoader(ICharacterStore store, GameData data, WorldR
             .Select(stored => (stored.Slot, Henna: data.Registries.Hennas.Find(stored.SymbolId)))
             .Where(pair => pair.Henna is not null)
             .Select(pair => (pair.Slot, pair.Henna!)));
+        RestoreItemReuse(player);
         return player;
     }
 
@@ -73,6 +74,15 @@ public sealed class CharacterLoader(ICharacterStore store, GameData data, WorldR
         store.SaveItems(player.ObjectId, ToStored(player.Inventory.Items));
         store.SaveContainerItems(player.ObjectId, ItemLocation.Warehouse, ToStored(player.Warehouse.Items));
         store.SaveContainerItems(player.ObjectId, ItemLocation.Freight, ToStored(player.Freight.Items));
+        store.SaveItemReuse(
+            player.ObjectId,
+            player.ItemReuseToSave()
+                .Select(entry => new StoredItemReuse(
+                    entry.Stamp.ItemId,
+                    entry.Stamp.ItemObjectId,
+                    entry.Stamp.ReuseMs,
+                    entry.EndSystemTimeMs))
+                .ToList());
         store.SaveHennas(
             player.ObjectId,
             player.HennaSlots
@@ -88,6 +98,25 @@ public sealed class CharacterLoader(ICharacterStore store, GameData data, WorldR
         else
         {
             store.RemoveSummon(player.ObjectId);
+        }
+    }
+
+    /// <summary>
+    /// Restores the item reuse delays the store holds for a character whose items are loaded. The item is looked for in the inventory first and then in the
+    /// warehouse, as the reference looks for it; a delay whose item is gone, or whose item no longer has one, is dropped.
+    /// </summary>
+    private void RestoreItemReuse(Player player)
+    {
+        foreach (var stored in store.ListItemReuse(player.ObjectId))
+        {
+            var item = player.Inventory.Items.FirstOrDefault(candidate => candidate.ItemId == stored.ItemId)
+                ?? player.Warehouse.Items.FirstOrDefault(candidate => candidate.ItemId == stored.ItemId);
+            if (item is null || item.Template.ReuseDelayMs <= 0)
+            {
+                continue;
+            }
+
+            player.RestoreItemTimeStamp(item, stored.ReuseDelay, stored.SystemTime);
         }
     }
 

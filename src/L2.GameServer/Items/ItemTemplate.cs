@@ -56,7 +56,13 @@ public sealed record ItemTemplate(
     string CrystalType = "",
 
     // Whether another character of the account may receive the item as a freight package, as is_freightable says.
-    bool Freightable = false)
+    bool Freightable = false,
+
+    // The reuse delay of a used item, in milliseconds, as reuse_delay gives it; zero for an item that may be used again at once.
+    int ReuseDelayMs = 0,
+
+    // The shared reuse group of the item, as shared_reuse_group gives it; zero for an item of no group. Items of one group are disabled together.
+    int SharedReuseGroup = 0)
 {
     /// <summary>The second type the item list writes: weapon.</summary>
     public const int Type2Weapon = 0;

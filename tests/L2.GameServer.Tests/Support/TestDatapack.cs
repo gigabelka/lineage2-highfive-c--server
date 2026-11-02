@@ -59,6 +59,19 @@ internal static class TestDatapack
             ("2369", "Weapon", "Squire's Sword", "rhand")));
         File.WriteAllText(Path.Combine(directory, "05500-05599.xml"), ItemFile(
             ("5588", "EtcItem", "Tutorial Guide", "none")));
+
+        // An item with a reuse delay and a shared group, for the item reuse of M9b.
+        File.WriteAllText(Path.Combine(directory, "04300-04399.xml"), """
+            <?xml version="1.0" encoding="UTF-8"?>
+            <list>
+              <item id="4393" type="EtcItem" name="Calculator">
+                <set name="bodypart" val="none" />
+                <set name="handler" val="Calculator" />
+                <set name="reuse_delay" val="1500" />
+                <set name="shared_reuse_group" val="7" />
+              </item>
+            </list>
+            """);
     }
 
     private static string ItemFile(params (string Id, string Type, string Name, string BodyPart)[] items)

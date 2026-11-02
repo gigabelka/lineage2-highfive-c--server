@@ -9,7 +9,7 @@ namespace L2.GameServer.Time;
 /// <summary>
 /// The in-game clock. It counts ticks of 100 ms from local midnight of the day the server started. One in-game day lasts four real
 /// hours (six in-game days in one real day), so one in-game minute is ten real seconds. Movement and the AI timeouts use the tick as
-/// their time source; the tick is the only place where the clock is read.
+/// their time source; <see cref="NowMs"/> reads the same clock as a wall-clock time for the stamps that outlive a session.
 /// </summary>
 /// <remarks>
 /// The reference runs the clock on its own thread and sleeps between ticks. Here the clock is a periodic task on the scheduler, and
@@ -71,6 +71,12 @@ public sealed class GameTimeTaskManager : IDisposable
         Tick();
         _task = _scheduler.SchedulePriorityAtFixedRate(Tick, TimeSpan.FromMilliseconds(MillisInTick), TimeSpan.FromMilliseconds(MillisInTick));
     }
+
+    /// <summary>
+    /// The real clock, in milliseconds since the epoch. The game tick is the time of the world; the item reuse reads this one as well, because its stamps
+    /// are kept as wall-clock times and have to survive the character leaving the world.
+    /// </summary>
+    public long NowMs => _time.GetUtcNow().ToUnixTimeMilliseconds();
 
     public void Stop() => _task?.Cancel();
 

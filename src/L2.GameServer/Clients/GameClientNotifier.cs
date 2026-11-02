@@ -42,6 +42,9 @@ internal sealed class GameClientNotifier(GameClient client, Player player, Exper
     public void SendDice(int objectId, int itemId, int number, int x, int y, int z) =>
         client.WritePacket(new DicePacket(objectId, itemId, number, x, y, z));
 
+    public void SendSharedGroupReuse(int itemId, int group, long remainingMs, int reuseMs) =>
+        client.WritePacket(new ExUseSharedGroupItemPacket(itemId, group, remainingMs, reuseMs));
+
     public bool CanRollDice() => client.CanRollDice();
 
     public void SendAttributeEnchantChoice(ItemInstance stone) =>

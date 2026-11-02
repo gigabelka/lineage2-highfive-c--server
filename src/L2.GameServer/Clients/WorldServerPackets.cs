@@ -317,6 +317,24 @@ internal sealed class DicePacket(int objectId, int itemId, int number, int x, in
 }
 
 /// <summary>
+/// The time an item stays disabled by its reuse delay or by its shared group, as the reference's <c>ExUseSharedGroupItem</c> writes it. The client greys
+/// the icons of the group's items. The packet carries seconds, while the port counts milliseconds.
+/// </summary>
+internal sealed class ExUseSharedGroupItemPacket(int itemId, int group, long remainingMs, int reuseMs) : WritablePacket<GameClient>
+{
+    protected override bool Write(GameClient client, PacketWriter writer)
+    {
+        writer.WriteByte(GameServerOpcodes.Extended);
+        writer.WriteInt16((short)ExtendedGameServerOpcodes.ExUseSharedGroupItem);
+        writer.WriteInt32(itemId);
+        writer.WriteInt32(group);
+        writer.WriteInt32((int)(remainingMs / 1000));
+        writer.WriteInt32(reuseMs / 1000);
+        return true;
+    }
+}
+
+/// <summary>
 /// The answer to choosing the item to enchant. The result is the item's object id, or zero when the scroll does not fit it. The reference's
 /// <c>ExPutEnchantTargetItemResult</c>.
 /// </summary>

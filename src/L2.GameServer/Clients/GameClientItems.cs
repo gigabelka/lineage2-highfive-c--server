@@ -56,6 +56,29 @@ public sealed partial class GameClient
             return;
         }
 
+        // An item with a reuse delay, or an item of a shared group another item has used, is refused with the time that is left.
+        var reuseDelay = item.Template.ReuseDelayMs;
+        var sharedGroup = item.Template.SharedReuseGroup;
+        if (reuseDelay > 0)
+        {
+            var remaining = player.ItemRemainingReuseMs(item.ObjectId);
+            if (remaining <= 0 && sharedGroup > 0)
+            {
+                remaining = player.ReuseDelayOnGroupMs(sharedGroup);
+            }
+
+            if (remaining > 0)
+            {
+                player.Notifier?.SendMessage(ReuseMessage(item.Template.Name, remaining));
+                if (sharedGroup > 0)
+                {
+                    player.Notifier?.SendSharedGroupReuse(item.ItemId, sharedGroup, remaining, reuseDelay);
+                }
+
+                return;
+            }
+        }
+
         if (item.Template.IsEquipable)
         {
             var changed = item.IsEquipped ? player.Inventory.Unequip(item) : player.Inventory.Equip(item);
@@ -82,7 +105,31 @@ public sealed partial class GameClient
             return;
         }
 
-        handler.OnItemUse(player, item, ctrlPressed);
+        // A used item whose handler reports success starts its reuse delay; the shared group's items are told to the client as well.
+        if (handler.OnItemUse(player, item, ctrlPressed) && reuseDelay > 0)
+        {
+            player.AddItemTimeStamp(item, reuseDelay);
+            if (sharedGroup > 0)
+            {
+                player.Notifier?.SendSharedGroupReuse(item.ItemId, sharedGroup, reuseDelay, reuseDelay);
+            }
+        }
+    }
+
+    /// <summary>
+    /// The line the reference sends when an item is still in its reuse delay, with the time that is left: the hours, the minutes and the seconds, as the
+    /// reference's <c>reuseData</c> writes them.
+    /// </summary>
+    internal static string ReuseMessage(string itemName, long remainingMs)
+    {
+        var hours = remainingMs / 3_600_000;
+        var minutes = remainingMs % 3_600_000 / 60_000;
+        var seconds = remainingMs / 1000 % 60;
+        return hours > 0
+            ? $"There are {hours} hour(s) {minutes} minute(s) and {seconds} second(s) remaining in {itemName}'s re-use time."
+            : minutes > 0
+                ? $"There are {minutes} minute(s) {seconds} second(s) remaining in {itemName}'s re-use time."
+                : $"There are {seconds} second(s) remaining in {itemName}'s re-use time.";
     }
 
     /// <summary>

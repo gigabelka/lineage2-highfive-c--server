@@ -140,7 +140,9 @@ public sealed class ItemTemplates
             ElementEnabled: set.GetBool("element_enabled", false),
             BaseElements: BaseElementsOf(definition.Funcs),
             CrystalType: set.Get("crystal_type") ?? string.Empty,
-            Freightable: set.GetBool("is_freightable", false));
+            Freightable: set.GetBool("is_freightable", false),
+            ReuseDelayMs: set.GetInt("reuse_delay", 0),
+            SharedReuseGroup: set.GetInt("shared_reuse_group", 0));
     }
 
     /// <summary>

@@ -219,4 +219,24 @@ public sealed class MySqlCharacterStoreTests
         store.RemoveSummon(1000);
         store.FindSummon(1000).Should().BeNull();
     }
+
+    [SkippableFact]
+    public async Task Item_reuse_delays_are_saved_replaced_read_back_and_deleted_with_the_character()
+    {
+        Skip.IfNot(TestServer.IsConfigured, TestServer.SkipReason);
+        await using var schema = await TemporarySchema.CreateInstalledAsync();
+        await using var factory = new MySqlDbConnectionFactory(schema.Settings);
+        var store = new MySqlCharacterStore(factory);
+
+        store.ListItemReuse(1000).Should().BeEmpty("no delay is stored yet");
+
+        store.SaveItemReuse(1000, [new StoredItemReuse(4394, 6001, 1500, 1_800_000_000_000)]);
+        store.ListItemReuse(1000).Should().Equal([new StoredItemReuse(4394, 6001, 1500, 1_800_000_000_000)]);
+
+        store.SaveItemReuse(1000, [new StoredItemReuse(4394, 6002, 3000, 1_800_000_003_000)]);
+        store.ListItemReuse(1000).Should().Equal([new StoredItemReuse(4394, 6002, 3000, 1_800_000_003_000)], "a second save replaces the first");
+
+        store.Delete(1000);
+        store.ListItemReuse(1000).Should().BeEmpty("the rows of the character go with it");
+    }
 }

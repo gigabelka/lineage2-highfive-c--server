@@ -49,6 +49,12 @@ public interface IPlayerNotifier
     void SendDice(int objectId, int itemId, int number, int x, int y, int z);
 
     /// <summary>
+    /// Tells the client how long an item stays disabled by its reuse delay or by the shared group it belongs to, as the reference's
+    /// <c>ExUseSharedGroupItem</c> does. The client greys the icons of the group's items for that long.
+    /// </summary>
+    void SendSharedGroupReuse(int itemId, int group, long remainingMs, int reuseMs);
+
+    /// <summary>
     /// Whether the client's dice protector allows another throw, as the reference reads it through <c>FloodProtectors.canRollDice</c>. A character with no
     /// client has none to ask, so the dice handler refuses the throw.
     /// </summary>

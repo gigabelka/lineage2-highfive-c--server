@@ -50,6 +50,14 @@ public interface ICharacterStore
     /// <summary>Forgets the servitor a character has stored, if it has one.</summary>
     void RemoveSummon(int ownerId);
 
+    /// <summary>The item reuse delays a character still has running, from the <c>character_item_reuse_save</c> rows.</summary>
+    IReadOnlyList<StoredItemReuse> ListItemReuse(int ownerId);
+
+    /// <summary>
+    /// Replaces the item reuse delays of a character. The stamps that have passed are not written; a character whose delays have all passed has no rows.
+    /// </summary>
+    void SaveItemReuse(int ownerId, IReadOnlyList<StoredItemReuse> stamps);
+
     /// <summary>Whether a character of that name exists. The comparison is the database's, which ignores case.</summary>
     bool NameExists(string name);
 

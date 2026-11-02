@@ -52,7 +52,7 @@ public sealed partial class Player : IEquipListener
     /// <summary>
     /// Uses the skills an item gives, as the reference's <c>ItemSkillsTemplate</c> handler does: the item's skill is applied at once, its reuse starts, and
     /// the item is spent by its default action. A skill with a stub effect, a condition the port cannot test, or a reuse that has not passed refuses the
-    /// use before the item is spent. The item's own reuse delay is not tracked (the port has no item reuse), and the skill's reuse stands for it.
+    /// use before the item is spent. The item's own reuse delay is started by the client's path when this answers true (see <c>PlayerItemReuse.cs</c>).
     /// </summary>
     /// <returns>Whether the item was used.</returns>
     public bool UseItemSkills(ItemInstance item)
