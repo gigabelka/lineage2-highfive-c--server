@@ -11,9 +11,8 @@ namespace L2.GameServer.Stats;
 /// Each one is added at order 1, after the set functions and before the multiplications, as the reference adds them.
 /// </summary>
 /// <remarks>
-/// The reference's physical and magical defence curves subtract the armour the character wears from its base, through the paperdoll. The paperdoll
-/// comes with the items of M9a, so until then a character's defence is the body's alone and the worn parts are not taken away. The henna and armour-set
-/// curves of M9b are here.
+/// The reference's physical and magical defence curves subtract the armour the character wears from its base, through the paperdoll. The port keeps the
+/// body's defence alone, which <c>docs/combat-and-formulas.md</c> records as a deviation. The henna and armour-set curves of M9b are here.
 /// </remarks>
 public static class BaseCurves
 {
@@ -92,13 +91,14 @@ public static class BaseCurves
     });
 
     /// <summary>
-    /// The physical defence: the base, times the level modifier. The reference takes the worn armour away first, which the paperdoll of M9a does.
+    /// The physical defence: the base, times the level modifier. The reference takes the base defence of each worn slot away first; the port does not, as
+    /// <c>docs/combat-and-formulas.md</c> records.
     /// </summary>
     public static StatFunc PDefMod() => Curve(Stat.PowerDefence, (effector, _, _, init) => init * effector.LevelMod);
 
     /// <summary>
-    /// The magical defence: the base, times the mentality multiplier and the level modifier. The reference takes the worn accessories away first, which
-    /// the paperdoll of M9a does.
+    /// The magical defence: the base, times the mentality multiplier and the level modifier. The reference takes the base defence of each worn slot away
+    /// first; the port does not, as <c>docs/combat-and-formulas.md</c> records.
     /// </summary>
     public static StatFunc MDefMod() => Curve(Stat.MagicDefence, (effector, _, _, init) => init * effector.BaseBonus(BaseStat.Mentality) * effector.LevelMod);
 

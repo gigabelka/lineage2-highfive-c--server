@@ -30,8 +30,7 @@ public sealed class ItemInstance(int objectId, ItemTemplate template, long count
     public long Count { get; set; } = count;
 
     /// <summary>
-    /// The enchant level. The enchant process comes with M9b; until then the level is as the store gave it, and an administrator may set it with
-    /// <c>//enchant</c>.
+    /// The enchant level, raised and lowered by <c>EnchantEngine</c>, and set by an administrator with <c>//enchant</c>.
     /// </summary>
     public int EnchantLevel { get; set; } = enchantLevel;
 

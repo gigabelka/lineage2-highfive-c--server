@@ -18,7 +18,7 @@ public readonly record struct ItemSkillRef(int Id, int Level);
 
 /// <summary>
 /// An item of the datapack: its id, name, class, body part and the attributes the item layer reads. The stat functions of the item are kept as the datapack
-/// gives them; the item applies them while it is worn. The enchant functions are not applied yet (M9b), and neither are the ones with a condition.
+/// gives them; the item applies them while it is worn, the enchant functions through <c>EnchantFuncs</c>. The ones with a condition are not applied.
 /// </summary>
 public sealed record ItemTemplate(
     int Id,

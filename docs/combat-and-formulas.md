@@ -192,10 +192,11 @@ configuration and passes to the world, which holds the `CombatTables` (`WorldReg
 
 ## Deviations and deferrals
 
-- **The paperdoll.** The reference takes the worn armour away from a character's physical and magical defence (`FuncPDefMod`, `FuncMDefMod`). The port keeps the
-  body's defence, because the worn parts have no stats until M9a. A character's defence is therefore too high until then.
-- **Henna and armour set.** `FuncHenna` and `FuncArmorSet` are not ported; they come with M9b and M9a.
-- **Enchant.** `FuncEnchant` and `FuncEnchantHp` read the item, and come with M9b.
+- **The paperdoll.** The reference takes the base defence of each worn slot away from a character's physical and magical defence (`FuncPDefMod`,
+  `FuncMDefMod`). The port keeps the class's whole base defence and adds the worn items' own stats through their functions, so the defence is too high by
+  the worn slots' base defence.
+- **Henna and armour set.** The henna curves (`HennaFunc`) and the armour-set attribute bonuses (`ArmorSetFunc`) are in code since M9b, as is the enchant
+  of an item (`EnchantFunc`, `EnchantHpFunc`).
 - **Sieges.** `FuncGatesPDefMod` and `FuncGatesMDefMod` read the seven signs, which are not ported.
 - **Champions.** `ChampionMonsters.ini` is not read. The sandbox spawns no champions, so no champion multiplier is applied.
 - **Residences and festivals.** The regeneration bonuses of clan halls, castles, forts and the festival are not ported.
