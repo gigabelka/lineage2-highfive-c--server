@@ -18,6 +18,9 @@ public sealed record NpcTemplate(int Id, string Name, string Type, int Level, XE
     /// <summary>The race the template writes in its <c>race</c> element, which a race condition reads. A template with none is <see cref="CreatureRace.None"/>.</summary>
     public CreatureRace Race { get; } = ReadRace(Source);
 
+    /// <summary>The skills of the template's <c>skillList</c>: the passives that shape its stats and the active ones its intelligence may use.</summary>
+    public IReadOnlyList<(int Id, int Level)> Skills { get; } = ReadSkills(Source);
+
     private static HashSet<string> ReadClans(XElement source)
     {
         var clans = source.Element("ai")?.Element("clanList")?.Elements("clan") ?? Enumerable.Empty<XElement>();
@@ -28,6 +31,12 @@ public sealed record NpcTemplate(int Id, string Name, string Type, int Level, XE
     {
         var text = source.Element("race")?.Value.Trim();
         return text is null ? CreatureRace.None : CreatureRaces.Datapack.Parse(text);
+    }
+
+    private static List<(int Id, int Level)> ReadSkills(XElement source)
+    {
+        var skills = source.Element("skillList")?.Elements("skill") ?? Enumerable.Empty<XElement>();
+        return skills.Select(skill => (skill.IntAttribute("id"), skill.IntAttribute("level", 1))).ToList();
     }
 }
 

@@ -23,6 +23,7 @@ public class Npc : Creature
             Stats.SetCalculator(stat, calculator);
         }
 
+        NpcTemplateSkills.Apply(this, template, registry.SkillTable);
         CurrentHp = MaxHp;
         CurrentMp = MaxMp;
     }

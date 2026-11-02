@@ -304,10 +304,6 @@ public sealed class AdminSkill(WorldRegistry world, GameData data, AdminHtml htm
 
         skill.EnsureEffects();
         target.LearnSkill(skill);
-        if (skill.IsPassive)
-        {
-            skill.ApplyEffects(target, target, self: false, passive: true, instant: false, abnormalTime: 0);
-        }
 
         target.Notifier?.SendSkillList();
         target.Notifier?.SendUserInfo();

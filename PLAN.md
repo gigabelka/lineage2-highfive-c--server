@@ -456,6 +456,22 @@ raises the level; and `SaveState` now writes the maximum HP, MP and CP with the 
 level-raised character no longer keeps a level-1 maximum in its row. A host run with `--run-seconds 45` under a live `arena_loop` also stopped
 through the two ordered phases (the bridge, then the clients with their save) in 69 ms, which closes the shutdown-under-load part of M13.
 
+*Implementation notes (M11, parity, in code):* The parity test is `tools/parity/` (`parity_scene.py` and `parity_compare.py`, with the oracle setup in
+its README). The oracle is the reference server on its own copy of the database and its own copy of the deployed tree; the reference database
+`l2jmobiush5` is never written. The exact scene passes 68 checks: the maximum HP, MP and CP, the level and experience, the weapon, the item list with
+the paperdoll slots and enchant levels, the skill list, the effects and their times, the servitor and its maxima, the `Reset` invariants, a move and
+an attack after `Reset`, and the `Stats` counters (`world_objects` is not compared: the reference spawns its whole world, the port spawns on demand).
+The statistical scene over 100 fights passes: damage per hit Java 206.78 ± 68.67 against C# 202.89 ± 65.39 (1.88 %, inside the 2 % floor), and ticks
+to kill 33.10 ± 6.22 against 33.96 ± 6.70 (below twice the standard error of the difference, with overlapping sigma bands; the tick figure carries the
+wall-clock attack start, so the 2 % floor is kept for damage and the standard-error rule for ticks). The runs found and fixed four defects:
+`Player.LearnSkill` did not apply a class-learned passive (Boost Mana's maximum MP, the weapon masteries); an NPC template's `skillList` was not
+applied (`NpcTemplateSkills`; Kat the Cat's `HP Very High` gave 1338 against 2155 maximum HP); a stat function with a condition failed to build
+(`EffectFuncs` now keeps the condition and evaluates it when the statistic is calculated, so `<using kind>` follows the weapon in hand); and
+`AgentFactory.Create` handed the requested items out after the class skills were taught, where the reference hands them out first. Applying the
+passives also corrected the summon bridge tests' wait: a mage with no robe has Spellcraft's half casting speed, so the 15-second summon cast takes
+about 28.7 seconds, as in the reference. The per-character on-event flag and the status-update broadcast are still not written; the flag waits for
+the death penalty.
+
 **M12 — Administration through the client.** Two sub-steps:
 
 - **M12a — Registries and the sandbox set.** The 11 handler registries (admin, voiced, user, bypass, chat, item, action click / shift-click, target, punishment, community board), the 10 access levels from `AccessLevels.xml` with their per-level permissions, and command→level binding from `AdminCommands.xml`. Note the reference mismatch to fix rather than copy: 892 registered `admin_*` strings against 469 XML entries, so undeclared commands fall through the lookup. In the C# port the binding is enforced by a **test over `config/AdminCommands.xml` and the registry table** — a build-time failure would need a source generator that reads config, which is not worth it: an implemented command with no XML entry, or an XML entry with no handler, fails that test. Then the ~18 commands the sandbox cannot be driven without: `AdminAdmin`, `AdminHelp`, `AdminHtml`, `AdminSpawn`, `AdminTeleport`, `AdminGoto`, `AdminRecall`, `AdminKill`, `AdminHeal`, `AdminRes`, `AdminInvul`, `AdminLevel`, `AdminCreateItem`, `AdminEnchant`, `AdminTarget`, `AdminGm`, `AdminShutdown`, `AdminReload`.

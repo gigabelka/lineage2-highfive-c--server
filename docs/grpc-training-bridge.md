@@ -179,7 +179,10 @@ These tests run on the datapack in `data/` and a fake character store, so they n
   `arena_loop` and a one-iteration `train_ppo` run run unchanged too (M11): the loop kills 15 monsters in 3.1 minutes with `world_objects=5`,
   `agents=4` and `tracked_npcs=1`, and the PPO run fills its batch and closes with `agents=0`, `tracked_npcs=0` and `world_objects=0`. The summon path is
   also run through the wire by `BridgeSummonTests`.
-- The parity test with the Java oracle is still open; the runs above check the trainer against the port but do not compare the two servers.
+- The parity test with the Java oracle is `tools/parity/`: the exact scene passes 68 checks and the statistical scene over 100 fights passes
+  (damage per hit 1.88 % apart, ticks to kill within twice the standard error of the difference). The oracle setup and the four defects the
+  harness found are in [bridge-porting-notes.md](bridge-porting-notes.md#parity-with-the-java-oracle) and
+  [tools/parity/README.md](../tools/parity/README.md).
 - **A name prefix that already exists in the database loads that character**, with its class, level and items as stored. The restored copy of the
   reference database holds characters of earlier experiments, under the trainer's own default prefixes (`Hf0926r`, `HfArena2`); a run that uses them
   measures the old character, not the requested profile (one held a third-class id and no gear). Use a new prefix for an experiment, as `party_profile.py`

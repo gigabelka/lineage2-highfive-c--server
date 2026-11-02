@@ -37,6 +37,9 @@ public sealed class BridgeSummonTests
     /// <summary>Servitor Heal, which the mage casts on its servitor.</summary>
     private const int ServitorHeal = 1127;
 
+    /// <summary>How long to wait for the summon's cast. A mage with no robe has Spellcraft's half casting speed, so the 15 s cast takes about 28.7 s.</summary>
+    private const uint SummonCastMs = 32000;
+
     [Fact]
     public async Task A_mage_summons_kat_the_cat_with_the_reagent_it_is_topped_up_with_and_the_observation_reports_it()
     {
@@ -47,7 +50,7 @@ public sealed class BridgeSummonTests
         mage.Obs.Self.Items.Should().NotContain(item => item.ItemId == SpiritOre, "the mage is given no Spirit Ore");
         mage.Obs.Skills.Select(skill => skill.SkillId).Should().Contain(SummonKatTheCat, "the class tree teaches the trainer's summon to the mage");
 
-        var summoned = await Cast(client, mage.AgentId, SummonKatTheCat, 0, ticks: 16000);
+        var summoned = await Cast(client, mage.AgentId, SummonKatTheCat, 0, ticks: SummonCastMs);
 
         var self = summoned.Obs.Single().Self;
         self.ServitorObjectId.Should().BeGreaterThan(0, "the servitor is out after the cast's time");
@@ -70,7 +73,7 @@ public sealed class BridgeSummonTests
         var client = bridge.Client;
         var instance = await client.CreateInstanceAsync(new CreateInstanceRequest { X = ArenaX, Y = ArenaY, Z = ArenaZ });
         var mage = await client.CreateAgentAsync(Mage("Stayer", instance.InstanceId));
-        var summoned = await Cast(client, mage.AgentId, SummonKatTheCat, 0, ticks: 16000);
+        var summoned = await Cast(client, mage.AgentId, SummonKatTheCat, 0, ticks: SummonCastMs);
         var servitorId = summoned.Obs.Single().Self.ServitorObjectId;
         servitorId.Should().BeGreaterThan(0);
 
@@ -94,7 +97,7 @@ public sealed class BridgeSummonTests
         var client = bridge.Client;
         var instance = await client.CreateInstanceAsync(new CreateInstanceRequest { X = ArenaX, Y = ArenaY, Z = ArenaZ });
         var first = await client.CreateAgentAsync(Mage("Returning", instance.InstanceId));
-        await Cast(client, first.AgentId, SummonKatTheCat, 0, ticks: 16000);
+        await Cast(client, first.AgentId, SummonKatTheCat, 0, ticks: SummonCastMs);
 
         await client.RemoveAgentAsync(new RemoveAgentRequest { AgentIds = { first.AgentId } });
         bridge.Store.SummonOf(first.AgentId).Should().NotBeNull("the servitor is saved with its owner when the agent leaves");
@@ -104,7 +107,7 @@ public sealed class BridgeSummonTests
         bridge.Store.SummonOf(again.AgentId).Should().BeNull("the stored servitor is dropped, not restored, for an agent");
         again.Obs.Self.ServitorObjectId.Should().Be(0, "no servitor is out after the load");
 
-        var summoned = await Cast(client, again.AgentId, SummonKatTheCat, 0, ticks: 16000);
+        var summoned = await Cast(client, again.AgentId, SummonKatTheCat, 0, ticks: SummonCastMs);
         summoned.Obs.Single().Self.ServitorObjectId.Should().BeGreaterThan(0, "the mage can summon again, and the reagent is topped up");
     }
 
@@ -115,7 +118,7 @@ public sealed class BridgeSummonTests
         var client = bridge.Client;
         var instance = await client.CreateInstanceAsync(new CreateInstanceRequest { X = ArenaX, Y = ArenaY, Z = ArenaZ });
         var mage = await client.CreateAgentAsync(Mage("Commander", instance.InstanceId));
-        await Cast(client, mage.AgentId, SummonKatTheCat, 0, ticks: 16000);
+        await Cast(client, mage.AgentId, SummonKatTheCat, 0, ticks: SummonCastMs);
         var monster = await client.SpawnNpcAsync(new SpawnNpcRequest { NpcId = RosterMonster, X = ArenaX + 60, Y = ArenaY, Z = ArenaZ, InstanceId = instance.InstanceId });
 
         var request = new StepRequest { TickMs = 100 };
@@ -134,7 +137,7 @@ public sealed class BridgeSummonTests
         var client = bridge.Client;
         var instance = await client.CreateInstanceAsync(new CreateInstanceRequest { X = ArenaX, Y = ArenaY, Z = ArenaZ });
         var mage = await client.CreateAgentAsync(Mage("Healer", instance.InstanceId));
-        await Cast(client, mage.AgentId, SummonKatTheCat, 0, ticks: 16000);
+        await Cast(client, mage.AgentId, SummonKatTheCat, 0, ticks: SummonCastMs);
         var servitor = bridge.World.FindPlayer(mage.AgentId)!.Summon.Should().BeOfType<Servitor>().Subject;
         servitor.CurrentHp = 500;
 
@@ -153,7 +156,7 @@ public sealed class BridgeSummonTests
         var client = bridge.Client;
         var instance = await client.CreateInstanceAsync(new CreateInstanceRequest { X = ArenaX, Y = ArenaY, Z = ArenaZ });
         var mage = await client.CreateAgentAsync(Mage("Restorer", instance.InstanceId));
-        await Cast(client, mage.AgentId, SummonKatTheCat, 0, ticks: 16000);
+        await Cast(client, mage.AgentId, SummonKatTheCat, 0, ticks: SummonCastMs);
         var servitor = bridge.World.FindPlayer(mage.AgentId)!.Summon.Should().BeOfType<Servitor>().Subject;
         servitor.CurrentHp = 500;
 

@@ -53,7 +53,8 @@ public sealed record ServerConfig(
     SecondaryAuthConfig? GameSecondaryAuth,
     PacketDebugSettings? GamePacketDebug,
     EnchantSettings? GameEnchant,
-    SkillLearnSettings? GameSkillLearn = null)
+    SkillLearnSettings? GameSkillLearn = null,
+    int GameRandomSeed = 0)
 {
     /// <summary>Reads the configuration files of <paramref name="configDirectory"/> for <paramref name="role"/>.</summary>
     public static ServerConfig Load(string configDirectory, ServerRole role, ILogger logger)
@@ -95,6 +96,7 @@ public sealed record ServerConfig(
         PacketDebugSettings? gamePacketDebug = null;
         EnchantSettings? gameEnchant = null;
         SkillLearnSettings? gameSkillLearn = null;
+        var gameRandomSeed = 0;
         if (role != ServerRole.Login)
         {
             var general = IniConfigReader.Load(Path.Combine(configDirectory, "General.ini"), logger: logger);
@@ -125,7 +127,9 @@ public sealed record ServerConfig(
             gameBridge = RlBridgeConfig.From(IniConfigReader.Load(Path.Combine(custom, "RlBridge.ini"), logger: logger));
             gameFlood = FloodProtectorsConfig.From(IniConfigReader.Load(Path.Combine(configDirectory, "FloodProtector.ini"), logger: logger));
             gameSecondaryAuth = SecondaryAuthConfig.Load(configDirectory);
-            gamePacketDebug = PacketDebugSettings.From(IniConfigReader.Load(Path.Combine(configDirectory, "Development.ini"), logger: logger));
+            var development = IniConfigReader.Load(Path.Combine(configDirectory, "Development.ini"), logger: logger);
+            gamePacketDebug = PacketDebugSettings.From(development);
+            gameRandomSeed = development.GetInt("RandomSeed", 0);
             gameEnchant = EnchantSettings.From(player);
             gameSkillLearn = SkillLearnSettings.From(player);
         }
@@ -158,7 +162,8 @@ public sealed record ServerConfig(
             gameSecondaryAuth,
             gamePacketDebug,
             gameEnchant,
-            gameSkillLearn);
+            gameSkillLearn,
+            gameRandomSeed);
     }
 }
 

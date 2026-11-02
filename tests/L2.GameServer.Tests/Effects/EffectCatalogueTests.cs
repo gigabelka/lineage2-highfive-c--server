@@ -3,6 +3,7 @@ using L2.GameServer.Documents;
 using L2.GameServer.Documents.Registries;
 using L2.GameServer.Effects;
 using L2.GameServer.Stats;
+using L2.GameServer.Tests.Support;
 using Xunit;
 
 namespace L2.GameServer.Tests.Effects;
@@ -108,12 +109,16 @@ public sealed class EffectFuncsTests
     }
 
     [Fact]
-    public void A_function_with_a_condition_is_refused_until_the_calculator_evaluates_conditions()
+    public void A_function_with_a_condition_is_evaluated_when_the_statistic_is_calculated()
     {
         var condition = new ConditionCheck(ConditionScope.Player, "level", "40");
-        var act = () => EffectFuncs.Create(new FuncTemplate("add", "pAtk", -1, 10, condition, null), owner: this);
+        var function = EffectFuncs.Create(new FuncTemplate("add", "pAtk", -1, 10, condition, null), owner: this);
+        var world = WorldFixture.Create();
+        var level40 = new TestMonster(world.Registry, 1, NpcFixtures.Mob(99004));
+        var level30 = new TestMonster(world.Registry, 2, NpcFixtures.Template(99005, level: 30));
 
-        act.Should().Throw<NotSupportedException>().WithMessage("*condition*");
+        function.Calc(level40, null, null, 100).Should().Be(110);
+        function.Calc(level30, null, null, 100).Should().Be(100);
     }
 
     [Fact]

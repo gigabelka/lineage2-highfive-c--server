@@ -36,3 +36,29 @@ These are not in the list above, but they change what the trainer sees. Each one
 
 The regeneration is no longer on this list: `RegenerationTaskManager` applies the reference's HP, MP and CP regeneration to every creature of the
 world, so a player, a monster and a servitor all get their vitals back over time (see [combat-and-formulas.md](combat-and-formulas.md#regeneration)).
+
+## Parity with the Java oracle
+
+The parity harness is `tools/parity/` (`parity_scene.py`, `parity_compare.py`, and a README with the oracle setup). The oracle is the reference
+server on its own copy of the database and its own copy of the deployed tree, so neither the reference database nor the reference tree is written.
+
+The exact scene passes 68 checks: the maximum HP, MP and CP, the level and experience, the weapon, the item list with the paperdoll slots and
+enchant levels, the skill list, the effect ids and their remaining times, the servitor and its maxima, the `Reset` invariants, a move and an
+attack after `Reset`, and the `Stats` counters (the reference's `world_objects` is not compared: it spawns its whole world, the port spawns on
+demand). The statistical scene over 100 fights passes: damage per hit Java 206.78 ± 68.67 against C# 202.89 ± 65.39 (1.88 %, the plan's 2 %
+floor), and ticks to kill 33.10 ± 6.22 against 33.96 ± 6.70 (the difference is below twice the standard error of the difference and the sigma
+bands overlap; the tick figure carries the wall-clock attack start, so the 2 % floor is kept for damage and the standard-error rule for ticks).
+
+The first runs found four defects, all fixed:
+
+- **A class-learned passive was known but not applied.** `Player.LearnSkill` now applies a passive at once, as the reference's
+  `addSkill(skill, true)` does; the casters' Boost Mana and the weapon masteries were missing.
+- **An NPC template's `skillList` was not applied.** `NpcTemplateSkills` gives a monster and a servitor its template passives; Kat the Cat's
+  `HP Very High` was missing (1338 against 2155 maximum HP).
+- **A stat function with a condition failed to build.** `EffectFuncs` keeps the condition and evaluates it when the statistic is calculated, so
+  the weapon masteries' `<using kind>` bonuses follow the weapon in hand (the tank's +11.1 P. Atk, the DD's +17.6).
+- **The bridge handed the requested items out after the class skills.** `AgentFactory.Create` hands them out and wears them before it raises the
+  level and teaches the skills, as the reference's `create` does.
+
+Applying the passives also exposed a wrong wait in the summon bridge tests: a mage with no robe has `Spellcraft`'s half casting speed, so the
+15-second Summon Kat the Cat cast takes about 28.7 seconds, as it does in the reference; the tests now wait 32 seconds.

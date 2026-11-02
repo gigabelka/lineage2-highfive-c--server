@@ -75,21 +75,15 @@ public sealed class AgentFactory(
             logger.LogWarning("RlBridge: character {Name} is class {Actual}, not the requested {Requested}; use a new name.", name, player.ClassId, request.ClassId);
         }
 
-        var raised = RaiseLevel(player, request.Level);
-        ClassSkillLearning.LearnClassSkills(player, data.Registries.ClassSkillTrees, world.SkillTable);
         if (created)
         {
+            // The reference hands the requested items out and wears them before it raises the level and teaches the class skills, so the skills whose
+            // effects depend on the weapon (the weapon masteries and their sword, blunt or dagger bonuses) are applied to the kit the agent will fight in.
             HandOut(player, request.Items);
-
-            // The reference hands the items out and only then raises the level, which fills the vitals at the maximum the items make. The port raises the
-            // level first, so a set that adds HP would leave the new character below its new maximum; the vitals are filled again here to match.
-            if (raised)
-            {
-                player.CurrentHp = player.MaxHp;
-                player.CurrentMp = player.MaxMp;
-                player.CurrentCp = player.MaxCp;
-            }
         }
+
+        RaiseLevel(player, request.Level);
+        ClassSkillLearning.LearnClassSkills(player, data.Registries.ClassSkillTrees, world.SkillTable);
 
         var agent = Spawn(player, instanceId, request.X, request.Y, request.Z);
         agent.Supplies = request.Items.Where(grant => grant.Consumable || grant.AutoShot).ToList();

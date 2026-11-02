@@ -22,13 +22,28 @@ public sealed partial class Player
 
     /// <summary>
     /// Makes the character learn a skill and keeps it with the character, as the reference's <c>addSkill(skill, true)</c> does. A level of the same skill
-    /// that it knew is replaced. The skill's effects are not applied here: a passive is applied by the caller that knows the skill works, as
-    /// <c>AdminSkill</c> does.
+    /// that it knew is replaced. A passive is applied at once; the reference's <c>addSkill</c> does the same, and a class-learned passive that is not
+    /// applied leaves its stat functions out (Boost Mana's maximum MP was missing that way).
     /// </summary>
+    /// <remarks>
+    /// A passive whose effect has no handler yet is still known: its application is skipped rather than allowed to stop a character from loading, as the
+    /// skill's effects are created on first use.
+    /// </remarks>
     public void LearnSkill(Skill skill)
     {
         AddSkill(skill);
         _learnedSkills[skill.Id] = skill;
+        if (skill.IsPassive)
+        {
+            try
+            {
+                skill.ApplyEffects(this, this, self: false, passive: true, instant: false, abnormalTime: 0);
+            }
+            catch (NotSupportedException)
+            {
+                // The passive names an effect of a later wave; the skill is kept, and the effect is not.
+            }
+        }
     }
 
     /// <summary>

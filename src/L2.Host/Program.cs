@@ -7,6 +7,7 @@ using L2.Commons.Config;
 using L2.Commons.Database;
 using L2.Commons.Ids;
 using L2.Commons.Scheduling;
+using L2.Commons.Util;
 using L2.GameServer;
 using L2.GameServer.Administration;
 using L2.GameServer.Clients;
@@ -148,6 +149,13 @@ static async Task<int> RunAsync(string[] args, StartupOptions options, ServerCon
     var logger = host.Services.GetRequiredService<ILogger<ServerBootstrap>>();
     logger.LogInformation("L2.Host {Version} starting; configuration directory '{Directory}'.", typeof(Program).Assembly.GetName().Version, options.ConfigDirectory);
 
+    // A configured seed makes the world's random draws repeatable, which the M11 parity comparisons use.
+    if (config.GameRandomSeed != 0)
+    {
+        Rnd.Seed(config.GameRandomSeed);
+        logger.LogInformation("The world's random generator is seeded with {Seed}.", config.GameRandomSeed);
+    }
+
     await host.StartAsync();
 
     // --run-seconds stops the host after a fixed time; without it the host runs until Ctrl+C.
@@ -155,6 +163,7 @@ static async Task<int> RunAsync(string[] args, StartupOptions options, ServerCon
     using var registration = limit.Token.Register(lifetime.StopApplication);
 
     await host.WaitForShutdownAsync();
+    Rnd.ResetSeed();
     return Environment.ExitCode;
 }
 

@@ -35,6 +35,7 @@ public sealed class Servitor : Summon
             Stats.SetCalculator(stat, calculator);
         }
 
+        NpcTemplateSkills.Apply(this, template, registry.SkillTable);
         CurrentHp = MaxHp;
         CurrentMp = MaxMp;
     }
