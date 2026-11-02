@@ -222,6 +222,7 @@ public sealed class EnterWorldTests
         WorldPackets.ReadUserInfo(await client.ReceiveAsync());
         WorldPackets.ReadItemList(await client.ReceiveAsync(), out _);
         WorldPackets.ReadHennaInfo(await client.ReceiveAsync());
+        WorldPackets.ReadSkillList(await client.ReceiveAsync());
 
         (await ReadDieAsync(client)).Should().Be((1, true));
         game.World.FindPlayer(1)!.IsDead.Should().BeTrue();

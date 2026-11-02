@@ -39,6 +39,7 @@ internal static class GameSession
         var info = WorldPackets.ReadUserInfo(await client.ReceiveAsync());
         var items = WorldPackets.ReadItemList(await client.ReceiveAsync(), out _);
         WorldPackets.ReadHennaInfo(await client.ReceiveAsync());
+        WorldPackets.ReadSkillList(await client.ReceiveAsync());
         return (info, items);
     }
 

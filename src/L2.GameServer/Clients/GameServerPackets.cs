@@ -31,6 +31,9 @@ internal static class GameServerOpcodes
     public const byte RestartResponse = 0x71;
     public const byte ItemList = 0x11;
 
+    /// <summary>The skills the character knows, sent on entry and after a skill is learned or taken away.</summary>
+    public const byte SkillList = 0x5F;
+
     /// <summary>The items the character may deposit, with the Adena it carries, sent when a warehouse's deposit window opens.</summary>
     public const byte WareHouseDepositList = 0x41;
 

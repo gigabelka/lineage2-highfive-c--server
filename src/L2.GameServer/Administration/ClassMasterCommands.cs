@@ -189,6 +189,7 @@ public sealed class ClassMasterCommands(
         player.ChangeClass(classId, template, data.LevelUps);
         var learned = ClassSkillLearning.LearnClassSkills(player, data.Registries.ClassSkillTrees, world.SkillTable);
         player.Notifier?.SendItems();
+        player.Notifier?.SendSkillList();
         player.Notifier?.SendUserInfo();
         logger.LogInformation(
             "{Character} ({ObjectId}) changed class to {ClassId} with the option {Option} and learned {Skills} skill(s).",

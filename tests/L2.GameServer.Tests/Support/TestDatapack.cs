@@ -35,7 +35,18 @@ internal static class TestDatapack
         File.WriteAllText(Path.Combine(templates, "DarkFighter.xml"), Template(31, con: 32, men: 26));
         WriteItems(Path.Combine(root, "data", "stats", "items"));
         File.WriteAllText(Path.Combine(players, "initialEquipment.xml"), InitialEquipmentXml);
-        Directory.CreateDirectory(Path.Combine(players, "skillTrees"));
+        var skillTrees = Path.Combine(players, "skillTrees");
+        Directory.CreateDirectory(skillTrees);
+        File.WriteAllText(Path.Combine(skillTrees, "Fighter.xml"), """
+            <?xml version="1.0" encoding="UTF-8"?>
+            <list>
+              <skillTree type="classSkillTree" classId="0">
+                <skill skillName="Automatic" skillId="9000" skillLevel="1" getLevel="1" autoGet="true" />
+                <skill skillName="Automatic Ten" skillId="9000" skillLevel="10" getLevel="10" autoGet="true" />
+                <skill skillName="Trainer" skillId="9001" skillLevel="1" getLevel="1" learnedByNpc="true" />
+              </skillTree>
+            </list>
+            """);
         File.WriteAllText(Path.Combine(root, "data", "CategoryData.xml"), CategoryDataXml);
         Directory.CreateDirectory(Path.Combine(root, "data", "stats", "armorsets"));
         return GameData.Load(root);

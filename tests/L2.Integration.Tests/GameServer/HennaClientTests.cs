@@ -68,6 +68,7 @@ public sealed class HennaClientTests
         var entered = WorldPackets.ReadUserInfo(await client.ReceiveAsync());
         WorldPackets.ReadItemList(await client.ReceiveAsync(), out _);
         var hennaInfo = WorldPackets.ReadHennaInfo(await client.ReceiveAsync());
+        WorldPackets.ReadSkillList(await client.ReceiveAsync());
         entered.Strength.Should().Be(41, "the stored henna is applied when the character is loaded");
         entered.Constitution.Should().Be(30);
         hennaInfo.DyeIds.Should().Equal(HennaDyeId);

@@ -95,7 +95,11 @@ internal sealed class GameStack : IAsyncDisposable
             PartySettings.From(IniConfigReader.Parse(string.Empty), IniConfigReader.Parse(string.Empty)),
             effects,
             casts,
-            new SkillTable((id, level) => data.Registries.Skills.Find(id, level), SkillSettings.From(IniConfigReader.Parse(string.Empty)), new DatapackEffectFactory()),
+            new SkillTable(
+                (id, level) => data.Registries.Skills.Find(id, level),
+                SkillSettings.From(IniConfigReader.Parse(string.Empty)),
+                new DatapackEffectFactory(),
+                data.Registries.Skills.IsEnchantable),
             ZoneManager.Empty,
             zoneTasks,
             AiSettings.From(IniConfigReader.Parse(string.Empty)),

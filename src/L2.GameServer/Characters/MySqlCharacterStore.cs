@@ -140,6 +140,24 @@ public sealed class MySqlCharacterStore(IDbConnectionFactory connections) : ICha
         VALUES (@OwnerId, @SummonSkillId, @CurHp, @CurMp, @LifeTimeMs)
         """;
 
+    // The skills a character learned. The reference reads and writes them per class index; the port has one class, so the index is zero.
+    private const string ListSkillsSql = """
+        SELECT skill_id AS SkillId, skill_level AS SkillLevel
+        FROM character_skills
+        WHERE charId = @OwnerId AND class_index = 0
+        ORDER BY skill_id
+        """;
+
+    private const string DeleteSkillsSql = "DELETE FROM character_skills WHERE charId = @OwnerId AND class_index = 0";
+
+    // A deleted character loses the skills of every class index, as the reference's GameClient deletion does.
+    private const string DeleteCharacterSkillsSql = "DELETE FROM character_skills WHERE charId = @OwnerId";
+
+    private const string InsertSkillSql = """
+        INSERT INTO character_skills (charId, skill_id, skill_level, class_index)
+        VALUES (@OwnerId, @SkillId, @SkillLevel, 0)
+        """;
+
     // The worn hennas of a character. The reference reads and writes them per class index; the port has one class, so the index is zero.
     private const string ListHennasSql = """
         SELECT slot AS Slot, symbol_id AS SymbolId
@@ -333,6 +351,28 @@ public sealed class MySqlCharacterStore(IDbConnectionFactory connections) : ICha
         transaction.Commit();
     }
 
+    public IReadOnlyList<StoredSkill> ListSkills(int ownerId)
+    {
+        using var connection = connections.Open();
+        return connection.Query<SkillRow>(ListSkillsSql, new { OwnerId = ownerId })
+            .Select(row => new StoredSkill(row.SkillId, row.SkillLevel))
+            .ToList();
+    }
+
+    /// <summary>Replaces the learned skills of a character, in one transaction, as the hennas are replaced.</summary>
+    public void SaveSkills(int ownerId, IReadOnlyList<StoredSkill> skills)
+    {
+        using var connection = connections.Open();
+        using var transaction = connection.BeginTransaction();
+        connection.Execute(DeleteSkillsSql, new { OwnerId = ownerId }, transaction);
+        foreach (var skill in skills)
+        {
+            connection.Execute(InsertSkillSql, new { OwnerId = ownerId, skill.SkillId, skill.SkillLevel }, transaction);
+        }
+
+        transaction.Commit();
+    }
+
     public IReadOnlyList<StoredHenna> ListHennas(int ownerId)
     {
         using var connection = connections.Open();
@@ -411,6 +451,7 @@ public sealed class MySqlCharacterStore(IDbConnectionFactory connections) : ICha
         using var transaction = connection.BeginTransaction();
         connection.Execute(DeleteCharacterElementalsSql, new { ObjectId = objectId }, transaction);
         connection.Execute(DeleteItemsSql, new { ObjectId = objectId }, transaction);
+        connection.Execute(DeleteCharacterSkillsSql, new { OwnerId = objectId }, transaction);
         connection.Execute(DeleteHennasSql, new { OwnerId = objectId }, transaction);
         connection.Execute(DeleteSummonSql, new { OwnerId = objectId }, transaction);
         connection.Execute(DeleteItemReuseSql, new { OwnerId = objectId }, transaction);
@@ -647,6 +688,14 @@ public sealed class MySqlCharacterStore(IDbConnectionFactory connections) : ICha
         public int Element { get; set; }
 
         public int Value { get; set; }
+    }
+
+    /// <summary>One skill of the character's <c>character_skills</c> rows.</summary>
+    private sealed class SkillRow
+    {
+        public int SkillId { get; set; }
+
+        public int SkillLevel { get; set; }
     }
 
     /// <summary>One worn henna of the character's <c>character_hennas</c> rows.</summary>

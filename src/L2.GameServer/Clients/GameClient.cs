@@ -265,6 +265,11 @@ public sealed partial class GameClient : Client<GameClient>, IFloodProtectedClie
         WritePacket(new ItemListPacket(player.Inventory.Items, showWindow: false));
         WritePacket(new HennaInfoPacket(player));
 
+        // The skills the character learned, restored and rewarded by the load. The reference sends the list at the end of EnterWorld, after the item
+        // skills of the inventory are applied; here the worn +4 item's skill is added when the equipment is initialised, and an armour set's skills are
+        // effects on the character rather than known skills.
+        WritePacket(new SkillListPacket(player));
+
         // The reuse delays the character left the world with. The reference tells the client the delays of the items it carries and of an etc item's
         // shared group, so the icons of the group stay greyed for the time that is left.
         foreach (var stamp in player.ItemReuseStamps.Values)

@@ -9,6 +9,7 @@ internal sealed class RecordingCharacterStore(params CharacterRecord[] character
     private readonly List<CharacterRecord> _rows = [.. characters];
     private readonly Dictionary<int, List<StoredItem>> _items = [];
     private readonly Dictionary<(int OwnerId, ItemLocation Location), List<StoredItem>> _containers = [];
+    private readonly Dictionary<int, List<StoredSkill>> _skills = [];
     private readonly Dictionary<int, List<StoredHenna>> _hennas = [];
     private readonly Dictionary<int, List<StoredItemReuse>> _itemReuse = [];
 
@@ -70,6 +71,24 @@ internal sealed class RecordingCharacterStore(params CharacterRecord[] character
     /// <summary>The stored container of a character as the last save wrote it, or null when the store holds none.</summary>
     public IReadOnlyList<StoredItem>? StoredContainer(int ownerId, ItemLocation location) =>
         _containers.TryGetValue((ownerId, location), out var items) ? items : null;
+
+    /// <summary>The skills the given character starts with, as the table would hold them.</summary>
+    public RecordingCharacterStore WithSkills(int ownerId, params StoredSkill[] skills)
+    {
+        _skills[ownerId] = [.. skills];
+        return this;
+    }
+
+    /// <summary>The learned skills the store holds for a character, as the last save wrote them.</summary>
+    public IReadOnlyList<StoredSkill> SkillsOf(int ownerId) => _skills.GetValueOrDefault(ownerId) ?? [];
+
+    public IReadOnlyList<StoredSkill> ListSkills(int ownerId)
+    {
+        ThrowIfReadsFail();
+        return SkillsOf(ownerId);
+    }
+
+    public void SaveSkills(int ownerId, IReadOnlyList<StoredSkill> skills) => _skills[ownerId] = [.. skills];
 
     public IReadOnlyList<StoredHenna> ListHennas(int ownerId)
     {

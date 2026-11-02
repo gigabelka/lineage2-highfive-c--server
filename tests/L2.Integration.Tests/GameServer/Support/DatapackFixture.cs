@@ -49,6 +49,7 @@ internal static class DatapackFixture
         Directory.CreateDirectory(Path.Combine(root, "data", "stats", "armorsets"));
         Directory.CreateDirectory(Path.Combine(root, "data", "stats", "npcs"));
         WriteSkills(Path.Combine(root, "data", "stats", "skills"));
+        WriteSkillTrees(Path.Combine(players, "skillTrees"));
         File.WriteAllText(Path.Combine(players, "initialEquipment.xml"), InitialEquipmentXml);
         return root;
     }
@@ -186,9 +187,44 @@ internal static class DatapackFixture
     /// The skill of the potion the client's item path uses: a self heal of a known power. The datapack's file is written with no schema, so it is read
     /// unchecked, as every fixture file is.
     /// </summary>
+    /// <summary>
+    /// The class tree of the Fighter: one automatic passive skill and one the class tree gives only to a trainer. The automatic one is taught when a
+    /// character enters the world; the trainer one is taught only when <c>AutoLearnSkills</c> is on, so a test can tell the two apart.
+    /// </summary>
+    private static void WriteSkillTrees(string directory)
+    {
+        Directory.CreateDirectory(directory);
+        File.WriteAllText(Path.Combine(directory, "HumanFighter.xml"), """
+            <?xml version="1.0" encoding="UTF-8"?>
+            <list>
+              <skillTree type="classSkillTree" classId="0">
+                <skill skillName="Fixture Passive" skillId="9000" skillLevel="1" getLevel="1" autoGet="true" />
+                <skill skillName="Fixture Trainer Skill" skillId="9001" skillLevel="1" getLevel="1" learnedByNpc="true" />
+              </skillTree>
+            </list>
+            """);
+    }
+
     private static void WriteSkills(string directory)
     {
         Directory.CreateDirectory(directory);
+        File.WriteAllText(Path.Combine(directory, "09000-09099.xml"), """
+            <?xml version="1.0" encoding="UTF-8"?>
+            <list>
+              <skill id="9000" levels="1" name="Fixture Passive">
+                <operateType>P</operateType>
+                <targetType>SELF</targetType>
+                <isMagic>2</isMagic>
+                <magicLevel>1</magicLevel>
+              </skill>
+              <skill id="9001" levels="1" name="Fixture Trainer Skill">
+                <operateType>A1</operateType>
+                <targetType>SELF</targetType>
+                <isMagic>2</isMagic>
+                <magicLevel>1</magicLevel>
+              </skill>
+            </list>
+            """);
         File.WriteAllText(Path.Combine(directory, "02000-02099.xml"), """
             <?xml version="1.0" encoding="UTF-8"?>
             <list>

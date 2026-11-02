@@ -14,6 +14,8 @@ internal sealed class RecordingNotifier : IPlayerNotifier
 
     public int UserInfosSent { get; private set; }
 
+    public int SkillListsSent { get; private set; }
+
     public List<(int X, int Y, int Z, int Heading)> Teleports { get; } = [];
 
     public int RevivesSent { get; private set; }
@@ -63,6 +65,8 @@ internal sealed class RecordingNotifier : IPlayerNotifier
     public void SendItems() => ItemsSent++;
 
     public void SendUserInfo() => UserInfosSent++;
+
+    public void SendSkillList() => SkillListsSent++;
 
     public void SendEnchantChoice(int scrollItemId) => EnchantChoices.Add(scrollItemId);
 

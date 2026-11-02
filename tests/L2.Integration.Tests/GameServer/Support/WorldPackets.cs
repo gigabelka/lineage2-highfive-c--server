@@ -28,6 +28,33 @@ internal static class WorldPackets
     /// <summary>The opcode of <c>HennaInfo</c>, from the reference's <c>ServerPackets</c> table.</summary>
     public const byte HennaInfoOpcode = 0xE5;
 
+    /// <summary>The opcode of <c>SkillList</c>, from the reference's <c>ServerPackets</c> table.</summary>
+    public const byte SkillListOpcode = 0x5F;
+
+    /// <summary>One entry of a <c>SkillList</c>: the passive flag, the level, the id, the disabled byte and the enchant byte.</summary>
+    public sealed record SkillEntry(int Id, int Level, bool Passive, bool Disabled, bool Enchantable);
+
+    /// <summary>Reads a <c>SkillList</c>.</summary>
+    public static IReadOnlyList<SkillEntry> ReadSkillList(byte[] payload)
+    {
+        var reader = new PayloadReader(payload);
+        reader.ExpectOpcode(SkillListOpcode, "SkillList");
+        var count = reader.Int32();
+        var skills = new List<SkillEntry>(count);
+        for (var i = 0; i < count; i++)
+        {
+            var passive = reader.Int32() != 0;
+            var level = reader.Int32();
+            var id = reader.Int32();
+            var disabled = reader.Byte() != 0;
+            var enchantable = reader.Byte() != 0;
+            skills.Add(new SkillEntry(id, level, passive, disabled, enchantable));
+        }
+
+        reader.ExpectEnd();
+        return skills;
+    }
+
     /// <summary>The fields of a <c>HennaInfo</c>: the six bonuses, the slot count and the worn dye ids.</summary>
     public sealed record HennaInfo(
         int Intelligence,

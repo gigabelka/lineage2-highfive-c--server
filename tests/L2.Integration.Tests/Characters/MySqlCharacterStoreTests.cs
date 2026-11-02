@@ -239,4 +239,24 @@ public sealed class MySqlCharacterStoreTests
         store.Delete(1000);
         store.ListItemReuse(1000).Should().BeEmpty("the rows of the character go with it");
     }
+
+    [SkippableFact]
+    public async Task Learned_skills_are_saved_replaced_read_back_and_deleted_with_the_character()
+    {
+        Skip.IfNot(TestServer.IsConfigured, TestServer.SkipReason);
+        await using var schema = await TemporarySchema.CreateInstalledAsync();
+        await using var factory = new MySqlDbConnectionFactory(schema.Settings);
+        var store = new MySqlCharacterStore(factory);
+
+        store.ListSkills(1000).Should().BeEmpty("no skill is stored yet");
+
+        store.SaveSkills(1000, [new StoredSkill(239, 1), new StoredSkill(194, 1)]);
+        store.ListSkills(1000).Should().Equal([new StoredSkill(194, 1), new StoredSkill(239, 1)], "the rows come back in the order of their ids");
+
+        store.SaveSkills(1000, [new StoredSkill(239, 2)]);
+        store.ListSkills(1000).Should().Equal([new StoredSkill(239, 2)], "a second save replaces the first");
+
+        store.Delete(1000);
+        store.ListSkills(1000).Should().BeEmpty("the rows of the character go with it");
+    }
 }

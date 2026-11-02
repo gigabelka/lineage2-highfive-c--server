@@ -19,6 +19,7 @@ internal sealed class FakeCharacterStore(params CharacterRecord[] characters) : 
     private readonly Dictionary<(int OwnerId, ItemLocation Location), List<StoredItem>> _containers = [];
     private readonly List<CharacterState> _saved = [];
     private readonly Dictionary<int, StoredSummon> _summons = [];
+    private readonly Dictionary<int, List<StoredSkill>> _skills = [];
     private readonly Dictionary<int, List<StoredHenna>> _hennas = [];
     private readonly Dictionary<int, List<StoredItemReuse>> _itemReuse = [];
 
@@ -145,6 +146,47 @@ internal sealed class FakeCharacterStore(params CharacterRecord[] characters) : 
         lock (_lock)
         {
             return _summons.GetValueOrDefault(ownerId);
+        }
+    }
+
+    /// <summary>The skills the given character starts with, keyed by owner.</summary>
+    public FakeCharacterStore WithSkills(int ownerId, params StoredSkill[] skills)
+    {
+        lock (_lock)
+        {
+            _skills[ownerId] = [.. skills];
+        }
+
+        return this;
+    }
+
+    /// <summary>The learned skills the store holds for a character, as the last save wrote them.</summary>
+    public IReadOnlyList<StoredSkill> SkillsOf(int ownerId)
+    {
+        lock (_lock)
+        {
+            return _skills.GetValueOrDefault(ownerId) ?? [];
+        }
+    }
+
+    public IReadOnlyList<StoredSkill> ListSkills(int ownerId)
+    {
+        lock (_lock)
+        {
+            if (FailItemReads)
+            {
+                throw new InvalidOperationException("The skills cannot be read.");
+            }
+
+            return _skills.GetValueOrDefault(ownerId) ?? [];
+        }
+    }
+
+    public void SaveSkills(int ownerId, IReadOnlyList<StoredSkill> skills)
+    {
+        lock (_lock)
+        {
+            _skills[ownerId] = [.. skills];
         }
     }
 
@@ -296,6 +338,7 @@ internal sealed class FakeCharacterStore(params CharacterRecord[] characters) : 
         lock (_lock)
         {
             _deleted.Add(objectId);
+            _skills.Remove(objectId);
             _hennas.Remove(objectId);
             foreach (var key in _containers.Keys.Where(key => key.OwnerId == objectId).ToList())
             {
@@ -326,6 +369,12 @@ internal sealed class FailingCharacterStore : ICharacterStore
         throw new InvalidOperationException("The database is not reachable.");
 
     public void SaveItems(int ownerId, IReadOnlyList<StoredItem> items) =>
+        throw new InvalidOperationException("The database is not reachable.");
+
+    public IReadOnlyList<StoredSkill> ListSkills(int ownerId) =>
+        throw new InvalidOperationException("The database is not reachable.");
+
+    public void SaveSkills(int ownerId, IReadOnlyList<StoredSkill> skills) =>
         throw new InvalidOperationException("The database is not reachable.");
 
     public IReadOnlyList<StoredHenna> ListHennas(int ownerId) =>

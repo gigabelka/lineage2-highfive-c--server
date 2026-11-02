@@ -29,6 +29,8 @@ internal sealed class GameClientNotifier(GameClient client, Player player, Exper
 
     public void SendUserInfo() => client.WritePacket(new UserInfoPacket(player, experience));
 
+    public void SendSkillList() => client.WritePacket(new SkillListPacket(player));
+
     public void SendEnchantChoice(int scrollItemId) => client.WritePacket(new ChooseInventoryItemPacket(scrollItemId));
 
     public void SendEnchantTargetResult(int objectId) => client.WritePacket(new ExPutEnchantTargetItemResultPacket(objectId));

@@ -303,12 +303,13 @@ public sealed class AdminSkill(WorldRegistry world, GameData data, AdminHtml htm
         }
 
         skill.EnsureEffects();
-        target.AddSkill(skill);
+        target.LearnSkill(skill);
         if (skill.IsPassive)
         {
             skill.ApplyEffects(target, target, self: false, passive: true, instant: false, abnormalTime: 0);
         }
 
+        target.Notifier?.SendSkillList();
         target.Notifier?.SendUserInfo();
         AdminCommands.Message(admin, $"Gave {target.Name} the skill {skill.Name} ({skillId}) at level {level}.");
         AdminCommands.Message(target, $"An administrator gave you the skill {skill.Name} ({skillId}) at level {level}.");
@@ -336,7 +337,8 @@ public sealed class AdminSkill(WorldRegistry world, GameData data, AdminHtml htm
         }
 
         target.Effects.StopPassive(skillId);
-        target.RemoveSkill(skillId);
+        target.ForgetSkill(skillId);
+        target.Notifier?.SendSkillList();
         target.Notifier?.SendUserInfo();
         AdminCommands.Message(admin, $"Removed the skill {skillId} from {target.Name}.");
         return true;
@@ -354,9 +356,10 @@ public sealed class AdminSkill(WorldRegistry world, GameData data, AdminHtml htm
         foreach (var skillId in skills)
         {
             target.Effects.StopPassive(skillId);
-            target.RemoveSkill(skillId);
+            target.ForgetSkill(skillId);
         }
 
+        target.Notifier?.SendSkillList();
         target.Notifier?.SendUserInfo();
         AdminCommands.Message(admin, $"Removed all {skills.Count} skill(s) from {target.Name}.");
         AdminCommands.Message(target, "An administrator removed all your skills.");
@@ -372,6 +375,7 @@ public sealed class AdminSkill(WorldRegistry world, GameData data, AdminHtml htm
         }
 
         var learned = ClassSkillLearning.LearnClassSkills(target, data.Registries.ClassSkillTrees, world.SkillTable);
+        target.Notifier?.SendSkillList();
         target.Notifier?.SendUserInfo();
         AdminCommands.Message(admin, $"Gave {learned} skill(s) to {target.Name}.");
         AdminCommands.Message(target, $"An administrator gave you {learned} skill(s).");

@@ -111,7 +111,8 @@ static async Task<int> RunAsync(string[] args, StartupOptions options, ServerCon
             config.GameFlood,
             config.GameSecondaryAuth,
             config.GamePacketDebug,
-            config.GameEnchant);
+            config.GameEnchant,
+            config.GameSkillLearn);
     }
 
     // The bridge is registered last of all: it needs the world and the clients' character store, it starts after them, and it stops first, while the

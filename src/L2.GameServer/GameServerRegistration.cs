@@ -73,7 +73,8 @@ public static class GameServerRegistration
         services.AddSingleton(provider => new SkillTable(
             (id, level) => provider.GetRequiredService<GameData>().Registries.Skills.Find(id, level),
             skills,
-            new DatapackEffectFactory()));
+            new DatapackEffectFactory(),
+            id => provider.GetRequiredService<GameData>().Registries.Skills.IsEnchantable(id)));
         services.AddSingleton(provider => ZoneManager.Load(
             Path.Combine(datapackRoot, "data", "zones"),
             zones,
@@ -131,6 +132,7 @@ public static class GameServerRegistration
     /// <param name="secondaryAuth">The second password of <c>SecondaryAuth.xml</c>.</param>
     /// <param name="packetDebug">The packet-debug switches of <c>Development.ini</c>.</param>
     /// <param name="enchant">The enchant blacklist and the over-enchant switch of <c>Player.ini</c>.</param>
+    /// <param name="learn">The skill-learning switch of <c>Player.ini</c>.</param>
     public static IServiceCollection AddGameClients(
         this IServiceCollection services,
         GameClientConfig config,
@@ -141,7 +143,8 @@ public static class GameServerRegistration
         FloodProtectorsConfig flood,
         SecondaryAuthConfig secondaryAuth,
         PacketDebugSettings packetDebug,
-        EnchantSettings enchant)
+        EnchantSettings enchant,
+        SkillLearnSettings? learn = null)
     {
         services.AddSingleton(config);
         services.AddSingleton(flood);
@@ -166,7 +169,8 @@ public static class GameServerRegistration
             provider.GetRequiredService<ICharacterStore>(),
             provider.GetRequiredService<GameData>(),
             provider.GetRequiredService<WorldRegistry>(),
-            () => (objectIds() ?? throw new InvalidOperationException("The object id allocator is not ready.")).GetNextId()));
+            () => (objectIds() ?? throw new InvalidOperationException("The object id allocator is not ready.")).GetNextId(),
+            learn));
         services.AddSingleton<GameAuthentication>();
         services.AddSingleton<IgnoredPacketLog>();
         services.AddSingleton(provider =>

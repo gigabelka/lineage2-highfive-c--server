@@ -160,6 +160,7 @@ public sealed partial class Player : IEquipListener
         foreach (var item in Inventory.Items.Where(item => item.IsEquipped))
         {
             ApplyWornItem(item);
+            RefreshEnchant4Skill(item);
         }
 
         RefreshPenalties();
@@ -205,6 +206,7 @@ public sealed partial class Player : IEquipListener
             {
                 AddSkill(skill);
                 skill.ApplyEffects(this, this, self: false, passive: true, instant: false, abnormalTime: 0);
+                Notifier?.SendSkillList();
             }
 
             return;
@@ -214,6 +216,7 @@ public sealed partial class Player : IEquipListener
         {
             Effects.StopPassive(reference.Id);
             RemoveSkill(reference.Id);
+            Notifier?.SendSkillList();
         }
     }
 

@@ -4,8 +4,8 @@ using L2.GameServer.Items;
 namespace L2.GameServer.Characters;
 
 /// <summary>
-/// The characters of the game database. The methods run on the packet handler's thread and block it, as the reference's do. The shortcuts and the
-/// skills of a new character are not written yet: they come with the milestones that add those tables.
+/// The characters of the game database. The methods run on the packet handler's thread and block it, as the reference's do. The shortcuts of a new
+/// character are not written yet: they come with the milestone that adds that table.
 /// </summary>
 public interface ICharacterStore
 {
@@ -34,6 +34,15 @@ public interface ICharacterStore
     /// an item it gained is inserted. The items that are not carried or worn (the warehouse, the pet) are not touched.
     /// </summary>
     void SaveItems(int ownerId, IReadOnlyList<StoredItem> items);
+
+    /// <summary>The skills a character learned, in the order of their ids, from the <c>character_skills</c> rows of its first class.</summary>
+    IReadOnlyList<StoredSkill> ListSkills(int ownerId);
+
+    /// <summary>
+    /// Replaces the skills a character learned. A skill it no longer knows is removed, and one it gained is inserted. The item and other temporary skills
+    /// are not among them, as the reference does not store those either.
+    /// </summary>
+    void SaveSkills(int ownerId, IReadOnlyList<StoredSkill> skills);
 
     /// <summary>The worn hennas of a character, in slot order.</summary>
     IReadOnlyList<StoredHenna> ListHennas(int ownerId);

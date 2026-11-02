@@ -52,7 +52,8 @@ public sealed record ServerConfig(
     FloodProtectorsConfig? GameFlood,
     SecondaryAuthConfig? GameSecondaryAuth,
     PacketDebugSettings? GamePacketDebug,
-    EnchantSettings? GameEnchant)
+    EnchantSettings? GameEnchant,
+    SkillLearnSettings? GameSkillLearn = null)
 {
     /// <summary>Reads the configuration files of <paramref name="configDirectory"/> for <paramref name="role"/>.</summary>
     public static ServerConfig Load(string configDirectory, ServerRole role, ILogger logger)
@@ -93,6 +94,7 @@ public sealed record ServerConfig(
         SecondaryAuthConfig? gameSecondaryAuth = null;
         PacketDebugSettings? gamePacketDebug = null;
         EnchantSettings? gameEnchant = null;
+        SkillLearnSettings? gameSkillLearn = null;
         if (role != ServerRole.Login)
         {
             var general = IniConfigReader.Load(Path.Combine(configDirectory, "General.ini"), logger: logger);
@@ -125,6 +127,7 @@ public sealed record ServerConfig(
             gameSecondaryAuth = SecondaryAuthConfig.Load(configDirectory);
             gamePacketDebug = PacketDebugSettings.From(IniConfigReader.Load(Path.Combine(configDirectory, "Development.ini"), logger: logger));
             gameEnchant = EnchantSettings.From(player);
+            gameSkillLearn = SkillLearnSettings.From(player);
         }
 
         return new ServerConfig(
@@ -154,7 +157,8 @@ public sealed record ServerConfig(
             gameFlood,
             gameSecondaryAuth,
             gamePacketDebug,
-            gameEnchant);
+            gameEnchant,
+            gameSkillLearn);
     }
 }
 

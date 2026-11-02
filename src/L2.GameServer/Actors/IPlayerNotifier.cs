@@ -21,6 +21,9 @@ public interface IPlayerNotifier
     /// <summary>Sends the character's own info again, after a change the client has to show.</summary>
     void SendUserInfo();
 
+    /// <summary>Sends the skills the character knows again, after one is learned or taken away, as the reference's <c>sendSkillList</c> does.</summary>
+    void SendSkillList();
+
     /// <summary>
     /// Asks the client to choose the item to enchant with the scroll it just used, as the reference's <c>ChooseInventoryItem</c> does. The client enters its
     /// item-selection mode and answers with the target and, optionally, a support item.

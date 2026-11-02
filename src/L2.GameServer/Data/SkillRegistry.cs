@@ -13,11 +13,13 @@ public sealed class SkillRegistry
 {
     private readonly IReadOnlyDictionary<(int Id, int Level), SkillTemplate> _levels;
     private readonly int _skillCount;
+    private readonly HashSet<int> _enchantable;
 
-    private SkillRegistry(IReadOnlyDictionary<(int Id, int Level), SkillTemplate> levels, int skillCount)
+    private SkillRegistry(IReadOnlyDictionary<(int Id, int Level), SkillTemplate> levels, int skillCount, HashSet<int> enchantable)
     {
         _levels = levels;
         _skillCount = skillCount;
+        _enchantable = enchantable;
     }
 
     /// <summary>The number of levels, the base ones and the enchant ones.</summary>
@@ -28,6 +30,12 @@ public sealed class SkillRegistry
 
     /// <summary>The level of a skill, or null when the datapack has no such level.</summary>
     public SkillTemplate? Find(int id, int level) => _levels.GetValueOrDefault((id, level));
+
+    /// <summary>
+    /// Whether the skill may be enchanted: the datapack holds a level over 99 for it, which is an enchant level of one of its routes. The reference
+    /// keeps the same set from the same test, and its skill list shows the flag as the enchant button of the skill.
+    /// </summary>
+    public bool IsEnchantable(int id) => _enchantable.Contains(id);
 
     /// <summary>Reads every skill file under <paramref name="skillsDirectory"/>, the base files and, when <paramref name="customSkills"/> is set, the custom ones.</summary>
     /// <exception cref="InvalidDataException">A skill file is malformed, or a level is defined twice.</exception>
@@ -41,6 +49,7 @@ public sealed class SkillRegistry
                 .Select(template => new KeyValuePair<(int Id, int Level), SkillTemplate>((template.SkillId, template.Level), template)),
             "skill level");
         var skillCount = levels.Keys.Select(key => key.Id).Distinct().Count();
-        return new SkillRegistry(levels, skillCount);
+        var enchantable = levels.Keys.Where(key => key.Level > 99).Select(key => key.Id).ToHashSet();
+        return new SkillRegistry(levels, skillCount, enchantable);
     }
 }
