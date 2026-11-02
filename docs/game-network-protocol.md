@@ -266,6 +266,8 @@ and after the kick the account can play again.
 |---|---|---|---|---|
 | client to server | `0x19` | `UseItem` | `UseItemPacket` | InGame |
 | server to client | `0x7C` | `ChooseInventoryItem` | `ChooseInventoryItemPacket` | |
+| server to client | `0xE2` | `ShowCalculator` | `ShowCalculatorPacket` | |
+| server to client | `0xDA` | `Dice` | `DicePacket` | |
 | client to server | `0xD0 0x4C` | `RequestExTryToPutEnchantTargetItem` | `RequestExTryToPutEnchantTargetItemPacket` | InGame |
 | server to client | `0xFE 0x81` | `ExPutEnchantTargetItemResult` | `ExPutEnchantTargetItemResultPacket` | |
 | client to server | `0xD0 0x4D` | `RequestExTryToPutEnchantSupportItem` | `RequestExTryToPutEnchantSupportItemPacket` | InGame |
@@ -284,8 +286,9 @@ and after the kick the account can play again.
 - **A use.** `UseItem` names the item by its object id and says whether the use was forced. A carried item's conditions are checked first, as the
   reference's packet checks them. A wearable item is then put on or taken off. Any other item goes to the handler its template's `handler` name gives: the
   item table holds `EnchantScrolls`, which starts the enchant, `EnchantAttribute`, which starts the attribute enchant, `ItemSkills`/`ItemSkillsTemplate`/
-  `Elixir`, which apply the item's skills, `Shots`, and `ExtractableItems`, which gives the products. An item whose handler the port does not have is logged
-  and nothing else happens. The packet's own flood protector is the `UseItem` row of `FloodProtector.ini`.
+  `Elixir`, which apply the item's skills, `Shots`, `ExtractableItems`, which gives the products, `Calculator`, which asks the client to open the
+  calculator, and `RollingDice`, which rolls and shows the die. An item whose handler the port does not have is logged and nothing else happens.
+  The packet's own flood protector is the `UseItem` row of `FloodProtector.ini`; the dice handler adds the `RollDice` row for its own throw.
 - **The four steps of an enchant** are in [items-enchant-henna.md](items-enchant-henna.md): the scroll (`UseItem`), the target and the support item
   (the two extended packets), and the attempt (`RequestEnchantItem`). The scroll's `ChooseInventoryItem` asks the client for the target.
   `RequestExCancelEnchantItem` closes a scroll enchant that the client abandoned, with the error result.

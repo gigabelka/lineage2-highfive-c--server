@@ -3,8 +3,8 @@
 This page covers the item layer of M9. Its first part, M9a, is the contract minimum: the item templates, the inventory and the paperdoll, the penalties of
 weight and grade, the armour sets, the shots and the arrows, and the bridge's items. The second part, M9b, is the client-demo features: the warehouse, the
 enchanting, the elemental attributes, the hennas and the remaining item handlers. M9b is in progress: the enchant functions, the enchant process, the
-client's path to it, the hennas, the conditions of an item, the item skills, the extractable items, the private warehouse with its freight, refund and
-package paths, and the elemental attributes with their release are in code.
+client's path to it, the hennas, the conditions of an item, the item skills, the extractable items, the calculator and the dice, the private warehouse
+with its freight, refund and package paths, and the elemental attributes with their release are in code.
 
 ## The item templates
 
@@ -163,6 +163,25 @@ The two effects that give items to a capsule's or an extractable item's skill ar
 `RateExtractable` and enchanted in its range. Both send the item list; the reference's per-item "you obtained" lines are not sent, since the
 port has no system-message packet.
 
+## The calculator and the dice
+
+Two etc items only show something to the client:
+
+- **The calculator** (`handler` `Calculator`, the reference's item 4393) answers with `ShowCalculator` (`0xE2`) carrying the item's id, which
+  opens the client's calculator. The item is not spent.
+- **The dice** (`handler` `RollingDice`, the reference's items 4232 and 4625 to 4628) rolls a number from one to six and shows `Dice` (`0xDA`)
+  with the roller, the dice item, the number and the point the die lands at. The roller and the characters that see it receive the packet, and the
+  line "NAME has rolled a N." goes to the roller and to the witnesses.
+
+The die lands forty units in the direction the character faces, as the reference computes it. The reference then moves the point onto the geodata;
+the port ships no geodata, so the computed point is used. The throw is guarded by the `RollDice` row of `FloodProtector.ini` (42 ticks in the shipped
+file), read through the client; a refused throw answers "You may not throw the dice at this time. Try again later.". The number is announced to
+everyone who sees the roller when it stands in a peace zone, otherwise to its party. The reference refuses a throw in the Olympiad, which the port
+does not have (O2), and its system message is the port's line of text.
+
+The two handlers are `Items.Handlers.Calculator` and `Items.Handlers.RollingDice`, registered in the item table. The tests are
+`CalculatorHandlerTests`, `RollingDiceHandlerTests` and the two new cases of the loopback `UseItemClientTests`.
+
 ## Enchanting
 
 The enchant data is read by `GameData` with the other tables:
@@ -315,10 +334,10 @@ statements are not run against a database in this milestone's checks.
 - The fishing shot: the port has no fishing, so the handler is refused.
 - The clan warehouse, which needs clans; and the refund, which waits for a merchant with a trade window. The private warehouse, the freight's withdrawal
   and the freight's package deposit are in code (M9b).
-- The remaining item handlers, each with the reason it waits: `Book` (the `data/html/help` pages are not in the trimmed datapack), `Calculator`
-  and `RollingDice` (their `ShowCalculator` and `Dice` packets are not ported), `SummonItems` and `PetFood` (the pets are M10b), and the handlers of the
-  unported systems (`Bypass`, `Maps`, `Recipes`, `MercTicket`, `Seed`, `Harvester`, `Disguise`, `NicknameColor`, `CharmOfCourage`, `TeleportBookmark`,
-  `SpecialXMas`, `SevenSignsRecord`, `EventItem`). An item that names one of them is logged once and its use does nothing.
+- The remaining item handlers, each with the reason it waits: `Book` (the `data/html/help` pages are not in the trimmed datapack), `SummonItems`
+  and `PetFood` (the pets are M10b), and the handlers of the unported systems (`Bypass`, `Maps`, `Recipes`, `MercTicket`, `Seed`, `Harvester`,
+  `Disguise`, `NicknameColor`, `CharmOfCourage`, `TeleportBookmark`, `SpecialXMas`, `SevenSignsRecord`, `EventItem`). An item that names one of them is
+  logged once and its use does nothing.
 - The item's own reuse delay and the extractable rate of the reference's chance roll (see above).
 - The client check: no client has equipped an item, fired a shot or enchanted anything in the port.
 - The shot count per attack is the weapon's datapack attribute, as the port reads it. The reference's handler is the source to confirm it against when a

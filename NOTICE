@@ -71,7 +71,9 @@ pending the same licensing decision; see PLAN.md (Licensing).
 The item skills (src/L2.GameServer/Items/Handlers/ItemSkills.cs) follow reference files under
 dist/game/data/scripts/handlers/items/: ItemSkillsTemplate.java carries the GNU General Public License header, and ItemSkills.java and
 Elixir.java, which extend it, are MIT. The port's file carries the MIT header, pending the same licensing decision; see PLAN.md
-(Licensing).
+(Licensing). The calculator handler (src/L2.GameServer/Items/Handlers/Calculator.cs) follows Calculator.java, which
+carries the GNU General Public License header; the dice handler follows RollingDice.java, which is MIT. The port's calculator file
+carries the MIT header, pending the same decision; see PLAN.md (Licensing).
 
 The warehouse command (src/L2.GameServer/Administration/AdminWarehouse.cs) follows reference files under
 dist/game/data/scripts/handlers/bypass/npc/: PrivateWarehouse.java is MIT and Freight.java carries the GNU General

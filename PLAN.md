@@ -83,7 +83,9 @@ MIT without a question.
 
 M9b adds one more file under the same open decision: `src/L2.GameServer/Items/Handlers/ItemSkills.cs` follows
 `ref:dist/game/data/scripts/handlers/items/ItemSkillsTemplate.java`, which carries the GPL header, while the `ItemSkills.java` and `Elixir.java`
-it extends are MIT. The port's file carries the MIT header, and `NOTICE` records it.
+it extends are MIT. The port's file carries the MIT header, and `NOTICE` records it. The calculator handler
+`src/L2.GameServer/Items/Handlers/Calculator.cs` follows `Calculator.java`, which also carries the GPL header; the dice handler follows the MIT
+`RollingDice.java`. The calculator file carries the MIT header, and `NOTICE` records it under the same decision.
 
 M9b adds three more under the same decision: `src/L2.GameServer/Clients/GameClientFreight.cs`, `PackageClientPackets.cs` and
 `PackageServerPackets.cs` follow the GPL `RequestPackageSendableItemList.java`, `RequestPackageSend.java`, `PackageToList.java`,
@@ -336,7 +338,11 @@ condition is refused before anything changes, and the item is spent by its defau
 percentage, which is recorded as a difference from the reference's handler (its own `RestorationRandom` reads percentages), and its
 minimum-count loop is cut off when a pass adds nothing, because the reference's loop would not end. The item's own reuse delay is not tracked.
 The tests are `ItemConditionsTests`, `ItemSkillsHandlerTests`, `ExtractableItemsHandlerTests`, `ItemEffectTests`, the loopback
-`UseItemClientTests`, and the new cases of `SkillConditionTests`.
+`UseItemClientTests`, and the new cases of `SkillConditionTests`. The calculator and the dice are handlers too: `Items.Handlers.Calculator` answers
+`ShowCalculator` (`0xE2`) with the item's id, and `Items.Handlers.RollingDice` rolls one to six, shows `Dice` (`0xDA`) to the roller and the
+characters that see it, announces the number to the witnesses of a peace zone or to the party, and is guarded by the `RollDice` flood protector. The
+die's computed point is used directly, since the port ships no geodata, and the reference's Olympiad refusal has no counterpart (O2). The tests are
+`CalculatorHandlerTests`, `RollingDiceHandlerTests` and two new cases of `UseItemClientTests`.
 The warehouse, the freight and the refund are in code too: `Items.Warehouse` holds the three containers, whose base location is their own, over the
 transfer of `ItemContainer` (a whole item keeps its object id and its enchant level, a stack joins the stack of its id, a count split off takes a new
 object id). The private warehouse has the shipped places of the race plus `whLimit`, the freight 200 plus `freightLimit`, and the refund the reference's
@@ -368,7 +374,7 @@ there. The tests are `ElementalItemsTests`, `ElementalReleaseTests`, `AttributeE
 `CharacterLoaderSaveTests`, the case of `MySqlCharacterStoreTests` and the loopback `AttributeEnchantClientTests` and `AttributeReleaseClientTests`.
 The enchant options are not started: they name entries of the augmentation option pool, which the trim drops with `augmentation/`, so `EnchantItemOptions.xml`
 is not read and `Item.getEnchantOptions` stays at the reference's defaults. The skill enchant (`EnchantSkillGroups`) waits for the skill-enchant packets of
-the skill layer. The `Book`, `Calculator`, `RollingDice`, `SummonItems` and `PetFood` handlers wait for the reasons `items-enchant-henna.md` gives.
+the skill layer. The `Book`, `SummonItems` and `PetFood` handlers wait for the reasons `items-enchant-henna.md` gives.
 
 *Implementation notes (M10a):* The servitor is `L2.GameServer.Actors.Servitor`, a `Summon`: the abstract base, which holds the owner, the intelligence and
 the placement beside the owner. Kat the Cat is summoned through its skill's `Summon` effect (`Effects/Handlers/SummonEffects.cs`), which makes it
