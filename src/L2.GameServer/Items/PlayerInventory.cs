@@ -44,11 +44,24 @@ public sealed class PlayerInventory : ItemContainer
     /// <summary>The enchant HP table of the datapack, which an enchanted piece of armour adds its HP from. Empty when the datapack has none.</summary>
     public Data.EnchantHpBonuses EnchantHpBonuses { get; set; } = Data.EnchantHpBonuses.Empty;
 
+    private IReadOnlyList<ItemTemplate>? _wornTemplates;
+
+    /// <summary>
+    /// The templates of the worn items, in no particular order, built again after each change of the paperdoll. The armour-set curves read it on every
+    /// calculation of an attribute, so it is kept rather than built each time.
+    /// </summary>
+    public IReadOnlyList<ItemTemplate> WornTemplates =>
+        _wornTemplates ??= Items.Where(item => item.IsEquipped).Select(item => item.Template).ToList();
+
     /// <summary>The item worn in a paperdoll slot, or null when the slot is empty.</summary>
     public ItemInstance? ItemInSlot(int slot) => Items.FirstOrDefault(item => item.IsEquipped && item.Slot == slot);
 
     /// <summary>A change of the items tells the listener, whose weight and penalties depend on what the inventory holds.</summary>
-    protected override void OnChanged() => Listener?.OnInventoryChanged();
+    protected override void OnChanged()
+    {
+        _wornTemplates = null;
+        Listener?.OnInventoryChanged();
+    }
 
     /// <summary>The weapon in the right hand, or null when none is worn.</summary>
     public ItemInstance? Weapon => ItemInSlot(Paperdoll.RightHand);
@@ -100,6 +113,7 @@ public sealed class PlayerInventory : ItemContainer
 
         item.Location = ItemLocation.Paperdoll;
         item.Slot = slot.Value;
+        _wornTemplates = null;
         Listener?.OnEquipped(item);
         return true;
     }
@@ -115,6 +129,7 @@ public sealed class PlayerInventory : ItemContainer
 
         item.Location = ItemLocation.Inventory;
         item.Slot = NextInventorySlot();
+        _wornTemplates = null;
         Listener?.OnUnequipped(item);
         return true;
     }

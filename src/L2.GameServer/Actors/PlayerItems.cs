@@ -321,18 +321,25 @@ public sealed partial class Player : IEquipListener
 
     /// <summary>
     /// Gives the skills of each armour set the character completes, and takes away those of the sets it no longer completes. A skill that two complete sets
-    /// give is given once, at the higher of the two levels.
+    /// give is given once, at the higher of the two levels. A set's shield skills need the shield worn on top of the complete set, and its enchant skills
+    /// need every part it names at +6 or more, as the reference's inventory checks them.
     /// </summary>
     private void RefreshArmorSets()
     {
-        var worn = Inventory.Items.Where(item => item.IsEquipped).Select(item => item.Template).ToList();
+        var worn = Inventory.Items.Where(item => item.IsEquipped).ToList();
+        var templates = Inventory.WornTemplates;
         var wanted = new Dictionary<int, int>();
-        foreach (var set in Inventory.ArmorSets.Where(set => set.IsComplete(worn)))
+        foreach (var set in Inventory.ArmorSets.Where(set => set.IsComplete(templates)))
         {
-            var skills = set.HasShieldPart ? set.Skills.Concat(set.ShieldSkills) : set.Skills;
-            foreach (var skill in skills)
+            AddSetSkills(wanted, set.Skills);
+            if (set.IsShieldWorn(templates))
             {
-                wanted[skill.Id] = Math.Max(skill.Level, wanted.GetValueOrDefault(skill.Id));
+                AddSetSkills(wanted, set.ShieldSkills);
+            }
+
+            if (set.IsEnchanted6(worn))
+            {
+                AddSetSkills(wanted, set.Enchant6Skills);
             }
         }
 
@@ -351,6 +358,15 @@ public sealed partial class Player : IEquipListener
 
             skill.ApplyEffects(this, this, self: false, passive: true, instant: false, abnormalTime: 0);
             _setSkillLevels[skillId] = level;
+        }
+    }
+
+    /// <summary>Adds the skills of a set to the wanted ones, keeping the higher level when two sets give one skill.</summary>
+    private static void AddSetSkills(Dictionary<int, int> wanted, IReadOnlyList<ArmorSetRules.SetSkill> skills)
+    {
+        foreach (var skill in skills)
+        {
+            wanted[skill.Id] = Math.Max(skill.Level, wanted.GetValueOrDefault(skill.Id));
         }
     }
 

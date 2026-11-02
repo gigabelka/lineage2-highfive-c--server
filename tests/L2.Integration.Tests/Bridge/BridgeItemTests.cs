@@ -155,7 +155,8 @@ public sealed class BridgeItemTests
 
         var shield = player.Inventory.FindByItemId(641)!;
         player.Inventory.Unequip(shield);
-        player.Effects.Passives.Select(buff => buff.Skill.Id).Should().NotContain(3530, "the set is no longer complete without its shield");
+        player.Effects.Passives.Select(buff => buff.Skill.Id).Should().Contain(DarkCrystalSetSkills).And.NotContain(3550,
+            "the shield is not a part of the set, so only its own skill goes with it");
     }
 
     [Fact]
@@ -181,6 +182,9 @@ public sealed class BridgeItemTests
 
     /// <summary>The skills of the set, the set's own and the one of its shield.</summary>
     private static readonly int[] DarkCrystalSkills = [3006, 3530, 3550];
+
+    /// <summary>The skills of the set itself, which do not need the shield.</summary>
+    private static readonly int[] DarkCrystalSetSkills = [3006, 3530];
 
     /// <summary>The S-grade sword of the datapack, which the fighter is penalised for at its expertise.</summary>
     private const int SGradeSword = 82;

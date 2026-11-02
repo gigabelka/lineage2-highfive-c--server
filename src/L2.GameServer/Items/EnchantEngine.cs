@@ -73,6 +73,7 @@ public static class EnchantEngine
             {
                 target.EnchantLevel++;
                 player.RefreshEnchant4Skill(target);
+                player.RefreshPenalties();
             }
 
             return EnchantOutcome.Success;
@@ -93,6 +94,7 @@ public static class EnchantEngine
         {
             target.EnchantLevel = 0;
             player.RefreshEnchant4Skill(target);
+            player.RefreshPenalties();
             return EnchantOutcome.BlessedFailure;
         }
 
