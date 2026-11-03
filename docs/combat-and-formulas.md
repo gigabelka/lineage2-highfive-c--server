@@ -123,7 +123,7 @@ The shield (`ShieldDefence`) is failed (0), succeeded (1) or a perfect block (2)
 (`Formulas.HpRegeneratePeriod`) while its HP, MP or CP is below the maximum: a character gets all three, a monster and a summon their HP and MP. A step is
 clamped at the maximum, and a creature that is full or dead is left alone. The reference runs one task for each creature, started when a vital drops and
 stopped when every vital is full; the port has one task for all creatures, and counts each creature's three seconds from the moment it was first seen
-below its maximum. The reference's status-update broadcast is not written, because the port has no status-update packet.
+below its maximum. The reference's status-update broadcast is not written, because no packet of the port shows another object (PLAN.md records the gap after M13).
 
 Trait arrays are read through `CreatureStats`. The reference never writes its trait arrays, so every trait is at its default, 1, and no creature has an
 invulnerability or a counted trait. The formulas read them in full, so a later writer needs no change to them.

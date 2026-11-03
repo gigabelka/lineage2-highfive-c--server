@@ -428,7 +428,7 @@ review in M13: every opcode the client sends is either implemented or listed as 
 - **The other enter-world packets.** The reference's `EnterWorld` sends the shortcuts, the status of the character, friends, quests and messages too.
   The hennas (`HennaInfo`, M9b) and the skills (`SkillList`) are sent; the milestones that add the other systems send theirs.
 - **The walk as others see it.** `MoveToLocation` (`0x2F`) and `StopMove` (`0x47`) to the characters that see the walker come with the packets that
-  show other characters. No other character is shown yet.
+  show other characters. No other character is shown yet, and no packet of the port shows another object; PLAN.md records the gap after M13.
 - **Restore** (`CharacterRestore`, `0x7B`), and the clan checks of the deletion, which need clans (see above).
 - **The other `character_*` tables.** Shortcuts and the rest are removed with a character by the milestones that fill them. The store removes
   the character row and the items it owns; the skills and the hennas are written and read, and a deletion removes them with the character.
