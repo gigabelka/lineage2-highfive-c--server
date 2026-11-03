@@ -1,5 +1,5 @@
 #nullable enable
-// Ported from L2J Mobius CT 2.6, java/org/l2jmobius/gameserver/network/serverpackets/CharSelectionInfo.java, NewCharacterSuccess.java, CharSelected.java, CharCreateOk.java, CharCreateFail.java, CharDeleteSuccess.java, SSQInfo.java, ServerClose.java and RestartResponse.java (MIT, Copyright (c) 2013 L2jMobius).
+// Ported from L2J Mobius CT 2.6, java/org/l2jmobius/gameserver/network/serverpackets/CharSelectionInfo.java, NewCharacterSuccess.java, CharSelected.java, CharCreateOk.java, CharCreateFail.java, CharDeleteSuccess.java, SSQInfo.java, ServerClose.java, RestartResponse.java and LeaveWorld.java (MIT, Copyright (c) 2013 L2jMobius).
 // See NOTICE in the repository root.
 using L2.GameServer.Characters;
 using L2.GameServer.Data;
@@ -246,6 +246,16 @@ internal sealed class ServerClosePacket : WritablePacket<GameClient>
     protected override bool Write(GameClient client, PacketWriter writer)
     {
         writer.WriteByte(GameServerOpcodes.ServerClose);
+        return true;
+    }
+}
+
+/// <summary>The answer to <c>Logout</c>: the client closes the game. The packet has no body.</summary>
+internal sealed class LeaveWorldPacket : WritablePacket<GameClient>
+{
+    protected override bool Write(GameClient client, PacketWriter writer)
+    {
+        writer.WriteByte(GameServerOpcodes.LeaveWorld);
         return true;
     }
 }

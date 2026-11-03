@@ -372,6 +372,30 @@ public sealed partial class GameClient : Client<GameClient>, IFloodProtectedClie
     }
 
     /// <summary>
+    /// The client leaves the game. The reference refuses the request when the character cannot log out, with <c>ActionFailed</c>; the port refuses it
+    /// only while an enchant scroll is active, because it has no combat, trade or olympiad states yet. The reference also stores the instance exit
+    /// and offers the offline trade; the port has neither. Otherwise the client is sent <c>LeaveWorld</c> and the connection closes behind it; the
+    /// disconnect releases the account, takes the character out of the world and saves it, as <c>Disconnection.storeAndDeleteWith</c> does.
+    /// </summary>
+    internal void LogoutFromGame()
+    {
+        var player = Player;
+        if (player is null)
+        {
+            Disconnect();
+            return;
+        }
+
+        if (player.ActiveEnchantItemId != Player.NoObject)
+        {
+            WritePacket(new ActionFailedPacket());
+            return;
+        }
+
+        Close(new LeaveWorldPacket());
+    }
+
+    /// <summary>
     /// The client walks to a point. A walk to the point the client started from stops the character where it stands, as the reference does. The walk is
     /// the straight line of the movement layer, so a target off the map is ignored, and so is a walk of a dead character. The reference's refusals that
     /// are answered with <c>ActionFailed</c> (too heavy, speaking to an NPC, a door in the way) are not answered: the port has none of those states.

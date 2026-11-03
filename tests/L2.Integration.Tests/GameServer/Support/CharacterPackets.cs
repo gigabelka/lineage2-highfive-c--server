@@ -19,6 +19,7 @@ internal static class CharacterPackets
     public const byte ServerClose = 0x20;
     public const byte SsqInfo = 0x73;
     public const byte RestartResponse = 0x71;
+    public const byte LeaveWorld = 0x84;
 
     /// <summary>The paperdoll slots in the order the list writes them: 26 entries, the right hand at positions 8 and 15.</summary>
     public const int PaperdollEntries = 26;
@@ -39,6 +40,15 @@ internal static class CharacterPackets
 
     /// <summary>The request to return from the game to the selection. It has no body.</summary>
     public static byte[] RequestRestart() => Build(0x57, _ => { });
+
+    public static byte[] Logout() => Build(0x00, _ => { });
+
+    public static void ReadLeaveWorld(byte[] payload)
+    {
+        var reader = new PayloadReader(payload);
+        reader.ExpectOpcode(LeaveWorld, "LeaveWorld");
+        reader.ExpectEnd();
+    }
 
     /// <summary>
     /// The creation packet: the name in UTF-16LE with its terminator, then the race (0), the sex, the class, six attributes and the three appearance

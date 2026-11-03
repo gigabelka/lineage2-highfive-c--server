@@ -66,6 +66,38 @@ public sealed class RestartAndKickTests
     }
 
     [Fact]
+    public async Task A_logout_from_the_world_answers_leave_world_closes_the_connection_saves_the_character_and_logs_the_account_out()
+    {
+        var store = new FakeCharacterStore(CharacterRows.Create(1, "Worn") with { X = 1000, Y = 2000, Z = -100 });
+        await using var game = GameStack.Start(characters: store);
+        await using var client = await GameClientSimulator.ConnectAsync(game.ClientEndPoint);
+        await LogInAsync(game, client, "alice");
+        await EnterAsync(client, slot: 0);
+
+        await client.SendAsync(CharacterPackets.Logout());
+
+        CharacterPackets.ReadLeaveWorld(await client.ReceiveAsync());
+        (await client.TryReceiveAsync()).Should().BeNull("the server closes the connection after the reply");
+        await Wait.UntilAsync(() => game.World.FindPlayer(1) is null && store.Saved.Count == 1, "the character to leave the world and be saved");
+        game.Link.Logouts.Should().Equal(["alice"], because: "the account is released with the connection");
+        game.Link.InGame.Should().BeEmpty();
+    }
+
+    [Fact]
+    public async Task A_logout_before_the_character_enters_the_world_is_ignored()
+    {
+        var store = new FakeCharacterStore(CharacterRows.Create(1, "Worn"));
+        await using var game = GameStack.Start(characters: store);
+        await using var client = await GameClientSimulator.ConnectAsync(game.ClientEndPoint);
+        await LogInAsync(game, client, "alice");
+
+        await client.SendAsync(CharacterPackets.Logout());
+
+        await ExpectNothingAsync(client);
+        game.Link.Logouts.Should().BeEmpty("the account is still held");
+    }
+
+    [Fact]
     public async Task A_kick_for_an_account_in_the_world_disconnects_it_saves_its_character_and_logs_it_out()
     {
         var store = new FakeCharacterStore(CharacterRows.Create(1, "Worn") with { X = 1000, Y = 2000, Z = -100 });

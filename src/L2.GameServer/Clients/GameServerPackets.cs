@@ -58,6 +58,9 @@ internal static class GameServerOpcodes
     public const byte ServerClose = 0x20;
     public const byte CharacterDeleteSuccess = 0x1D;
     public const byte RestartResponse = 0x71;
+
+    /// <summary>The answer to <c>Logout</c>: the client may close the game.</summary>
+    public const byte LeaveWorld = 0x84;
     public const byte ItemList = 0x11;
 
     /// <summary>The skills the character knows, sent on entry and after a skill is learned or taken away.</summary>

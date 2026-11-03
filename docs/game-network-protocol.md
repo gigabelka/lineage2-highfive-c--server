@@ -232,6 +232,18 @@ A request from a client that is not in the world is ignored, as the reference ig
 The reference refuses a restart while the character is enchanting, changing its class, trading, in combat or taking part in a festival. The port
 keeps the enchanting refusal (an active enchant scroll answers 0) and has none of the other states (see [Deviations](#deviations-from-the-reference)).
 
+## Leaving the game
+
+| Direction | Opcode | Reference name | Port | State the packet is read in |
+|---|---|---|---|---|
+| client to server | `0x00` | `Logout` | `LogoutPacket` | InGame |
+| server to client | `0x84` | `LeaveWorld` | `LeaveWorldPacket` | |
+
+`Logout` is the exit button of the game window. Neither packet has a body. The server sends `LeaveWorld` as the last packet and closes the
+connection once it is sent; the disconnect releases the account (the link sends `PlayerLogout`), takes the character out of the world and saves it.
+An active enchant scroll refuses the request with `ActionFailed`, as the restart refuses it; the reference's other refusals (combat, trade,
+olympiad), the instance exit and the offline trade are not ported.
+
 ## Administration
 
 | Direction | Opcode | Reference name | Port | State the packet is read in |

@@ -101,3 +101,13 @@ internal sealed class RequestRestartPacket : ReadablePacket<GameClient>
 
     public override void Run() => Owner.RestartToSelection();
 }
+
+/// <summary>
+/// The client leaves the game from the world. The packet has no body. The client answers the reply by closing the game.
+/// </summary>
+internal sealed class LogoutPacket : ReadablePacket<GameClient>
+{
+    public override bool Read(ref PacketReader reader) => true;
+
+    public override void Run() => Owner.LogoutFromGame();
+}
