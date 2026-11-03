@@ -26,6 +26,15 @@ internal static class GameServerOpcodes
     public const byte MoveToLocation = 0x2F;
     public const byte StopMove = 0x47;
     public const byte ActionFailed = 0x1F;
+
+    /// <summary>An item appears on the ground.</summary>
+    public const byte SpawnItem = 0x05;
+
+    /// <summary>An item was dropped by a creature and appears on the ground.</summary>
+    public const byte DropItem = 0x16;
+
+    /// <summary>A character picked an item up from the ground.</summary>
+    public const byte GetItem = 0x17;
     public const byte StatusUpdate = 0x18;
     public const byte TargetSelected = 0x23;
     public const byte TargetUnselected = 0x24;

@@ -2,6 +2,7 @@
 // Ported from L2J Mobius CT 2.6, java/org/l2jmobius/gameserver/entity/itemcontainer/Inventory.java and PlayerInventory.java (the paperdoll: the slot of each body part, the two-handed weapon, the shield, the full armour and the rings and the earrings, and the equip and unequip rules) (MIT, Copyright (c) 2013 L2jMobius).
 // See NOTICE in the repository root.
 using L2.GameServer.Characters;
+using L2.GameServer.Data;
 
 namespace L2.GameServer.Items;
 
@@ -55,6 +56,28 @@ public sealed class PlayerInventory : ItemContainer
 
     /// <summary>The item worn in a paperdoll slot, or null when the slot is empty.</summary>
     public ItemInstance? ItemInSlot(int slot) => Items.FirstOrDefault(item => item.IsEquipped && item.Slot == slot);
+
+    /// <summary>
+    /// The attribute bonus of the complete armour set whose chest is worn, or zero when the chest belongs to no complete set. The set is read from the worn
+    /// chest, as the reference's armour-set function does, so the bonus follows the paperdoll without a recalculation.
+    /// </summary>
+    public int ArmorSetBonus(BaseStat attribute)
+    {
+        if (ItemInSlot(Paperdoll.Chest) is not { } chest)
+        {
+            return 0;
+        }
+
+        foreach (var set in ArmorSets)
+        {
+            if (set.ContainsChest(chest.Template.Id) && set.IsComplete(WornTemplates))
+            {
+                return set.Bonus(attribute);
+            }
+        }
+
+        return 0;
+    }
 
     /// <summary>A change of the items tells the listener, whose weight and penalties depend on what the inventory holds.</summary>
     protected override void OnChanged()

@@ -53,6 +53,7 @@ internal sealed class WorldFixture
         var casts = new SkillCastTaskManager(scheduler, clock, NullLogger<SkillCastTaskManager>.Instance);
         var zoneTasks = new ZoneTaskManager(scheduler, clock, NullLogger<ZoneTaskManager>.Instance);
         var attackableTasks = new AttackableTaskManager(scheduler, clock, NullLogger<AttackableTaskManager>.Instance);
+        var groundItems = new GroundItemTaskManager(scheduler, clock, NullLogger<GroundItemTaskManager>.Instance);
         var hits = new HitTaskManager(scheduler, NullLogger<HitTaskManager>.Instance);
         var grid = new WorldRegionGrid(scheduler, config ?? DefaultConfig);
         var settings = skills ?? TestSkills.Default;
@@ -72,6 +73,7 @@ internal sealed class WorldFixture
             ai ?? AiSettings.From(IniConfigReader.Parse(string.Empty)),
             attackableTasks,
             hits,
+            groundItems,
             npcs ?? NpcTemplates.Empty,
             new ObjectIdSource(NextObjectId),
             categories,
@@ -94,6 +96,7 @@ internal sealed class WorldFixture
             }
 
             Registry.AttackableTasks.Tick();
+            Registry.GroundItems.Tick();
         }
     }
 

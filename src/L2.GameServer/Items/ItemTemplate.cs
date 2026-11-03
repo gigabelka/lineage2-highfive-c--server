@@ -84,6 +84,12 @@ public sealed record ItemTemplate(
 
     private const int AncientAdenaId = 5575;
 
+    /// <summary>
+    /// The item id the client draws, as the reference's <c>getDisplayId</c> reads the template's <c>displayId</c> and falls back to the item id. The
+    /// trimmed datapack sets no <c>displayId</c>, so the two are the same for every item of the port.
+    /// </summary>
+    public int DisplayId => Id;
+
     /// <summary>The stat functions of the item, which the item applies while it is worn. Empty for an item with none.</summary>
     public IReadOnlyList<FuncTemplate> StatFuncs => Funcs ?? [];
 

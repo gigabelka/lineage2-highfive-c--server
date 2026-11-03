@@ -53,6 +53,7 @@ public sealed class WorldRegistry
         AiSettings aiSettings,
         AttackableTaskManager attackableTasks,
         HitTaskManager hits,
+        GroundItemTaskManager groundItems,
         NpcTemplates npcs,
         ObjectIdSource objectIds,
         CategoryData? categories = null,
@@ -78,6 +79,7 @@ public sealed class WorldRegistry
         AiSettings = aiSettings;
         AttackableTasks = attackableTasks;
         Hits = hits;
+        GroundItems = groundItems;
         _instances[MultiverseInstanceId] = new InstanceWorld(MultiverseInstanceId, pvp: false, exitLocation: null);
         _instances[UniverseInstanceId] = new InstanceWorld(UniverseInstanceId, pvp: false, exitLocation: null);
     }
@@ -122,6 +124,9 @@ public sealed class WorldRegistry
 
     /// <summary>The landing of the physical hits. A creature that starts an attack asks the task to land its hit.</summary>
     public HitTaskManager Hits { get; }
+
+    /// <summary>The items on the ground and the sweep that removes them when their time has passed.</summary>
+    public GroundItemTaskManager GroundItems { get; }
 
     /// <summary>The NPC templates of the datapack. A skill that summons a servitor reads its template from here.</summary>
     public NpcTemplates Npcs { get; }
@@ -234,6 +239,11 @@ public sealed class WorldRegistry
             AttackableTasks.Add(attackable);
         }
 
+        if (obj is GroundItem groundItem)
+        {
+            GroundItems.Add(groundItem);
+        }
+
         if (obj is Creature creature)
         {
             creature.RevalidateZone(force: true);
@@ -268,6 +278,11 @@ public sealed class WorldRegistry
         if (obj is Attackable attackable)
         {
             AttackableTasks.Remove(attackable);
+        }
+
+        if (obj is GroundItem groundItem)
+        {
+            GroundItems.Remove(groundItem);
         }
 
         RemoveObject(obj);

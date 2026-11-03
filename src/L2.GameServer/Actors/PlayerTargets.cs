@@ -2,6 +2,7 @@
 // Ported from L2J Mobius CT 2.6, java/org/l2jmobius/gameserver/entity/actor/Player.java (setTarget), java/org/l2jmobius/gameserver/handler/actionhandlers/NpcClick.java
 // (the first click selects the object, the second attacks the creature) and network/clientpackets/Action.java (MIT, Copyright (c) 2013 L2jMobius).
 // See NOTICE in the repository root.
+using L2.GameServer.Items;
 using L2.GameServer.World;
 
 namespace L2.GameServer.Actors;
@@ -68,6 +69,13 @@ public sealed partial class Player
     /// </summary>
     public void Click(WorldObject obj, bool shift)
     {
+        // A ground item is walked to and taken, as the reference's ItemClick sets the pickup intention; it is not selected.
+        if (obj is GroundItem groundItem)
+        {
+            Ai.SetIntentionPickUp(groundItem);
+            return;
+        }
+
         var selected = ReferenceEquals(Target, obj);
         SelectTarget(obj);
         if (shift || !selected || !ReferenceEquals(Target, obj))

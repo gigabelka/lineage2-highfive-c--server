@@ -298,12 +298,27 @@ and after the kick the account can play again.
 
 - **A click.** `Action` carries the object, the point of the click (read and not checked) and the kind of click. The object must be the character's
   target or an object the character sees in its own instance. A first click selects it; a second click on an attackable creature starts the attack
-  through the character's intelligence; a shift click only selects. Every click is answered with `ActionFailed`, and so is a refused one.
+  through the character's intelligence; a shift click only selects. A click on an item on the ground walks the character to it and takes it. Every click
+  is answered with `ActionFailed`, and so is a refused one.
 - **A request to drop the target.** `RequestTargetCanceld` carries a short. Zero stops a cast that can still be stopped; otherwise the target is dropped,
   and the client is sent `TargetUnselected`. A target held by an effect stays.
 - **The target's HP.** `StatusUpdate` carries the maximum and the current HP of a creature to the characters that have selected it. `PetInfo` shows a
   servitor to its owner; another character sees it as `SummonInfo`, which is the `NpcInfo` packet with the servitor's name (`NpcInfo` in the table above).
 - The attack packets (`Attack`, `AutoAttackStart`, `AutoAttackStop`) are not ported, so the swing and the damage numbers do not reach the client yet.
+
+## Items on the ground
+
+| Direction | Opcode | Reference name | Port | State the packet is read in |
+|---|---|---|---|---|
+| server to client | `0x05` | `SpawnItem` | `SpawnItemPacket` | |
+| server to client | `0x16` | `DropItem` | `DropItemPacket` | |
+| server to client | `0x17` | `GetItem` | `GetItemPacket` | |
+
+A monster's death drops an item on the ground when `DisableMonsterDrops` is off and the automatic looting is off; the characters that see the drop are
+told `DropItem` with the killer's object id, and a character that comes later is told `SpawnItem`. A click on the item walks the character to it and
+takes it; the pickup is told with `GetItem`, the item leaves the world with `DeleteObject`, and the inventory is updated with `InventoryUpdate` (`0x21`,
+see [items-enchant-henna.md](items-enchant-henna.md)). The item is removed after `AutoDestroyDroppedItemAfter` seconds. The settings, the layout and the
+differences are in [visibility.md](visibility.md#items-on-the-ground).
 
 ## Items and the enchant
 

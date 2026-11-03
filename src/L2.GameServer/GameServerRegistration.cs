@@ -88,6 +88,7 @@ public static class GameServerRegistration
         services.AddSingleton<ZoneTaskManager>();
         services.AddSingleton(ai);
         services.AddSingleton<AttackableTaskManager>();
+        services.AddSingleton<GroundItemTaskManager>();
         services.AddSingleton<HitTaskManager>();
         services.AddSingleton<PlayerAiTaskManager>();
         services.AddSingleton<SummonTaskManager>();

@@ -65,6 +65,9 @@ internal sealed class RecordingNotifier : IPlayerNotifier
     /// <summary>The objects the character was told to forget when they left its view, in order.</summary>
     public List<WorldObject> ObjectsForgotten { get; } = [];
 
+    /// <summary>The ground items the character was shown being picked up: the item and the character that took it.</summary>
+    public List<(GroundItem Item, int PlayerObjectId)> ItemsPicked { get; } = [];
+
     /// <summary>The walks the character was shown: the creature, and the point it walks to.</summary>
     public List<(Creature Creature, int X, int Y, int Z)> Walks { get; } = [];
 
@@ -112,6 +115,8 @@ internal sealed class RecordingNotifier : IPlayerNotifier
     public void SeeObject(WorldObject obj) => ObjectsSeen.Add(obj);
 
     public void ForgetObject(WorldObject obj) => ObjectsForgotten.Add(obj);
+
+    public void SeeItemPicked(GroundItem item, int playerObjectId) => ItemsPicked.Add((item, playerObjectId));
 
     public void SeeMove(Creature creature, int destinationX, int destinationY, int destinationZ) => Walks.Add((creature, destinationX, destinationY, destinationZ));
 

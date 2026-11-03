@@ -121,7 +121,7 @@ public sealed record ServerConfig(
             gameSkills = SkillSettings.From(player);
             var rates = IniConfigReader.Load(Path.Combine(configDirectory, "Rates.ini"), logger: logger);
             gameParty = PartySettings.From(player, rates);
-            gameItems = ItemSettings.From(rates, player);
+            gameItems = ItemSettings.From(rates, player, general);
             gameZones = ZoneSettings.From(general);
             gameAi = AiSettings.From(IniConfigReader.Load(Path.Combine(configDirectory, "NPC.ini"), logger: logger));
             gameBridge = RlBridgeConfig.From(IniConfigReader.Load(Path.Combine(custom, "RlBridge.ini"), logger: logger));

@@ -1,12 +1,15 @@
 # Visibility
 
-Visibility decides what a character's client knows about the other objects: which characters, monsters and servitors it is shown, when they are removed,
-how their walks reach it, and which target it has selected and what HP the target has. This page covers milestone M3e: the packets that show a character,
-an NPC or a servitor, the packet that removes one, the walk and its stop, the target packets and the status update of a target. The reference is
+Visibility decides what a character's client knows about the other objects: which characters, monsters, servitors and ground items it is shown, when they
+are removed, how their walks reach it, and which target it has selected and what HP the target has. This page covers milestone M3e: the packets that show a
+character, an NPC, a servitor or an item on the ground, the packet that removes one, the walk and its stop, the target packets, the status update of a
+target and the pickup of an item. The reference is
 `ref:java/org/l2jmobius/gameserver/entity/World.java` (the region switch and the visible-object queries),
 `ref:java/org/l2jmobius/gameserver/entity/actor/Creature.java` (`stopMove`, `broadcastStatusUpdate`), `ref:java/org/l2jmobius/gameserver/entity/actor/Player.java`
-(`setTarget`), `ref:java/org/l2jmobius/gameserver/entity/actor/Summon.java` (`broadcastNpcInfo`, `sendInfo`), the click handler
-`ref:dist/game/data/scripts/handlers/actions/click/NpcClick.java`, and the packet writers and readers under `network/serverpackets/` and
+(`setTarget`, `doPickupItem`), `ref:java/org/l2jmobius/gameserver/entity/actor/Summon.java` (`broadcastNpcInfo`, `sendInfo`),
+`ref:java/org/l2jmobius/gameserver/entity/actor/Npc.java` (`dropItem`), `ref:java/org/l2jmobius/gameserver/entity/item/instance/Item.java` (`dropMe`,
+`pickupMe`, `sendInfo`), the click handler `ref:dist/game/data/scripts/handlers/actions/click/NpcClick.java` and `ItemClick.java`, the drop path of
+`ref:java/org/l2jmobius/gameserver/entity/actor/Attackable.java` (`doItemDrop`), and the packet writers and readers under `network/serverpackets/` and
 `network/clientpackets/`. Their layouts are the MIT ones.
 
 ## The rule
@@ -15,13 +18,15 @@ An object is seen by every character that stands in the 27 regions around it, in
 `WorldVisibility.VisibleFrom` collects the spawned objects of those 27 regions that share the object's instance id, except the object itself. Visibility
 is not stored per object, so there is no list of known objects to keep in step with the world.
 
-Five events send packets, and each one is an exchange between an object and the objects around it:
+Six events send packets, and each one is an exchange between an object and the objects around it:
 
 - **A spawn.** The characters around the object are shown it, and the object is shown them. A character that enters the world is shown everything that
-  stands near it at that moment. A servitor is shown to its owner as a pet and to the other characters as a summon.
+  stands near it at that moment. A servitor is shown to its owner as a pet and to the other characters as a summon. An item on the ground is shown as a
+  drop (`DropItem`, with the creature that dropped it) while it is being spawned, and as a plain item (`SpawnItem`) to a character that comes later.
 - **A change of region or of instance.** The objects seen before the change and not after are forgotten; the objects seen after and not before are shown.
   The exchange runs in both directions, so a character is told about the objects that left its view and about its own change of view.
-- **A decay.** The characters that saw the object forget it. The object's own client is not told, because it leaves the world as well.
+- **A decay.** The characters that saw the object forget it. The object's own client is not told, because it leaves the world as well. An item that its
+  time removes, and an item that is picked up, leave this way.
 - **A walk and a stop.** A walk sends `MoveToLocation` to the characters that see the walker, and to the walker itself. A stop sends `StopMove` to the same
   characters. `Creature.StopMove` always sends it, as the reference's `stopMove` does. The walker is told too because the reference's broadcast reaches
   the player it is sent from (`Player.broadcastPacket` sends the packet to the player first). A walk that a client asks for is therefore echoed to it,
@@ -29,6 +34,8 @@ Five events send packets, and each one is an exchange between an object and the 
 - **A selection and a change of HP.** The character that selects a creature is shown the selection, the creature's position is corrected, and the HP of
   the creature is sent. The characters that see the selector are shown the selection. A change of the HP of a creature is sent to the characters that
   have selected it, and to no one else. Clearing a target is shown to the character and to the characters that see it.
+- **A pickup.** The character that takes an item from the ground and the characters that see it are shown `GetItem` with the character and the item's
+  point, and then the item leaves the view as any decaying object does.
 
 A teleport changes the instance and then the position, so it runs two exchanges. The client sees the intermediate view as well, which is a few more
 packets than one exchange would send.
@@ -51,6 +58,9 @@ All of them are `ViewPacket`s: their payload does not depend on the client, so `
 | `TargetSelected` | `0x23` | `TargetSelectedPacket` | The selector's id, the target's id, the selector's position, and a zero. Sent to the characters that see the selector. |
 | `TargetUnselected` | `0x24` | `TargetUnselectedPacket` | The creature's id, its position, and a zero. Sent to the creature's own client and to the characters that see it. |
 | `StatusUpdate` | `0x18` | `StatusUpdatePacket` | The creature's id, then the maximum HP and the current HP, each as an attribute pair. |
+| `SpawnItem` | `0x05` | `SpawnItemPacket` | An item on the ground: the object id, the item id, the point, whether it stacks, the count, then the reference's two zero ints. |
+| `DropItem` | `0x16` | `DropItemPacket` | An item that a creature has just dropped: the dropper's object id, then the item as `SpawnItem` writes it, then the reference's one. |
+| `GetItem` | `0x17` | `GetItemPacket` | A pickup: the character, the item and the point it lay at. |
 | `ValidateLocation` | `0x79` | `ValidateLocationPacket` (existing) | The position of an object the character has selected, sent before the selection when the object is not the character itself. |
 
 The sandbox has no sitting, no mount, no private store, no cubics, no clan crest and no abnormal effect, so `CharInfo` writes the zeros the reference
@@ -67,6 +77,8 @@ The client clicks an object with `Action` (`0x04`): the object id, the point of 
   refused, and the client is answered with `ActionFailed`.
 - A simple click selects the object, as the reference's `NpcClick` does on its first click. A second click on the selected creature starts the attack on
   it, when the creature is attackable and alive (`Player.Click`). A shift click only selects.
+- A click on an item on the ground walks the character to it and takes it, as the reference's `ItemClick` sets the pickup intention; the item is not
+  selected. A character already within reach takes it on its next thought.
 - Every click ends with `ActionFailed`, as the reference's click handlers do, so the client never waits.
 - The player-action flood protector of `FloodProtector.ini` guards a click, and a click it refuses is not answered, as the reference does.
 - A target held by an effect (`LockedTarget`) is not dropped; the client is told with a line of text, the port's stand-in for the reference's system message.
@@ -78,6 +90,28 @@ A character that a client drives gets a `PlayerAi` that thinks for it once per g
 its attack; it sends one click, and the character's intelligence walks it into reach and strikes until the target dies or the attack is cancelled. A walk the
 client asks for cancels that attack, as the reference's client move replaces the intention. The intelligence of a client's character has no other
 behaviour: it does not follow a party member, pick up items or talk to NPCs, as the port does not have those.
+
+## Items on the ground
+
+A monster that a character kills rolls its death drop and either gives it to the killer or lays it on the ground, as the reference's `doItemDrop` does.
+The port reads `DisableMonsterDrops` (`Rates.ini`), `AutoLoot`, `AutoLootRaids` and `AutoLootHerbs` (`Player.ini`), and `AutoDestroyDroppedItemAfter` and
+`MultipleItemDrop` (`General.ini`). The shipped `Rates.ini` of the port sets `DisableMonsterDrops = False`, so the sandbox shows the drops, where the
+reference ships `True`; see [configuration.md](configuration.md).
+
+- With the matching automatic looting on, the item goes straight into the killer's inventory with an `InventoryUpdate`, and nothing is laid down.
+- Otherwise one `GroundItem` is made per rolled entry, at a random point within 70 units of the corpse and 20 units above it, in the monster's instance.
+  It is an object of the world like a creature: it stands in a region, it is shown to the characters that see it, and it is forgotten when it leaves.
+  The characters that are there at the drop are shown `DropItem` with the killer's object id; a character that comes later is shown `SpawnItem`.
+- The item is removed after `AutoDestroyDroppedItemAfter` seconds (`GroundItemTaskManager`); a value of 0 leaves it until the world ends.
+- A click on it walks the character to it, and it is taken when the character is within 36 units plus its collision radius. The pickup sends `GetItem` to
+  the character and to the characters that see it, removes the item from the world, and adds its count to the inventory.
+
+The differences from the reference are recorded here: the reference's drop protection is not ported, so any character may take a drop at once; the
+reference creates one item per point of a count when `MultipleItemDrop` is on and the item does not stack, while the port lays one item with the whole
+count; the port does not apply `DeathDropChanceMultiplier`, the level gap or the occurrence limit to the roll (the `NpcDropTable` note), and it does not
+read `AutoLootItemIds` or the flying rule; an `AutoLootHerbs` item goes to the inventory rather than being used at once, because the herb's skill is not
+in the item handlers; and a picked-up item joins the inventory with a new object id, where the reference moves the item's own id, so the `GetItem` packet
+and the `InventoryUpdate` that follows it name different object ids.
 
 ## The HP of a target
 
@@ -98,12 +132,18 @@ party's pet window, and the summon animation, which the value `1` (the default) 
 - `Clients/VisibilityServerPackets.cs`: `ViewPacket`, and the five packets of the first slice.
 - `Clients/TargetServerPackets.cs`: `ActionFailed`, `MyTargetSelected`, `TargetSelected`, `TargetUnselected` and `StatusUpdate`.
 - `Clients/SummonServerPackets.cs`: `PetInfo` and `SummonInfo`.
+- `Clients/ItemServerPackets.cs`: `SpawnItem`, `DropItem` and `GetItem`.
 - `Clients/TargetClientPackets.cs`: the client's `Action` and `RequestTargetCanceld` (`GameClientOpcodes`, `GameClientPackets`).
 - `Clients/GameClientTargets.cs`: `GameClient.ClickObject` (the refusal rule and the answer) and `GameClient.CancelTarget`.
 - `Actors/PlayerTargets.cs`: `Player.SelectTarget` (the reference's `setTarget`), `Player.Click` and `Player.ForgetTarget`.
-- `Actors/Creature.cs`: `CurrentHp` (the change and its broadcast), the status listeners, `MoveToLocation` and `StopMove`.
+- `Actors/PlayerLoot.cs`: `Player.ReceiveItem`, `Player.HasRoomFor` and `Player.PickUp` (the reference's `doPickupItem`).
+- `Actors/PlayerAi.cs`: the pickup intention, which walks to an item and takes it.
+- `Actors/Attackable.cs`: the death drop (`GiveDrops`, `ShouldAutoLoot`, `DropOnGround`).
+- `Items/GroundItem.cs`: the item on the ground.
+- `Items/GroundItemTaskManager.cs`: the removal of an item when its time has passed.
+- `Actors/Creature.cs`: `CurrentHp` (the change and its broadcast), `LastAttacker`, the status listeners, `MoveToLocation` and `StopMove`.
 - `World/WorldVisibility.cs`: the visible set, the exchange, the spawn, the decay, the walk, the stop and the two target broadcasts.
-- `World/WorldRegistry.cs`: `Spawn`, `Decay`, `Relocate` and `SetInstanceId` call the exchange.
+- `World/WorldRegistry.cs`: `Spawn`, `Decay`, `Relocate` and `SetInstanceId` call the exchange; the ground-item sweep joins the world here.
 - `Actors/IPlayerNotifier.cs` and `Clients/GameClientNotifier.cs`: the notices and the packets they send. A character with no client has no notifier,
   and nothing is sent to it. A servitor is shown as `PetInfo` when its owner is the character the notifier belongs to.
 - `Clients/GameClient.cs`: the notifier is set before the character spawns, and the character joins the player-intelligence task when it enters the
@@ -115,10 +155,10 @@ party's pet window, and the summon animation, which the value `1` (the default) 
 
 ## What is not in this slice
 
-- **Items on the ground** (`SpawnItem`, `DropItem`). The port has no object that is an item on the ground, and no producer of one: a monster's drop is
-  rolled and then discarded, because nothing listens to it. The shipped `config/Rates.ini` sets `DisableMonsterDrops = True`, so the reference drops nothing
-  with that setting, and the port does not read the key. Whether the sandbox drops items is a decision of the configuration, not of this page; the
-  consequence is recorded in `PLAN.md`.
+- **The drops' protection and the item rates.** The reference protects a monster's drop from other characters for a few seconds; the port does not. The
+  drop chance and amount are the datapack's, without `DeathDropChanceMultiplier`, the level gap or the occurrence limit (see the `NpcDropTable` note), and
+  the reference's rule that creates one item per point of a count is not read.
+- **The items a character throws away.** The port has no client packet for it and no producer; the ground item class would hold them as the monster's.
 - **The attack packets.** A client shows its own swing, its damage numbers and the animation of another's swing from `Attack` (`0x05`),
   `AutoAttackStart` and `AutoAttackStop`, which are not ported. The M5 real-client check needs them.
 - **The pets** (`PetInfo` for a pet, `PetStatusUpdate`, the pet window of the party).
@@ -139,6 +179,9 @@ party's pet window, and the summon animation, which the value `1` (the default) 
   position, and the owner's name as the title.
 - `PlayerTargetTests` covers the selection, the colour, the position correction, the status listener, the broadcast to the characters that see the
   selector, the change of target, the clearing, the height guard, the first and second click, the shift click, the dead creature and the forgetting.
+- `GroundItemTests` covers the death drop on the ground and into the inventory, the disabled drops, the killer-less death, the pickup and its packets, the
+  click that walks to the item, the removal by time and the settings.
+- `ItemPacketTests` reads the bytes of `SpawnItem`, `DropItem` and `GetItem`.
 - `NpcTemplateCollisionTests` reads the `collision` element, and a template without one has no radius and no height.
 - The loopback `TargetClientTests` clicks a monster in view, reads the four answers in order, drops the target, and checks that a click on an unknown
   object is refused.

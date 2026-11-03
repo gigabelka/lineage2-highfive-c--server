@@ -63,8 +63,10 @@ one. A monster that attacked is given as the hate the attacked monster has for i
 When a monster dies its hate list and its attackers are forgotten, its corpse gets a decay tick of `DefaultCorpseTime` seconds (seven, from
 `NPC.ini`), and its drop is rolled. The roll is `NpcDropTable`: each group of the template's `dropLists` gives at most one of its items, by the
 chance of the group and then the chance of the item, and each item outside a group drops by its own chance; the count is between the item's
-minimum and maximum. The result is raised as `Attackable.Dropped`. The item objects are made when the items are ported (M9a), so until then the
-drop is a list of item ids and counts. `AttackableTaskManager` removes the corpse once its tick has passed, within a second.
+minimum and maximum. The result is raised as `Attackable.Dropped`, and then given to the killer as the automatic looting settings of `Player.ini`
+decide, or laid on the ground near the corpse as an item the character picks up (`Attackable.GiveDrops`, `GroundItem`; see
+[visibility.md](visibility.md#items-on-the-ground)). The ground item is removed after `AutoDestroyDroppedItemAfter` seconds of `General.ini`.
+`AttackableTaskManager` removes the corpse once its tick has passed, within a second.
 
 ### The monsters' classes
 
@@ -116,7 +118,9 @@ not read yet (see below).
   was in combat or no player is visible; the timeout runs while the monster is in combat, so the port's rule is the reference's first case.
 - **Corpses.** A corpse decays within a second of its tick, because the decay runs with the think, and not on its own schedule.
 - **Drops.** The reference's rates, its level-gap rule and its occurrence limit are not ported. The roll is the datapack's chance, and the shipped
-  rates are one. The drop needs the experience of a character for the level gap, which the port does not give yet.
+  rates are one. The drop needs the experience of a character for the level gap, which the port does not give yet. The drop's protection, the reference's
+  one-item-per-point rule of `MultipleItemDrop` and the `AutoLootItemIds` list are not ported either; the item goes to the killer or to the ground as
+  [visibility.md](visibility.md#items-on-the-ground) describes.
 
 ## What is not here
 

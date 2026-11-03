@@ -113,12 +113,18 @@ public interface IPlayerNotifier
 
     /// <summary>
     /// Shows another object to the character when it comes into view: a character as the reference's <c>CharInfo</c> does, an NPC as its <c>NpcInfo</c>
-    /// does. Other kinds of object are not shown yet.
+    /// does, a servitor as its <c>PetInfo</c> or <c>NpcInfo</c>, and an item on the ground as its <c>DropItem</c> or <c>SpawnItem</c>.
     /// </summary>
     void SeeObject(WorldObject obj);
 
     /// <summary>Removes an object from the character's view, as the reference's <c>DeleteObject</c> does, when the object leaves it.</summary>
     void ForgetObject(WorldObject obj);
+
+    /// <summary>
+    /// Tells the character that a character picked an item up from the ground, as the reference's <c>GetItem</c> does; the picker and the characters that
+    /// see it are told.
+    /// </summary>
+    void SeeItemPicked(GroundItem item, int playerObjectId);
 
     /// <summary>Tells the character that another creature has started to walk to a point, as the reference's <c>MoveToLocation</c> does.</summary>
     void SeeMove(Creature creature, int destinationX, int destinationY, int destinationZ);

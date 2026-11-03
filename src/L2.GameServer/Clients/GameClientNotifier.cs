@@ -46,16 +46,24 @@ internal sealed class GameClientNotifier(GameClient client, Player player, Exper
             case Servitor servitor:
                 client.WritePacket(new SummonInfoPacket(servitor));
                 break;
+            case GroundItem item:
+                client.WritePacket(item.DropperObjectId != 0
+                    ? new DropItemPacket(item, item.DropperObjectId)
+                    : new SpawnItemPacket(item));
+                break;
         }
     }
 
     public void ForgetObject(WorldObject obj)
     {
-        if (obj is Player or Npc or Summon)
+        if (obj is Player or Npc or Summon or GroundItem)
         {
             client.WritePacket(new DeleteObjectPacket(obj.ObjectId));
         }
     }
+
+    public void SeeItemPicked(GroundItem item, int playerObjectId) =>
+        client.WritePacket(new GetItemPacket(item, playerObjectId));
 
     public void SeeMove(Creature creature, int destinationX, int destinationY, int destinationZ) =>
         client.WritePacket(new CreatureMoveToLocationPacket(creature, destinationX, destinationY, destinationZ));

@@ -129,6 +129,14 @@ The party reads `AltPartyRange`, `AltLeavePartyLeader` and the `PartyXpCutoff...
 and what they do are in [party.md](party.md#settings). The items read `RateExtractable` of `Rates.ini` (`ItemSettings`), the multiplier of the
 counts an extractable item or a restoration gives; the shipped value is 1. See [items-enchant-henna.md](items-enchant-henna.md).
 
+The death drops read `DisableMonsterDrops` of `Rates.ini`, `AutoLoot`, `AutoLootRaids` and `AutoLootHerbs` of `Player.ini`, and
+`AutoDestroyDroppedItemAfter` and `MultipleItemDrop` of `General.ini` (`ItemSettings`). A monster killed by a character gives each rolled
+item to that character when the matching automatic looting is on, and otherwise lays it on the ground near the corpse; the item on the ground
+is removed after `AutoDestroyDroppedItemAfter` seconds, or stays when the value is 0. `AutoLootItemIds` and the flying rule are not read.
+The shipped `Rates.ini` of this port sets `DisableMonsterDrops = False`, where the reference ships `True`: the sandbox shows the drops and the
+pickup. A training run that must not litter the ground can set it back to `True` or turn on `AutoLoot`. See
+[visibility.md](visibility.md#items-on-the-ground).
+
 ## Hardening keys
 
 Since M13 three files that the earlier milestones copied without a consumer are read. Their meaning and the deviations are in

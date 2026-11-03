@@ -5,6 +5,7 @@ using L2.GameServer.Movement;
 using L2.GameServer.Skills;
 using L2.GameServer.AI;
 using L2.GameServer.Actors;
+using L2.GameServer.Items;
 using L2.GameServer.Summons;
 using L2.GameServer.Time;
 using L2.GameServer.World;
@@ -30,6 +31,7 @@ internal sealed class GameWorldBootstrap(
     PlayerAiTaskManager playerAi,
     ZoneTaskManager zoneTasks,
     AttackableTaskManager attackableTasks,
+    GroundItemTaskManager groundItems,
     SummonTaskManager summonTasks,
     RegenerationTaskManager regeneration,
     ILogger<GameWorldBootstrap> logger) : IHostedService
@@ -44,6 +46,7 @@ internal sealed class GameWorldBootstrap(
         playerAi.Start();
         zoneTasks.Start();
         attackableTasks.Start();
+        groundItems.Start();
         summonTasks.Start();
         regeneration.Start();
         logger.LogInformation("World: {Zones} zones loaded.", registry.Zones.Count);
@@ -72,6 +75,7 @@ internal sealed class GameWorldBootstrap(
     public Task StopAsync(CancellationToken cancellationToken)
     {
         regeneration.Stop();
+        groundItems.Stop();
         attackableTasks.Stop();
         zoneTasks.Stop();
         playerAi.Stop();

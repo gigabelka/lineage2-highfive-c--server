@@ -105,6 +105,7 @@ internal sealed class GameStack : IAsyncDisposable
             AiSettings.From(IniConfigReader.Parse(string.Empty)),
             new AttackableTaskManager(scheduler, clock, NullLogger<AttackableTaskManager>.Instance),
             new HitTaskManager(scheduler, NullLogger<HitTaskManager>.Instance),
+            new GroundItemTaskManager(scheduler, clock, NullLogger<GroundItemTaskManager>.Instance),
             data.Registries.Npcs,
             new ObjectIdSource(() => ids.GetNextId()));
         var sandbox = new SandboxConfig(new Location(82512, 148649, -3495));

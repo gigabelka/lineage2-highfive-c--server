@@ -29,6 +29,9 @@ public class CreatureAi(Creature actor) : AbstractAi(actor)
             case Intention.Follow:
                 ThinkFollow();
                 break;
+            case Intention.PickUp:
+                ThinkPickUp();
+                break;
         }
     }
 
@@ -44,6 +47,11 @@ public class CreatureAi(Creature actor) : AbstractAi(actor)
 
     /// <summary>Walks after the creature's owner. The base creature follows no one.</summary>
     protected virtual void ThinkFollow()
+    {
+    }
+
+    /// <summary>Walks to an item on the ground and picks it up. The base creature picks up nothing.</summary>
+    protected virtual void ThinkPickUp()
     {
     }
 

@@ -1,8 +1,10 @@
 #nullable enable
 // Ported from L2J Mobius CT 2.6, java/org/l2jmobius/gameserver/entity/actor/Attackable.java (the hate of the attackers, the attackers of the last blows, the return to the spawn, the death drop and the corpse's decay time) (MIT, Copyright (c) 2013 L2jMobius).
 // See NOTICE in the repository root.
+using L2.Commons.Util;
 using L2.GameServer.AI;
 using L2.GameServer.Data;
+using L2.GameServer.Items;
 using L2.GameServer.Time;
 using L2.GameServer.World;
 
@@ -18,6 +20,12 @@ namespace L2.GameServer.Actors;
 /// </remarks>
 public abstract class Attackable : Npc
 {
+    /// <summary>The radius, in units, of the square around the corpse a dropped item lands in, as the reference's <c>RANDOM_ITEM_DROP_LIMIT</c>.</summary>
+    private const int RandomItemDropLimit = 70;
+
+    /// <summary>The height above the corpse a dropped item lands at, as the reference adds twenty.</summary>
+    private const int DropHeight = 20;
+
     private readonly AggroList _aggro = new();
     private readonly HashSet<Creature> _attackBy = [];
     private readonly NpcDropTable _drops;
@@ -49,7 +57,7 @@ public abstract class Attackable : Npc
     /// <summary>The creatures that have attacked the monster in its fight, so that its clan knows whom to help against.</summary>
     public IReadOnlySet<Creature> AttackBy => _attackBy;
 
-    /// <summary>Raised once when the monster dies, with the items its roll gave. The item objects are made when the items are ported (M9a).</summary>
+    /// <summary>Raised once when the monster dies, with the items its roll gave, before they are given to the killer or laid on the ground.</summary>
     public event Action<Attackable, IReadOnlyList<DropEntry>>? Dropped;
 
     /// <summary>The hate of a creature against this monster, which the list keeps as it is seen. A creature out of sight has none.</summary>
@@ -138,7 +146,75 @@ public abstract class Attackable : Npc
         ClearAggroList();
         ClearAttackBy();
         DecayTick = Registry.Clock.GameTicks + (Registry.AiSettings.CorpseSeconds * GameTimeTaskManager.TicksPerSecond);
-        Dropped?.Invoke(this, _drops.Roll());
+        var drops = _drops.Roll();
+        Dropped?.Invoke(this, drops);
+        GiveDrops(drops);
+    }
+
+    /// <summary>
+    /// Gives the rolled items to the character that killed the monster, or lays them on the ground, as the reference's <c>doItemDrop</c> does. A monster
+    /// killed by no character drops nothing; the shipped <c>Rates.ini</c> turns the whole path off with <c>DisableMonsterDrops</c>. With
+    /// <c>AutoLoot</c> on, a character receives the items at once; otherwise each one becomes an item on the ground near the corpse, which the character
+    /// picks up by clicking it.
+    /// </summary>
+    private void GiveDrops(IReadOnlyList<DropEntry> drops)
+    {
+        var settings = Registry.ItemSettings;
+        if (settings.DisableMonsterDrops || drops.Count == 0 || Registry.Items is not { } templates)
+        {
+            return;
+        }
+
+        var killer = LastAttacker as Player ?? (LastAttacker as Summon)?.Owner;
+        if (killer is null)
+        {
+            return;
+        }
+
+        foreach (var drop in drops)
+        {
+            if (templates.Find(drop.ItemId) is not { } template)
+            {
+                continue;
+            }
+
+            if (ShouldAutoLoot(template, settings))
+            {
+                killer.ReceiveItem(template, drop.Count);
+            }
+            else
+            {
+                DropOnGround(template, drop.Count, killer.ObjectId);
+            }
+        }
+    }
+
+    /// <summary>
+    /// Whether the item goes straight to the killer, as the reference's <c>AutoLoot</c>, <c>AutoLootRaids</c> and <c>AutoLootHerbs</c> decide it. The
+    /// reference's per-item id list and its flying rule are not ported: the sandbox has no such setting and no flying creature.
+    /// </summary>
+    private bool ShouldAutoLoot(ItemTemplate template, ItemSettings settings) =>
+        template.ExImmediateEffect ? settings.AutoLootHerbs : IsRaid ? settings.AutoLootRaids : settings.AutoLoot;
+
+    /// <summary>
+    /// Puts one item on the ground near the corpse, at a random point within <see cref="RandomItemDropLimit"/> units, as the reference's <c>dropItem</c>
+    /// does. The item is spawned into the monster's instance, so an item dropped inside an instance stays there.
+    /// </summary>
+    private void DropOnGround(ItemTemplate template, long count, int dropperObjectId)
+    {
+        var x = X + Rnd.Get((RandomItemDropLimit * 2) + 1) - RandomItemDropLimit;
+        var y = Y + Rnd.Get((RandomItemDropLimit * 2) + 1) - RandomItemDropLimit;
+        var item = new GroundItem(Registry, Registry.ObjectIds.Next(), template, count, dropperObjectId)
+        {
+            DestroyTick = Registry.ItemSettings.AutoDestroyItemAfterSeconds > 0
+                ? Registry.Clock.GameTicks + (Registry.ItemSettings.AutoDestroyItemAfterSeconds * GameTimeTaskManager.TicksPerSecond)
+                : null,
+        };
+
+        item.SpawnMe(x, y, Z + DropHeight, InstanceId);
+
+        // After the spawn every character has been told DropItem with the dropper; a character that comes later is told SpawnItem.
+        item.DropperObjectId = 0;
     }
 
     protected override bool IsGroundBound => true;

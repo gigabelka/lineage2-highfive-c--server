@@ -1,6 +1,7 @@
 #nullable enable
-// Ported from L2J Mobius CT 2.6, java/org/l2jmobius/gameserver/mechanics/stats/functions/formulas/FuncHenna.java (the six attribute functions the hennas add
-// to a character, and their cap of five) (MIT, Copyright (c) 2013 L2jMobius).
+// Reimplemented from the behaviour of L2J Mobius CT 2.6, java/org/l2jmobius/gameserver/mechanics/stats/functions/formulas/FuncHenna.java (the attribute
+// bonus of the hennas a character wears, capped at five), without its code: the bonus is the port's own Actors/PlayerHennas.HennaBonus, which follows the
+// MIT Player.java. That reference file is GPL; this one is the port's own under the MIT licence (see PLAN.md, Licensing).
 // See NOTICE in the repository root.
 using L2.GameServer.Actors;
 using L2.GameServer.Data;
@@ -8,13 +9,12 @@ using L2.GameServer.Data;
 namespace L2.GameServer.Stats;
 
 /// <summary>
-/// The henna bonus of one attribute. The reference gives every creature these six functions and lets them apply only to a player, so the port puts them on
-/// the character's curves only; a summon has no hennas. The function reads the character's worn hennas when the attribute is calculated, so a change of
-/// hennas needs no recalculation.
+/// The henna bonus of one attribute. The bonus comes from the character's worn hennas when the attribute is calculated, so a change of hennas needs no
+/// recalculation. Only a player draws hennas, so a summon has none.
 /// </summary>
 public sealed class HennaFunc(Stat stat, BaseStat attribute) : StatFunc(stat, HennaOrder, null, 0, null)
 {
-    /// <summary>The order the reference's <c>FuncHenna</c> runs at.</summary>
+    /// <summary>The order the bonus is added at.</summary>
     public const int HennaOrder = 1;
 
     /// <summary>The attribute the function adds to.</summary>

@@ -141,6 +141,12 @@ public abstract class Creature(WorldRegistry registry, int objectId, string name
     /// <summary>Whether the creature is dead. A dead creature stays where it fell until it is revived.</summary>
     public bool IsDead { get; private set; }
 
+    /// <summary>
+    /// The creature whose damage reached this one last, as the reference's <c>getLastAttacker</c> reads its damage list. It is the killer when the last
+    /// damage killed the creature, and a monster's drop is given to it when it is a character. Null before the first blow.
+    /// </summary>
+    public Creature? LastAttacker { get; private set; }
+
     /// <summary>Raised once when the creature dies. The connection of a player tells its client, and the AI reacts to it from M7 on.</summary>
     public event Action<Creature>? Died;
 
@@ -260,6 +266,7 @@ public abstract class Creature(WorldRegistry registry, int objectId, string name
 
         if (attacker is not null && !ReferenceEquals(attacker, this))
         {
+            LastAttacker = attacker;
             OnAttackedBy(attacker);
         }
 
