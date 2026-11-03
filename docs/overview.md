@@ -229,9 +229,9 @@ run. The licence of several reference files that the zones and `DeleteHate` foll
 M11 is in progress. The parts that need neither the Java oracle nor a decision are in code: the bridge's behaviours that the trainer relies on are listed
 against the port in [bridge-porting-notes.md](bridge-porting-notes.md); a skill asked for during a cast is queued and started when the cast lands, as the
 reference does; the `using kind` condition of a character reads its weapon and armour; and `RegenerationTaskManager` applies the reference's HP, MP and CP
-regeneration to every creature of the world every three seconds, which is the largest difference a long training episode could see. The parity test itself,
-the exact and the statistical half, still needs the reference Java server as the oracle, and the per-character on-event flag that keeps the death penalty
-off an agent still needs the penalty written for ordinary characters; both are decisions recorded in PLAN.md. The solution passes 1,251 tests with
+regeneration to every creature of the world every three seconds, which is the largest difference a long training episode could see. The parity test,
+the exact and the statistical half, was run afterwards against the Java oracle and passes (the M11 entry in PLAN.md and the table above); the per-character
+on-event flag that keeps the death penalty off an agent still needs the penalty written for ordinary characters. The solution passes 1,251 tests with
 MariaDB 10.4 running (817 in `L2.GameServer.Tests`, 171 in `L2.Integration.Tests`, 143 in `L2.Commons.Tests`, 74 in `L2.Network.Tests`, 40 in
 `L2.LoginServer.Tests`, 6 in `L2.GameServer.Rl.Tests`). The trainer's `smoke_test` runs unchanged after the change and kills four monsters, with the
 same `world_objects`, `agents` and `tracked_npcs` counters as before.

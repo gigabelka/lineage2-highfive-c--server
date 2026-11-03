@@ -433,17 +433,17 @@ monster's thinking and written by an attack on another thread, and the thinking 
 *Docs:* `pets-and-summons`.
 
 **M11 — Full bridge contract and trainer parity.** Finish the ten hand-written bridge classes (`RlBridge`, `RlConfig`, `L2EnvService`, `AgentRegistry`, `AgentFactory`, `AgentState`, `EpisodeManager`, `EventCollector`, `ObservationBuilder`, `ActionExecutor` — 2,125 LOC total; the other 81 Java files are generated protobuf) and preserve the documented semantics exactly, including the parts the Python side depends on: `Step` is global and drains events for *all* registered agents; an empty id list in `RemoveAgent`/`Reset` means every agent; `Reset` with `keep_buffs` strips only debuffs; `Reset` does not touch NPCs; damage events may arrive a tick late and are duplicated in PvP; agents are ordinary players flagged on-event so death penalty, exp loss and drops are off **per character** — the trim keeps `experienceLoss` for ordinary players, which is why this is a per-character flag and not a global config. Keep this the only project referencing `Grpc.*`.
-*Exit:* the trainer-parity test below passes with both its exact-field and its statistical half green.
+*Exit:* the trainer-parity test below passes with both its exact-field and its statistical half green. Met: both halves pass against the Java oracle (`tools/parity/`, the implementation notes below).
 *Docs:* `grpc-training-bridge` (complete), plus a porting-notes page listing the behaviours `ref:rl/TRAINING.md` §2.8 relies on.
 
-*Implementation notes (M11, in progress):* The bridge classes are the ones M8 to M10a built, and the behaviours of `ref:rl/TRAINING.md` §2.8 are checked
+*Implementation notes (M11, in code):* The bridge classes are the ones M8 to M10a built, and the behaviours of `ref:rl/TRAINING.md` §2.8 are checked
 against the port in `docs/bridge-porting-notes.md`. Two gaps found there are closed: a skill asked for during a cast is kept and started when the running
 cast lands (`SkillCastFlow.Start` and `StartQueued`, commit `cdc30b0`), and the `using kind` condition of a character reads its weapon and armour
 (`cc472ab`), which every Power Strike, Mortal Blow and Shield Stun of an agent had been refused by. The regeneration of the reference's `CreatureStatus`
 and `PlayerStatus` is applied by `RegenerationTaskManager`: one world task that keeps each creature's due tick, three seconds from the moment a vital
 dropped, where the reference starts one task per creature. A character gets HP, MP and CP back, a monster and a summon their HP and MP, and each step is
-clamped at the maximum. The status-update broadcast is not written, the port having no such packet. The parity test itself is not run: both its halves
-need the reference Java server as the oracle, which needs its own copy of the database and a build in the reference tree, and that is an open decision.
+clamped at the maximum. The status-update broadcast is not written, the port having no such packet. The parity test is run below, with the reference Java server as the oracle on its own
+copy of the database and of the deployed tree.
 The per-character on-event flag that keeps the death penalty off an agent is not written, because the penalty, the experience loss and the drops are not
 ported; an agent loses nothing, as in the reference, and the flag waits for the penalty.
 The trainer was run against the port with `smoke_test`, then `arena_loop` (15 kills in 3.1 minutes, the counters consistent) and then one
@@ -456,7 +456,7 @@ raises the level; and `SaveState` now writes the maximum HP, MP and CP with the 
 level-raised character no longer keeps a level-1 maximum in its row. A host run with `--run-seconds 45` under a live `arena_loop` also stopped
 through the two ordered phases (the bridge, then the clients with their save) in 69 ms, which closes the shutdown-under-load part of M13.
 
-*Implementation notes (M11, parity, in code):* The parity test is `tools/parity/` (`parity_scene.py` and `parity_compare.py`, with the oracle setup in
+*Implementation notes (M11, parity, passed):* The parity test is `tools/parity/` (`parity_scene.py` and `parity_compare.py`, with the oracle setup in
 its README). The oracle is the reference server on its own copy of the database and its own copy of the deployed tree; the reference database
 `l2jmobiush5` is never written. The exact scene passes 68 checks: the maximum HP, MP and CP, the level and experience, the weapon, the item list with
 the paperdoll slots and enchant levels, the skill list, the effects and their times, the servitor and its maxima, the `Reset` invariants, a move and
