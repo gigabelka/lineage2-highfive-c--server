@@ -5,6 +5,7 @@ using L2.GameServer.Actors;
 using L2.GameServer.Items;
 using L2.GameServer.Stats;
 using L2.GameServer.Time;
+using L2.GameServer.World;
 
 namespace L2.GameServer.Combat;
 
@@ -73,6 +74,12 @@ public sealed class AttackState
 
     /// <summary>The hit that has not landed yet, or null.</summary>
     public PendingHit? Hit { get; set; }
+
+    /// <summary>
+    /// Whether the characters that see the creature have been told that it is in its automatic attack. The reference keeps the same flag on its
+    /// intelligence, and sends <c>AutoAttackStart</c> once and <c>AutoAttackStop</c> when the attack ends.
+    /// </summary>
+    public bool AutoAttacking { get; set; }
 }
 
 /// <summary>
@@ -133,6 +140,7 @@ public static class AttackFlow
         var timeAtk = (int)(500000 / attacker.PAtkSpd);
         var timeToHit = timeAtk / 2;
         var soulShot = attacker.IsChargedShot(ShotType.SoulShot);
+        var soulShotGrade = attacker is Player shooter && shooter.Inventory.Weapon is { } weapon ? (int)weapon.Template.Grade : 0;
         var rules = attacker.Combat.Rules;
         var missed = Formulas.CalcHitMiss(attacker, target);
         var shield = ShieldDefence.Failed;
@@ -175,6 +183,9 @@ public static class AttackFlow
         }
 
         attacker.Registry.Hits.Enqueue(attacker);
+
+        // The reference adds the hit to the attack packet whether it lands or misses, and broadcasts the packet as soon as the attack starts.
+        WorldVisibility.BroadcastAttack(attacker, target, damage, HitFlags(soulShot, soulShotGrade, critical, missed, shield));
         return new AttackStart(null, hit);
     }
 
@@ -198,6 +209,12 @@ public static class AttackFlow
 
         if (hit.Missed)
         {
+            // The reference's onHitTimer starts the automatic attack of a character that a blow missed as well, and starts the attacker's only on a hit.
+            if (hit.Target is Player evader)
+            {
+                evader.StartClientAutoAttack();
+            }
+
             attacker.NotifyAttackAvoid(hit.Target);
             return new AttackOutcome(Missed: true, Damage: 0, Critical: false, Shield: hit.Shield, ReflectedDamage: 0, Killed: false);
         }
@@ -214,6 +231,14 @@ public static class AttackFlow
         }
 
         target.ReduceCurrentHp(hit.DamageValue, attacker, null);
+
+        // The reference's reduceHp starts the automatic attack of the attacker and of the target it hit, unless the target died of the blow.
+        attacker.StartClientAutoAttack();
+        if (!target.IsDead)
+        {
+            target.StartClientAutoAttack();
+        }
+
         attacker.NotifyDamage(target, hit.DamageValue, hit.Critical);
         if (reflected > 0)
         {
@@ -236,6 +261,49 @@ public static class AttackFlow
 
     /// <summary>The number of game ticks a delay in milliseconds takes. The reference rounds the delays to its ticks by integer division.</summary>
     private static int ToTicks(int milliseconds) => milliseconds / GameTimeTaskManager.MillisInTick;
+
+    /// <summary>The flag of a hit made with a charged soulshot, which the weapon's grade is added to.</summary>
+    private const int HitFlagSoulShot = 0x10;
+
+    /// <summary>The flag of a critical hit.</summary>
+    private const int HitFlagCritical = 0x20;
+
+    /// <summary>The flag of a hit a shield met.</summary>
+    private const int HitFlagShield = 0x40;
+
+    /// <summary>The flag of a missed hit.</summary>
+    private const int HitFlagMiss = 0x80;
+
+    /// <summary>
+    /// The flags of a hit as the reference's <c>Hit</c> packs them for <c>Attack</c>: the soulshot with the grade of the weapon in the low bits, the
+    /// critical, the shield and the miss. The grade is the weapon's crystal type with S80 and S84 folded into S, as the reference's
+    /// <c>getCrystalTypePlus</c> reads it, which is what the port's <see cref="ItemGrade"/> holds.
+    /// </summary>
+    private static int HitFlags(bool soulShot, int soulShotGrade, bool critical, bool missed, ShieldDefence shield)
+    {
+        var flags = 0;
+        if (soulShot)
+        {
+            flags |= HitFlagSoulShot | soulShotGrade;
+        }
+
+        if (critical)
+        {
+            flags |= HitFlagCritical;
+        }
+
+        if (shield > ShieldDefence.Failed)
+        {
+            flags |= HitFlagShield;
+        }
+
+        if (missed)
+        {
+            flags |= HitFlagMiss;
+        }
+
+        return flags;
+    }
 
     private static AttackStart Refused(AttackRefusal refusal) => new(refusal, null);
 }

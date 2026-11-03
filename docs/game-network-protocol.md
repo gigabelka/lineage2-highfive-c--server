@@ -295,6 +295,9 @@ and after the kick the account can play again.
 | server to client | `0x24` | `TargetUnselected` | `TargetUnselectedPacket` | |
 | server to client | `0x18` | `StatusUpdate` | `StatusUpdatePacket` | |
 | server to client | `0xB2` | `PetInfo` | `PetInfoPacket` | |
+| server to client | `0x33` | `Attack` | `AttackPacket` | |
+| server to client | `0x25` | `AutoAttackStart` | `AutoAttackStartPacket` | |
+| server to client | `0x26` | `AutoAttackStop` | `AutoAttackStopPacket` | |
 
 - **A click.** `Action` carries the object, the point of the click (read and not checked) and the kind of click. The object must be the character's
   target or an object the character sees in its own instance. A first click selects it; a second click on an attackable creature starts the attack
@@ -304,7 +307,10 @@ and after the kick the account can play again.
   and the client is sent `TargetUnselected`. A target held by an effect stays.
 - **The target's HP.** `StatusUpdate` carries the maximum and the current HP of a creature to the characters that have selected it. `PetInfo` shows a
   servitor to its owner; another character sees it as `SummonInfo`, which is the `NpcInfo` packet with the servitor's name (`NpcInfo` in the table above).
-- The attack packets (`Attack`, `AutoAttackStart`, `AutoAttackStop`) are not ported, so the swing and the damage numbers do not reach the client yet.
+- **The swing.** `Attack` (`0x33`) carries the attacker, the target, the decided hit (the damage and the flags of the miss, the critical, the shield and the
+  soulshot), and the points of the two creatures; it goes to the attacker and to the characters that see it when the attack starts. `AutoAttackStart`
+  (`0x25`) and `AutoAttackStop` (`0x26`) name the creature and are sent once when its automatic attack starts and when the intelligence leaves the attack
+  or the creature dies. The layouts and the differences are in [visibility.md](visibility.md#a-swing).
 
 ## Items on the ground
 

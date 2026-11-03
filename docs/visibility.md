@@ -3,7 +3,7 @@
 Visibility decides what a character's client knows about the other objects: which characters, monsters, servitors and ground items it is shown, when they
 are removed, how their walks reach it, and which target it has selected and what HP the target has. This page covers milestone M3e: the packets that show a
 character, an NPC, a servitor or an item on the ground, the packet that removes one, the walk and its stop, the target packets, the status update of a
-target and the pickup of an item. The reference is
+target, the pickup of an item, and the swing with the automatic attack it starts. The reference is
 `ref:java/org/l2jmobius/gameserver/entity/World.java` (the region switch and the visible-object queries),
 `ref:java/org/l2jmobius/gameserver/entity/actor/Creature.java` (`stopMove`, `broadcastStatusUpdate`), `ref:java/org/l2jmobius/gameserver/entity/actor/Player.java`
 (`setTarget`, `doPickupItem`), `ref:java/org/l2jmobius/gameserver/entity/actor/Summon.java` (`broadcastNpcInfo`, `sendInfo`),
@@ -18,7 +18,7 @@ An object is seen by every character that stands in the 27 regions around it, in
 `WorldVisibility.VisibleFrom` collects the spawned objects of those 27 regions that share the object's instance id, except the object itself. Visibility
 is not stored per object, so there is no list of known objects to keep in step with the world.
 
-Six events send packets, and each one is an exchange between an object and the objects around it:
+Seven events send packets, and each one is an exchange between an object and the objects around it:
 
 - **A spawn.** The characters around the object are shown it, and the object is shown them. A character that enters the world is shown everything that
   stands near it at that moment. A servitor is shown to its owner as a pet and to the other characters as a summon. An item on the ground is shown as a
@@ -36,6 +36,11 @@ Six events send packets, and each one is an exchange between an object and the o
   have selected it, and to no one else. Clearing a target is shown to the character and to the characters that see it.
 - **A pickup.** The character that takes an item from the ground and the characters that see it are shown `GetItem` with the character and the item's
   point, and then the item leaves the view as any decaying object does.
+- **A swing.** The attacker and the characters that see it are shown `Attack` as soon as the attack starts, with the hit the attack has already decided:
+  the target, the damage, the flags of the miss, the critical, the shield and the soulshot, and the points of the two creatures. The first blow that
+  lands, and the character a blow is aimed at even when it misses, start the automatic attack: `AutoAttackStart` goes to the creature's own client and to
+  the characters that see it. Leaving the attack intention, and a death, send `AutoAttackStop` once. The reference's stance task sends a further stop 15
+  seconds after a character's last attack; the port sends the stop when the intelligence leaves the attack instead.
 
 A teleport changes the instance and then the position, so it runs two exchanges. The client sees the intermediate view as well, which is a few more
 packets than one exchange would send.
@@ -61,6 +66,9 @@ All of them are `ViewPacket`s: their payload does not depend on the client, so `
 | `SpawnItem` | `0x05` | `SpawnItemPacket` | An item on the ground: the object id, the item id, the point, whether it stacks, the count, then the reference's two zero ints. |
 | `DropItem` | `0x16` | `DropItemPacket` | An item that a creature has just dropped: the dropper's object id, then the item as `SpawnItem` writes it, then the reference's one. |
 | `GetItem` | `0x17` | `GetItemPacket` | A pickup: the character, the item and the point it lay at. |
+| `Attack` | `0x33` | `AttackPacket` | A swing: the attacker, the target, the damage, the flags byte (soulshot with the weapon's grade, critical, shield, miss), the attacker's point, a zero short for the hits that follow, the target's point. |
+| `AutoAttackStart` | `0x25` | `AutoAttackStartPacket` | The creature that starts its automatic attack. |
+| `AutoAttackStop` | `0x26` | `AutoAttackStopPacket` | The creature that stops its automatic attack. |
 | `ValidateLocation` | `0x79` | `ValidateLocationPacket` (existing) | The position of an object the character has selected, sent before the selection when the object is not the character itself. |
 
 The sandbox has no sitting, no mount, no private store, no cubics, no clan crest and no abnormal effect, so `CharInfo` writes the zeros the reference
@@ -113,6 +121,22 @@ read `AutoLootItemIds` or the flying rule; an `AutoLootHerbs` item goes to the i
 in the item handlers; and a picked-up item joins the inventory with a new object id, where the reference moves the item's own id, so the `GetItem` packet
 and the `InventoryUpdate` that follows it name different object ids.
 
+## A swing
+
+`AttackFlow.Start` decides the whole hit when the attack starts, as the reference's `doAttack` does, so the `Attack` packet carries the damage that will
+land half an attack later, and the client shows the swing at once. The packet goes to the attacker's own client and to the characters that see the
+attacker through the region grid, in the attacker's instance. An attack of the port carries one hit, so the count of the hits that follow the first is
+zero; the reference's dual, fist and pole attacks add a second hit there, and they are not ported.
+
+The flags are the reference's `Hit` packing: `0x10` for a soulshot with the weapon's crystal grade in the low bits, `0x20` for a critical, `0x40` for a
+shield that met the blow, and `0x80` for a miss. The grade is the weapon's, with S80 and S84 folded into S as the reference's `getCrystalTypePlus` folds
+them, so the port's `ItemGrade` gives the same number.
+
+The automatic attack is a flag on the creature, sent once with `AutoAttackStart` when the first blow of the fight lands, and sent as `AutoAttackStop`
+when the intelligence leaves the attack intention or the creature dies. The target of a blow starts the flag as well, even on a miss, as the reference's
+`onHitTimer` does. For a servitor the port broadcasts the summon's own start and stop, where the reference forwards the call to the owner's intelligence;
+the packets name the same object either way.
+
 ## The HP of a target
 
 `Creature.CurrentHp` is a property, and each change of its value sends the new HP to the characters that have selected the creature (its status
@@ -133,6 +157,9 @@ party's pet window, and the summon animation, which the value `1` (the default) 
 - `Clients/TargetServerPackets.cs`: `ActionFailed`, `MyTargetSelected`, `TargetSelected`, `TargetUnselected` and `StatusUpdate`.
 - `Clients/SummonServerPackets.cs`: `PetInfo` and `SummonInfo`.
 - `Clients/ItemServerPackets.cs`: `SpawnItem`, `DropItem` and `GetItem`.
+- `Clients/AttackServerPackets.cs`: `Attack`, `AutoAttackStart` and `AutoAttackStop`.
+- `Combat/AttackFlow.cs`: `Start` broadcasts the swing, `Tick` starts the automatic attack of a hit and of a character a blow was aimed at, and `HitFlags`
+  packs the flags of the hit.
 - `Clients/TargetClientPackets.cs`: the client's `Action` and `RequestTargetCanceld` (`GameClientOpcodes`, `GameClientPackets`).
 - `Clients/GameClientTargets.cs`: `GameClient.ClickObject` (the refusal rule and the answer) and `GameClient.CancelTarget`.
 - `Actors/PlayerTargets.cs`: `Player.SelectTarget` (the reference's `setTarget`), `Player.Click` and `Player.ForgetTarget`.
@@ -141,8 +168,10 @@ party's pet window, and the summon animation, which the value `1` (the default) 
 - `Actors/Attackable.cs`: the death drop (`GiveDrops`, `ShouldAutoLoot`, `DropOnGround`).
 - `Items/GroundItem.cs`: the item on the ground.
 - `Items/GroundItemTaskManager.cs`: the removal of an item when its time has passed.
-- `Actors/Creature.cs`: `CurrentHp` (the change and its broadcast), `LastAttacker`, the status listeners, `MoveToLocation` and `StopMove`.
-- `World/WorldVisibility.cs`: the visible set, the exchange, the spawn, the decay, the walk, the stop and the two target broadcasts.
+- `Actors/Creature.cs`: `CurrentHp` (the change and its broadcast), `LastAttacker`, the status listeners, `MoveToLocation`, `StopMove`,
+  `StartClientAutoAttack` and `StopClientAutoAttack`.
+- `World/WorldVisibility.cs`: the visible set, the exchange, the spawn, the decay, the walk, the stop, the swing, the automatic attack and the two target
+  broadcasts.
 - `World/WorldRegistry.cs`: `Spawn`, `Decay`, `Relocate` and `SetInstanceId` call the exchange; the ground-item sweep joins the world here.
 - `Actors/IPlayerNotifier.cs` and `Clients/GameClientNotifier.cs`: the notices and the packets they send. A character with no client has no notifier,
   and nothing is sent to it. A servitor is shown as `PetInfo` when its owner is the character the notifier belongs to.
@@ -159,8 +188,11 @@ party's pet window, and the summon animation, which the value `1` (the default) 
   drop chance and amount are the datapack's, without `DeathDropChanceMultiplier`, the level gap or the occurrence limit (see the `NpcDropTable` note), and
   the reference's rule that creates one item per point of a count is not read.
 - **The items a character throws away.** The port has no client packet for it and no producer; the ground item class would hold them as the monster's.
-- **The attack packets.** A client shows its own swing, its damage numbers and the animation of another's swing from `Attack` (`0x05`),
-  `AutoAttackStart` and `AutoAttackStop`, which are not ported. The M5 real-client check needs them.
+- **The second hit of a dual, fist or pole attack.** The reference adds it to the same `Attack` packet; the port's attacks carry one hit.
+- **The stance task's stop.** The reference's `AttackStanceTaskManager` keeps a creature in combat for 15 seconds after its last attack and then sends
+  another `AutoAttackStop`; the port has the stance as a timestamp and no task, so the stop comes from the intelligence.
+- **The skill packets.** A cast, its animation and its damage numbers (`MagicSkillUse`, `MagicSkillLaunched`, `MagicSkillCanceled`) are not ported; the
+  attack packets cover the physical swing only.
 - **The pets** (`PetInfo` for a pet, `PetStatusUpdate`, the pet window of the party).
 - **The arrival.** A move that arrives sends no `StopMove`: the port does not call `StopMove` when a creature arrives. The reference's behaviour on
   arrival has not been compared against a run.
@@ -182,6 +214,10 @@ party's pet window, and the summon animation, which the value `1` (the default) 
 - `GroundItemTests` covers the death drop on the ground and into the inventory, the disabled drops, the killer-less death, the pickup and its packets, the
   click that walks to the item, the removal by time and the settings.
 - `ItemPacketTests` reads the bytes of `SpawnItem`, `DropItem` and `GetItem`.
+- `AttackPacketTests` reads the bytes of `Attack`, `AutoAttackStart` and `AutoAttackStop`: the opcode, the order of the ids, the damage and the flags
+  byte, the two points, the short of the hits that follow, and the length.
+- `AttackFlowTests` covers the broadcast of the swing to the attacker and to the characters that see it and not to a character out of view, the automatic
+  attack started by a landed hit and by a miss on a character, its stop when the intelligence leaves the attack and its stop on death.
 - `NpcTemplateCollisionTests` reads the `collision` element, and a template without one has no radius and no height.
 - The loopback `TargetClientTests` clicks a monster in view, reads the four answers in order, drops the target, and checks that a click on an unknown
   object is refused.

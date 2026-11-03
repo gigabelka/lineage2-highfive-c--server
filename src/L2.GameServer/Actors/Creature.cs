@@ -241,6 +241,7 @@ public abstract class Creature(WorldRegistry registry, int objectId, string name
 
         IsDead = true;
         CurrentHp = 0;
+        StopClientAutoAttack();
         Effects.StopAllEffectsExceptThoseThatLastThroughDeath();
         Died?.Invoke(this);
         Registry.Notices.OnDeath(new DeathNotice(killer, this));
@@ -537,8 +538,45 @@ public abstract class Creature(WorldRegistry registry, int objectId, string name
     /// <summary>Whether the creature is attacking now: its attack has not ended yet, as the reference's attack end time says.</summary>
     public bool IsAttackingNow => Registry.Clock.GameTicks < Attacks.AttackEndTick;
 
-    /// <summary>The attack state: when the attack ends, when the bow is ready, when the stance ends, and the hit that is pending.</summary>
+    /// <summary>The attack state: when the attack ends, when the bow is ready, when the stance ends, the hit that is pending and whether the automatic attack is shown.</summary>
     public AttackState Attacks { get; } = new();
+
+    /// <summary>
+    /// Starts the automatic attack of the creature, as the reference's <c>clientStartAutoAttack</c> does: the first time, the creature's own client, when
+    /// it is a character, and the characters that see it are sent <c>AutoAttackStart</c>. A creature that is not in the world sets the flag and sends
+    /// nothing, as the reference keeps the flag apart from what its broadcast can reach.
+    /// </summary>
+    public void StartClientAutoAttack()
+    {
+        if (Attacks.AutoAttacking)
+        {
+            return;
+        }
+
+        Attacks.AutoAttacking = true;
+        if (IsSpawned)
+        {
+            WorldVisibility.BroadcastAutoAttackStart(this);
+        }
+    }
+
+    /// <summary>
+    /// Stops the automatic attack of the creature, as the reference's <c>clientStopAutoAttack</c> does, and tells the characters that see it with
+    /// <c>AutoAttackStop</c> once. A creature that has left the world is not told.
+    /// </summary>
+    public void StopClientAutoAttack()
+    {
+        if (!Attacks.AutoAttacking)
+        {
+            return;
+        }
+
+        Attacks.AutoAttacking = false;
+        if (IsSpawned)
+        {
+            WorldVisibility.BroadcastAutoAttackStop(this);
+        }
+    }
 
     /// <summary>The tick at which the reuse delay of each skill ends, by the skill's reuse key. A skill with no entry, or with an entry in the past, is ready.</summary>
     private readonly Dictionary<int, int> _reuseEndTicks = [];

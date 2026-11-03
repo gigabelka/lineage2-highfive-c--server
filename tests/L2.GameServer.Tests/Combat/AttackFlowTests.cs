@@ -160,6 +160,101 @@ public sealed class AttackFlowTests
         monster.Attacks.StanceEndTick.Should().Be(0, "a monster has no attack stance in this port");
     }
 
+    [Fact]
+    public void A_swing_is_shown_to_the_attacker_and_to_the_characters_that_see_it()
+    {
+        var (fixture, fighter, monster) = MeleeFight();
+        var fighterNotifier = Watch(fighter);
+        var watcher = PlayerFixtures.Create(fixture.Registry, WorldFixture.NextObjectId(), "Watcher");
+        var watcherNotifier = Watch(watcher);
+        watcher.SpawnMe(50, 0, 0);
+
+        var start = AttackFlow.Start(fighter, monster);
+
+        var flags = (start.Hit!.Missed ? 0x80 : 0) | (start.Hit.Critical ? 0x20 : 0)
+            | (start.Hit.Shield != ShieldDefence.Failed ? 0x40 : 0);
+        fighterNotifier.AttacksSeen.Should().ContainSingle().Which.Should().Be((fighter, monster, start.Hit.DamageValue, flags));
+        watcherNotifier.AttacksSeen.Should().ContainSingle().Which.Should().Be((fighter, monster, start.Hit.DamageValue, flags));
+    }
+
+    [Fact]
+    public void A_swing_out_of_view_is_not_shown_to_a_character_far_away()
+    {
+        var (fixture, fighter, monster) = MeleeFight();
+        var far = PlayerFixtures.Create(fixture.Registry, WorldFixture.NextObjectId(), "Far");
+        var farNotifier = Watch(far);
+        far.SpawnMe(30000, 0, 0);
+
+        AttackFlow.Start(fighter, monster).Started.Should().BeTrue();
+
+        farNotifier.AttacksSeen.Should().BeEmpty("the regions decide visibility, not the distance");
+    }
+
+    [Fact]
+    public void A_landed_hit_starts_the_automatic_attack_of_the_attacker_and_of_its_target()
+    {
+        var (_, fighter, monster) = MeleeFight();
+        var fighterNotifier = Watch(fighter);
+        var watcher = PlayerFixtures.Create(fighter.Registry, WorldFixture.NextObjectId(), "Watcher");
+        var watcherNotifier = Watch(watcher);
+        watcher.SpawnMe(50, 0, 0);
+        fighter.Attacks.Hit = new PendingHit(monster, 30, Critical: false, Missed: false, ShieldDefence.Failed, SoulShot: false, Ranged: false, DueTick: 0);
+
+        AttackFlow.Tick(fighter);
+
+        fighterNotifier.AutoAttackStarts.Should().Contain(fighter, "the attacker's own client is told, as the reference's broadcast reaches the attacker");
+        watcherNotifier.AutoAttackStarts.Should().Contain(new Creature[] { fighter, monster });
+    }
+
+    [Fact]
+    public void A_missed_hit_still_starts_the_automatic_attack_of_a_character_it_was_aimed_at()
+    {
+        var (_, fighter, monster) = MeleeFight();
+        var fighterNotifier = Watch(fighter);
+        monster.Attacks.Hit = new PendingHit(fighter, 0, Critical: false, Missed: true, ShieldDefence.Failed, SoulShot: false, Ranged: false, DueTick: 0);
+
+        AttackFlow.Tick(monster);
+
+        fighterNotifier.AutoAttackStarts.Should().Contain(fighter, "the reference starts the automatic attack of a character target even on a miss");
+    }
+
+    [Fact]
+    public void Leaving_the_attack_stops_the_automatic_attack_of_the_character()
+    {
+        var (_, fighter, monster) = MeleeFight();
+        var fighterNotifier = Watch(fighter);
+        fighter.Attacks.Hit = new PendingHit(monster, 30, Critical: false, Missed: false, ShieldDefence.Failed, SoulShot: false, Ranged: false, DueTick: 0);
+        AttackFlow.Tick(fighter);
+
+        fighter.Ai.SetIntentionIdle();
+
+        fighterNotifier.AutoAttackStops.Should().ContainSingle().Which.Should().BeSameAs(fighter);
+        fighter.Attacks.AutoAttacking.Should().BeFalse();
+    }
+
+    [Fact]
+    public void A_creature_that_dies_stops_its_automatic_attack_before_it_is_forgotten()
+    {
+        var (_, fighter, monster) = MeleeFight();
+        var watcher = PlayerFixtures.Create(fighter.Registry, WorldFixture.NextObjectId(), "Watcher");
+        var watcherNotifier = Watch(watcher);
+        watcher.SpawnMe(50, 0, 0);
+        monster.StartClientAutoAttack();
+        watcherNotifier.AutoAttackStarts.Should().ContainSingle().Which.Should().BeSameAs(monster);
+
+        monster.Die();
+
+        watcherNotifier.AutoAttackStops.Should().ContainSingle().Which.Should().BeSameAs(monster);
+    }
+
+    /// <summary>Gives the character a client that records what it is told.</summary>
+    private static RecordingNotifier Watch(Player player)
+    {
+        var notifier = new RecordingNotifier();
+        player.Notifier = notifier;
+        return notifier;
+    }
+
     private static void Step(WorldFixture fixture, int ticks)
     {
         for (var tick = 0; tick < ticks; tick++)

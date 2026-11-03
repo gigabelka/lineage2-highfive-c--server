@@ -74,6 +74,15 @@ internal sealed class RecordingNotifier : IPlayerNotifier
     /// <summary>The creatures the character was shown stopping.</summary>
     public List<Creature> Stops { get; } = [];
 
+    /// <summary>The swings the character was shown: the attacker, the target, the damage and the flags of the hit.</summary>
+    public List<(Creature Attacker, Creature Target, int Damage, int Flags)> AttacksSeen { get; } = [];
+
+    /// <summary>The creatures the character was told have started their automatic attack.</summary>
+    public List<Creature> AutoAttackStarts { get; } = [];
+
+    /// <summary>The creatures the character was told have stopped their automatic attack.</summary>
+    public List<Creature> AutoAttackStops { get; } = [];
+
     /// <summary>How many clicks or requests the client was refused with an <c>ActionFailed</c>.</summary>
     public int ActionFailures { get; private set; }
 
@@ -121,6 +130,12 @@ internal sealed class RecordingNotifier : IPlayerNotifier
     public void SeeMove(Creature creature, int destinationX, int destinationY, int destinationZ) => Walks.Add((creature, destinationX, destinationY, destinationZ));
 
     public void SeeStop(Creature creature) => Stops.Add(creature);
+
+    public void SeeAttack(Creature attacker, Creature target, int damage, int flags) => AttacksSeen.Add((attacker, target, damage, flags));
+
+    public void SeeAutoAttackStart(Creature creature) => AutoAttackStarts.Add(creature);
+
+    public void SeeAutoAttackStop(Creature creature) => AutoAttackStops.Add(creature);
 
     public void SendActionFailed() => ActionFailures++;
 

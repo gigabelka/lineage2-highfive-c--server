@@ -117,6 +117,66 @@ internal static class WorldVisibility
         }
     }
 
+    /// <summary>
+    /// Tells a creature's own client, when it is a character, and the characters that see it that it has swung at a target, as the reference's broadcast of
+    /// <c>Attack</c> does. The reference's broadcast reaches the attacker too.
+    /// </summary>
+    internal static void BroadcastAttack(Creature attacker, Creature target, int damage, int flags)
+    {
+        if (attacker is Player self)
+        {
+            self.Notifier?.SeeAttack(attacker, target, damage, flags);
+        }
+
+        foreach (var other in VisibleFrom(attacker))
+        {
+            if (other is Player watcher)
+            {
+                watcher.Notifier?.SeeAttack(attacker, target, damage, flags);
+            }
+        }
+    }
+
+    /// <summary>
+    /// Tells a creature's own client, when it is a character, and the characters that see it that it has started its automatic attack, as the reference's
+    /// broadcast of <c>AutoAttackStart</c> does.
+    /// </summary>
+    internal static void BroadcastAutoAttackStart(Creature creature)
+    {
+        if (creature is Player self)
+        {
+            self.Notifier?.SeeAutoAttackStart(creature);
+        }
+
+        foreach (var other in VisibleFrom(creature))
+        {
+            if (other is Player watcher)
+            {
+                watcher.Notifier?.SeeAutoAttackStart(creature);
+            }
+        }
+    }
+
+    /// <summary>
+    /// Tells a creature's own client, when it is a character, and the characters that see it that it has stopped its automatic attack, as the reference's
+    /// broadcast of <c>AutoAttackStop</c> does.
+    /// </summary>
+    internal static void BroadcastAutoAttackStop(Creature creature)
+    {
+        if (creature is Player self)
+        {
+            self.Notifier?.SeeAutoAttackStop(creature);
+        }
+
+        foreach (var other in VisibleFrom(creature))
+        {
+            if (other is Player watcher)
+            {
+                watcher.Notifier?.SeeAutoAttackStop(creature);
+            }
+        }
+    }
+
     /// <summary>Tells the characters that see a character that it has selected an object, as the reference's <c>TargetSelected</c> broadcast does. The selector is not told.</summary>
     internal static void BroadcastTargetSelected(Player selector, WorldObject target)
     {

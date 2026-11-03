@@ -27,6 +27,15 @@ internal static class GameServerOpcodes
     public const byte StopMove = 0x47;
     public const byte ActionFailed = 0x1F;
 
+    /// <summary>A creature swings at another, with the hit the attack has decided.</summary>
+    public const byte Attack = 0x33;
+
+    /// <summary>A creature starts its automatic attack, which the client shows as the stance of a fighter.</summary>
+    public const byte AutoAttackStart = 0x25;
+
+    /// <summary>A creature stops its automatic attack.</summary>
+    public const byte AutoAttackStop = 0x26;
+
     /// <summary>An item appears on the ground.</summary>
     public const byte SpawnItem = 0x05;
 

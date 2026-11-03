@@ -70,6 +70,13 @@ internal sealed class GameClientNotifier(GameClient client, Player player, Exper
 
     public void SeeStop(Creature creature) => client.WritePacket(new CreatureStopMovePacket(creature));
 
+    public void SeeAttack(Creature attacker, Creature target, int damage, int flags) =>
+        client.WritePacket(new AttackPacket(attacker, target, damage, (byte)flags));
+
+    public void SeeAutoAttackStart(Creature creature) => client.WritePacket(new AutoAttackStartPacket(creature.ObjectId));
+
+    public void SeeAutoAttackStop(Creature creature) => client.WritePacket(new AutoAttackStopPacket(creature.ObjectId));
+
     public void SendActionFailed() => client.WritePacket(new ActionFailedPacket());
 
     public void SendMyTargetSelected(Creature target, int levelDifference) =>

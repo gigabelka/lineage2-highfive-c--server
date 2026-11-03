@@ -26,6 +26,13 @@ public abstract class AbstractAi(Creature actor)
     /// </summary>
     public virtual void SetIntention(Intention intention, Creature? target)
     {
+        // Leaving the attack stops the client's automatic attack, as the reference's setIntentionIdle, setIntentionActive, the move and the follow do. The
+        // reference's stance task sends a further stop 15 seconds after a character's last attack; the port sends this one instead.
+        if (intention != Intention.Attack)
+        {
+            Actor.StopClientAutoAttack();
+        }
+
         Intention = intention;
         Target = intention == Intention.Attack ? target : null;
     }

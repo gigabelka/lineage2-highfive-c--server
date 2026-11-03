@@ -132,6 +132,18 @@ public interface IPlayerNotifier
     /// <summary>Tells the character that another creature has stopped where it stands, as the reference's <c>StopMove</c> does.</summary>
     void SeeStop(Creature creature);
 
+    /// <summary>
+    /// Tells the character that a creature has swung at another, as the reference's <c>Attack</c> does; the attacker and the characters that see it are told.
+    /// The flags carry the miss, the critical, the shield and the soulshot with the grade of the weapon, packed as the reference's <c>Hit</c> packs them.
+    /// </summary>
+    void SeeAttack(Creature attacker, Creature target, int damage, int flags);
+
+    /// <summary>Tells the character that a creature has started its automatic attack, as the reference's <c>AutoAttackStart</c> does.</summary>
+    void SeeAutoAttackStart(Creature creature);
+
+    /// <summary>Tells the character that a creature has stopped its automatic attack, as the reference's <c>AutoAttackStop</c> does.</summary>
+    void SeeAutoAttackStop(Creature creature);
+
     /// <summary>Tells the client that a click or a request was refused, as the reference's <c>ActionFailed</c> does, so that it leaves its waiting state.</summary>
     void SendActionFailed();
 
