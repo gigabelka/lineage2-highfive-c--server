@@ -39,10 +39,11 @@ internal static class GameClientOpcodes
     public const byte RequestBypassToServer = 0x23;
     public const byte Say2 = 0x49;
     public const byte SendBypassBuildCmd = 0x74;
+    public const byte RequestSkillCoolTime = 0xA6;
 }
 
-/// <summary>One row of the dispatch table: the state the packet is allowed in, and the factory of the packet.</summary>
-internal sealed record GameClientPacketEntry(GameClientState State, Func<ReadablePacket<GameClient>> Create);
+/// <summary>One row of the dispatch table: the state the packet is allowed in, the factory of the packet, and a second state it is allowed in, if any.</summary>
+internal sealed record GameClientPacketEntry(GameClientState State, Func<ReadablePacket<GameClient>> Create, GameClientState? AlsoIn = null);
 
 /// <summary>
 /// The dispatch table. The first level is the opcode byte. <c>0xD0</c> opens a second level keyed by the <c>u16</c> that follows it. A packet that
@@ -82,9 +83,10 @@ internal static class GameClientPackets
         [GameClientOpcodes.SendBypassBuildCmd] = new(GameClientState.InGame, () => new SendBypassBuildCmdPacket()),
         [GameClientOpcodes.RequestBypassToServer] = new(GameClientState.InGame, () => new BypassToServerPacket()),
         [GameClientOpcodes.Say2] = new(GameClientState.InGame, () => new Say2Packet()),
+        [GameClientOpcodes.RequestSkillCoolTime] = new(GameClientState.InGame, () => new RequestSkillCoolTimePacket()),
     };
 
-    /// <summary>The extended packets the port reads: the second password of the character selection.</summary>
+    /// <summary>The extended packets the port reads: the second password of the character selection, the enchants and the window requests of the world.</summary>
     public static readonly IReadOnlyDictionary<ushort, GameClientPacketEntry> Extended = new Dictionary<ushort, GameClientPacketEntry>
     {
         [ExtendedGameClientOpcodes.RequestEx2ndPasswordCheck] = new(GameClientState.Authenticated, () => new RequestEx2ndPasswordCheckPacket()),
@@ -95,6 +97,12 @@ internal static class GameClientPackets
         [ExtendedGameClientOpcodes.RequestExCancelEnchantItem] = new(GameClientState.InGame, () => new RequestExCancelEnchantItemPacket()),
         [ExtendedGameClientOpcodes.RequestExEnchantItemAttribute] = new(GameClientState.InGame, () => new RequestExEnchantItemAttributePacket()),
         [ExtendedGameClientOpcodes.RequestExRemoveItemAttribute] = new(GameClientState.InGame, () => new RequestExRemoveItemAttributePacket()),
+        // The client sends these three right after the character selection, before the enter-world packet, and again once it is in the world. Their
+        // replies do not depend on the character, so both states are answered.
+        [ExtendedGameClientOpcodes.RequestManorList] = new(GameClientState.InGame, () => new RequestManorListPacket(), GameClientState.Entering),
+        [ExtendedGameClientOpcodes.RequestKeyMapping] = new(GameClientState.InGame, () => new RequestKeyMappingPacket(), GameClientState.Entering),
+        [ExtendedGameClientOpcodes.RequestSaveInventoryOrder] = new(GameClientState.InGame, () => new RequestSaveInventoryOrderPacket()),
+        [ExtendedGameClientOpcodes.RequestAllFortressInfo] = new(GameClientState.InGame, () => new RequestAllFortressInfoPacket(), GameClientState.Entering),
     };
 }
 

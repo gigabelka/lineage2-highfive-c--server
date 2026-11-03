@@ -66,6 +66,9 @@ internal static class GameServerOpcodes
     /// <summary>The skills the character knows, sent on entry and after a skill is learned or taken away.</summary>
     public const byte SkillList = 0x5F;
 
+    /// <summary>The skills that are still in their reuse delay, with the time left.</summary>
+    public const byte SkillCoolTime = 0xC7;
+
     /// <summary>The items the character may deposit, with the Adena it carries, sent when a warehouse's deposit window opens.</summary>
     public const byte WareHouseDepositList = 0x41;
 

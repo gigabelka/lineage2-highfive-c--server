@@ -54,6 +54,21 @@ public sealed class PlayerInventory : ItemContainer
     public IReadOnlyList<ItemTemplate> WornTemplates =>
         _wornTemplates ??= Items.Where(item => item.IsEquipped).Select(item => item.Template).ToList();
 
+    /// <summary>
+    /// Puts the items of the bag in the order the client reports, as the place of each one. An item that is not in this inventory, or that is not in the bag
+    /// but worn, keeps its place. The place is saved with the item.
+    /// </summary>
+    public void ApplyBagOrder(IEnumerable<(int ObjectId, int Order)> order)
+    {
+        foreach (var (objectId, place) in order)
+        {
+            if (FindByObjectId(objectId) is { Location: ItemLocation.Inventory } item)
+            {
+                item.Slot = place;
+            }
+        }
+    }
+
     /// <summary>The item worn in a paperdoll slot, or null when the slot is empty.</summary>
     public ItemInstance? ItemInSlot(int slot) => Items.FirstOrDefault(item => item.IsEquipped && item.Slot == slot);
 

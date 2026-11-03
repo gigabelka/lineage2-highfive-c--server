@@ -70,8 +70,25 @@ by one until a client session has shown which the client really sends, and that 
 | Seven signs, Olympiad, duels, observers, community board | `RequestSevenSignsInfo`, `RequestOlympiadMatchList`, `RequestDuelStart`, `RequestJoinPartyRoom` | Optional or dropped milestones (O1, O2). |
 | Crates, fishing, airships, doors and the rest | `RequestOpenCrate`, `RequestFishingSkillList`, `RequestExGetOnAirShip` | Dropped with the content they read. |
 
-The client also sends a handful of setup packets on entering the world (`RequestKeyMapping`, `RequestManorList`, the item-aura and tutorial
-messages). The port ignores them like the rest, and logs each once.
+The client also sends a handful of setup packets on entering the world. The port answers the five that the sessions below showed
+(`RequestKeyMapping`, `RequestManorList`, `RequestSkillCoolTime`, `RequestAllFortressInfo` and `RequestSaveInventoryOrder`) and ignores the rest
+(the item-aura and tutorial messages), logging each once.
+
+### Observed in the first client sessions (2026-11-04)
+
+A real client logged in, entered the world and stayed a short while, three times. The log named five packets that the dispatch table did not hold,
+all five in the reference's tables. The port now answers each one in the state `InGame`. A third session showed that the client sends
+`RequestManorList`, `RequestKeyMapping` and `RequestAllFortressInfo` earlier, right after the character selection and before the enter-world packet,
+while the client is in `Entering` and has no character yet. The port answers those three in `Entering` too, because their replies do not depend on the
+character. The reference answers only `RequestKeyMapping` there and drops the other two silently; answering them is a harmless difference.
+
+| Packet | Reference name | The port's answer |
+|---|---|---|
+| `0xD0 0x0001` | `RequestManorList` | `ExSendManorList` (`0xFE 0x22`): the nine castles of the map, with their lower-cased names. The port has no castles; the window opens. |
+| `0xD0 0x0021` | `RequestKeyMapping` | `ExUISetting` (`0xFE 0x70`) with a zero length: no bindings are stored, so the client keeps its own. The reference's `StoreCharUiSettings` switch (`Player.ini`, default `True`) is not read: the port always answers. |
+| `0xA6` | `RequestSkillCoolTime` | `SkillCoolTime` (`0xC7`): the skills that are still in their reuse delay, from `Creature.ActiveSkillReuses`. The delays are not saved across a relog, so the list at enter world is empty. |
+| `0xD0 0x0024` | `RequestSaveInventoryOrder` | No reply. `PlayerInventory.ApplyBagOrder` sets the place of each item in the bag (at most 125 entries, as the client's limit); a worn item or an unknown id is skipped. The place is the item's `loc_data` and is saved with it. |
+| `0xD0 0x003D` | `RequestAllFortressInfo` | `ExShowFortressInfo` (`0xFE 0x15`) with an empty list: no fortresses. |
 
 ## The review
 

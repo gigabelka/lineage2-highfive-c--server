@@ -46,6 +46,7 @@ to rewrite. Those files still carry the citation until they are reviewed; the re
 | `src/L2.GameServer/Administration/AdminServerInfo.cs` | `handlers/chat/commands/admin/AdminServerInfo.java` | behaviour | Pending (header says behaviour only) |
 | `src/L2.GameServer/Administration/AdminSummon.cs` | `handlers/chat/commands/admin/AdminSummon.java` | behaviour | Pending (header says behaviour only) |
 | `src/L2.GameServer/Clients/GameClient.cs` | `network/GameClient.java` | behaviour | Pending |
+| `src/L2.GameServer/Clients/EnterWorldSetupPackets.cs`, `GameClientSetup.cs` | `clientpackets/{RequestManorList,RequestKeyMapping,RequestAllFortressInfo,RequestSaveInventoryOrder}.java`, `serverpackets/{ExSendManorList,ExShowFortressInfo}.java` | behaviour | Written as a rewrite on 2026-11-04 (header `Reimplemented from the behaviour of`); the bag order lives in `PlayerInventory.ApplyBagOrder`, pinned by `EnterWorldSetupPacketTests` |
 | `src/L2.GameServer/Clients/GameClientFreight.cs` | `handlers/bypass/npc/Freight.java` and the package packets | behaviour | Pending (GPL header already) |
 | `src/L2.GameServer/Data/ArmorSets.cs` | `data/xml/ArmorSetData.java` | behaviour | Pending |
 | `src/L2.GameServer/Data/BaseStatBonus.cs` | `mechanics/stats/BaseStat.java` | fact | Pending review |

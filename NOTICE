@@ -109,3 +109,9 @@ src/L2.GameServer/Clients/SecondaryAuthPackets.cs) follows reference files that 
 data/xml/SecondaryAuthData.java, security/SecondaryPasswordAuth.java, the network/clientpackets/RequestEx2ndPassword*.java and the
 network/serverpackets/Ex2ndPassword*.java. The configuration and the XSD are copied from the reference. The port's files carry the MIT header,
 pending the same licensing decision; see PLAN.md (Licensing).
+
+The setup requests of the client (src/L2.GameServer/Clients/EnterWorldSetupPackets.cs and GameClientSetup.cs) were written on 2026-11-04 from the
+behaviour of network/clientpackets/RequestManorList.java, RequestKeyMapping.java, RequestAllFortressInfo.java and RequestSaveInventoryOrder.java and
+network/serverpackets/ExSendManorList.java and ExShowFortressInfo.java, which carry the GNU General Public License header; their structure is the port's
+own (the bag order is PlayerInventory.ApplyBagOrder). The packets that follow MIT sources (SkillCoolTime, ExUISetting and RequestSkillCoolTime) are
+ported. The files carry the MIT header; see docs/licensing-rewrite.md and PLAN.md (Licensing).

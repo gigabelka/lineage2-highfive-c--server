@@ -578,27 +578,51 @@ public abstract class Creature(WorldRegistry registry, int objectId, string name
         }
     }
 
-    /// <summary>The tick at which the reuse delay of each skill ends, by the skill's reuse key. A skill with no entry, or with an entry in the past, is ready.</summary>
-    private readonly Dictionary<int, int> _reuseEndTicks = [];
+    /// <summary>
+    /// A skill's reuse delay: the skill, the delay it was started with, and the tick at which it ends. The skill and the total are kept for the client's
+    /// cooldown list, which names each skill and shows how much of the delay is left.
+    /// </summary>
+    /// <param name="SkillId">The skill's id.</param>
+    /// <param name="SkillLevel">The skill's level.</param>
+    /// <param name="TotalMilliseconds">The delay the skill was started with, as the client shows the whole of it.</param>
+    /// <param name="EndTick">The game tick at which the delay ends.</param>
+    public readonly record struct SkillReuse(int SkillId, int SkillLevel, int TotalMilliseconds, int EndTick);
+
+    /// <summary>The reuse delay of each skill, by the skill's reuse key. A skill with no entry, or with an entry in the past, is ready.</summary>
+    private readonly Dictionary<int, SkillReuse> _reuses = [];
 
     /// <summary>Whether the skill is still in its reuse delay, so the creature cannot cast it yet.</summary>
-    public bool IsSkillDisabled(Skill skill) => _reuseEndTicks.TryGetValue(skill.ReuseKey, out var endTick) && Registry.Clock.GameTicks < endTick;
+    public bool IsSkillDisabled(Skill skill) => _reuses.TryGetValue(skill.ReuseKey, out var reuse) && Registry.Clock.GameTicks < reuse.EndTick;
 
     /// <summary>
     /// Starts the reuse delay of a skill, in milliseconds. The delay ends on the game tick that many milliseconds later, rounded down to a whole tick, as the
     /// reference's timestamps are read.
     /// </summary>
     public void DisableSkill(Skill skill, int reuseMilliseconds) =>
-        _reuseEndTicks[skill.ReuseKey] = Registry.Clock.GameTicks + (reuseMilliseconds / GameTimeTaskManager.MillisInTick);
+        _reuses[skill.ReuseKey] = new SkillReuse(
+            skill.Id,
+            skill.Level,
+            reuseMilliseconds,
+            Registry.Clock.GameTicks + (reuseMilliseconds / GameTimeTaskManager.MillisInTick));
 
     /// <summary>The milliseconds left in the reuse delay of a skill, or zero when it is ready.</summary>
     public int SkillRemainingReuseMs(Skill skill) =>
-        _reuseEndTicks.TryGetValue(skill.ReuseKey, out var endTick)
-            ? Math.Max(0, (endTick - Registry.Clock.GameTicks) * GameTimeTaskManager.MillisInTick)
+        _reuses.TryGetValue(skill.ReuseKey, out var reuse)
+            ? Math.Max(0, (reuse.EndTick - Registry.Clock.GameTicks) * GameTimeTaskManager.MillisInTick)
             : 0;
 
+    /// <summary>The reuse delays that have not ended, each with the milliseconds left, as the client's cooldown list shows them.</summary>
+    public IReadOnlyList<(SkillReuse Reuse, int RemainingMilliseconds)> ActiveSkillReuses()
+    {
+        var ticks = Registry.Clock.GameTicks;
+        return _reuses.Values
+            .Where(reuse => ticks < reuse.EndTick)
+            .Select(reuse => (reuse, (reuse.EndTick - ticks) * GameTimeTaskManager.MillisInTick))
+            .ToList();
+    }
+
     /// <summary>Clears every reuse delay, so that every skill is ready. A bridge episode starts from this state.</summary>
-    public void ResetSkillReuse() => _reuseEndTicks.Clear();
+    public void ResetSkillReuse() => _reuses.Clear();
 
     /// <summary>The MP a cast of the skill takes at its start: the reference's getMpInitialConsume, through the MP consumption function.</summary>
     public int MpInitialConsumeOf(Skill skill) => (int)CalcStat(Stat.MpConsume, skill.MpInitialConsume, null, skill);

@@ -611,7 +611,7 @@ public sealed partial class GameClient : Client<GameClient>, IFloodProtectedClie
             return null;
         }
 
-        if (entry.State != _state)
+        if (entry.State != _state && entry.AlsoIn != _state)
         {
             _services.Ignored.Record(label, $"sent in the {_state} state", _services.PacketDebug?.DebugUnknownPackets ?? true);
             return null;

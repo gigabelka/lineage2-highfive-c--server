@@ -431,11 +431,32 @@ differences are in [visibility.md](visibility.md#items-on-the-ground).
 - **The changes.** A draw or a removal answers with `InventoryUpdate` (the dyes and the Adena), `HennaInfo`, `UserInfo` and a line.
 - **The character's info.** `UserInfo` sends the calculated attributes, so a henna's change shows there; the reference does the same.
 
+## The window requests of the world
+
+The client asks for five things when it enters the world and opens its windows. They were found in the first client sessions
+([appendix B](appendix-b-client-packets.md#observed-in-the-first-client-sessions-2026-11-04)); the code is `Clients/EnterWorldSetupPackets.cs` and
+`GameClientSetup.cs`. All five are read in `InGame`. The first three below are read in `Entering` too (the client sends them right after the
+character selection) and answered without a character; the cooldowns and the bag order need one, and a request for them from a client with none is
+ignored.
+
+- **`RequestManorList`** (`0xD0 0x01`) is answered with `ExSendManorList` (`0xFE 0x22`): the count and, for each of the nine castles, the id and the
+  lower-cased name.
+- **`RequestKeyMapping`** (`0xD0 0x21`) is answered with `ExUISetting` (`0xFE 0x70`), whose length is zero: the port stores no bindings.
+- **`RequestSkillCoolTime`** (`0xA6`) is answered with `SkillCoolTime` (`0xC7`): for each skill in its reuse delay, the id, the level, the whole delay and
+  the time left, both in seconds, the time left at least one.
+- **`RequestAllFortressInfo`** (`0xD0 0x3D`) is answered with `ExShowFortressInfo` (`0xFE 0x15`), an empty list.
+- **`RequestSaveInventoryOrder`** (`0xD0 0x24`) has no reply. It carries a count, held at 125, and that many pairs of an object id and a place. The
+  place is written to each item that is in the bag.
+
+`Creature` keeps, for the cooldown list, the skill id, its level and the delay with each reuse entry (`Creature.SkillReuse`), not only the tick it ends.
+
 ## The dispatch table
 
-`GameClientPackets` maps the opcode byte to a row: the state the packet is allowed in, and the packet's factory. An opcode of `0xD0` opens a
+`GameClientPackets` maps the opcode byte to a row: the state the packet is allowed in, the packet's factory, and, for a few rows, a second state
+(`AlsoIn`). An opcode of `0xD0` opens a
 second level keyed by the `u16` that follows; it holds the three second-password packets (`0x93`, `0x94`, `0x95`), which are read in the
-Authenticated state, and the enchant's target and support packets (`0x4C`, `0x4D`), which are read in InGame. The reference's third level, `0x51`
+Authenticated state, the enchant's target and support packets (`0x4C`, `0x4D`), and the window requests of the world (`0x01`, `0x21`, `0x24`,
+`0x3D`), which are read in InGame. The reference's third level, `0x51`
 with an `i32` sub-id for the bookmarks, is added with the first packet that needs it.
 
 A packet is ignored, and never answered with a disconnect, when:
@@ -448,6 +469,8 @@ review in M13: every opcode the client sends is either implemented or listed as 
 
 ## Deviations from the reference
 
+- **The manor list and the fortress list in `Entering`.** The reference drops `RequestManorList` and `RequestAllFortressInfo` in that state; the port
+  answers them, because the real client sends them there and the replies need no character.
 - **The play check without a link.** The reference queues the request while the link is down, which sends nothing, and the client waits.
   The port disconnects the client, so the client does not wait for an answer that cannot come.
 - **One table for the accounts.** The reference keeps the waiting clients and the clients in game in two structures and removes a waiting

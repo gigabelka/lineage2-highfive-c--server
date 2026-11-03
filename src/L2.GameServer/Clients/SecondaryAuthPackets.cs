@@ -28,6 +28,18 @@ internal static class ExtendedGameClientOpcodes
 
     /// <summary>The client asks to take an elemental attribute off an item, paying the window's price.</summary>
     public const ushort RequestExRemoveItemAttribute = 0x23;
+
+    /// <summary>The client asks for the castles of the manor window.</summary>
+    public const ushort RequestManorList = 0x01;
+
+    /// <summary>The client asks for the key bindings the server stored.</summary>
+    public const ushort RequestKeyMapping = 0x21;
+
+    /// <summary>The client reports the order of the items in its bag.</summary>
+    public const ushort RequestSaveInventoryOrder = 0x24;
+
+    /// <summary>The client asks for the fortresses of the siege window.</summary>
+    public const ushort RequestAllFortressInfo = 0x3D;
 }
 
 /// <summary>The second-level ids of the extended server packets the port writes.</summary>
@@ -57,6 +69,15 @@ internal static class ExtendedGameServerOpcodes
 
     /// <summary>The time an item stays disabled by its reuse delay or by its shared group.</summary>
     public const ushort ExUseSharedGroupItem = 0x4A;
+
+    /// <summary>The castles of the manor window.</summary>
+    public const ushort ExSendManorList = 0x22;
+
+    /// <summary>The key bindings the server stored for the character.</summary>
+    public const ushort ExUiSetting = 0x70;
+
+    /// <summary>The fortresses of the siege window.</summary>
+    public const ushort ExShowFortressInfo = 0x15;
 }
 
 /// <summary>

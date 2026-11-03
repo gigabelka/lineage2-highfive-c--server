@@ -152,6 +152,11 @@ the list is empty and the exit check cannot be closed by observation. What the p
 opcodes that the port knowingly ignores because their subsystem is out of scope. A client session against this build is the remaining check;
 until then the `Opcode review:` block of a run is the record to read.
 
+The first client session (2026-11-04) has been run, and it logged four ignored packets: `0xD0 0x0001`, `0xD0 0x0021`, `0xA6` and `0xD0 0x0024`.
+A second session added `0xD0 0x003D`. All five are now answered, as [appendix B](appendix-b-client-packets.md#observed-in-the-first-client-sessions-2026-11-04)
+describes, and no longer reach the ignored list. A third session (00:22) showed that `0xD0 0x0001`, `0x0021` and `0x003D` come in the `Entering` state, before the
+enter-world packet; those three are read in both states. The sessions were short, so the list is not yet the whole of what a client sends.
+
 ## Found on the way
 
 Writing [appendix C](appendix-c-server-packets.md) showed that `UserInfo` wrote zero in the ten fields after the paperdoll — P. Atk., both attack
