@@ -71,4 +71,4 @@ The packet itself is M3d. The decision is a pure function so that each branch ca
 - One movement task at 100 ms for every creature. The reference runs players at 50 ms in their own pool.
 - A move that arrives is cleared at once. The reference keeps it until the next move, so its `isMoving` reads true after arrival.
 - Keyboard movement (the cursor-key path of `ValidatePosition`) is not ported; it arrives with the client packets of M3d.
-- No broadcast of the move. The reference sends `MoveToLocation` and `StopMove` to the players who see the creature; the packets are M3d.
+- The broadcast of the move: `MoveToLocation` and `StopMove` go to the characters that see the creature, from M3e (see [visibility.md](visibility.md)).

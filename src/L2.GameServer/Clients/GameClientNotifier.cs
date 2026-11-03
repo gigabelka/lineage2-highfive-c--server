@@ -7,6 +7,7 @@
 using L2.GameServer.Actors;
 using L2.GameServer.Data;
 using L2.GameServer.Items;
+using L2.GameServer.World;
 using L2.Network.Packets;
 
 namespace L2.GameServer.Clients;
@@ -28,6 +29,32 @@ internal sealed class GameClientNotifier(GameClient client, Player player, Exper
     public void SendItems() => client.WritePacket(new ItemListPacket(player.Inventory.Items, showWindow: true));
 
     public void SendUserInfo() => client.WritePacket(new UserInfoPacket(player, experience));
+
+    public void SeeObject(WorldObject obj)
+    {
+        switch (obj)
+        {
+            case Player other:
+                client.WritePacket(new CharInfoPacket(other));
+                break;
+            case Npc npc:
+                client.WritePacket(new NpcInfoPacket(npc, npc is Attackable));
+                break;
+        }
+    }
+
+    public void ForgetObject(WorldObject obj)
+    {
+        if (obj is Player or Npc)
+        {
+            client.WritePacket(new DeleteObjectPacket(obj.ObjectId));
+        }
+    }
+
+    public void SeeMove(Creature creature, int destinationX, int destinationY, int destinationZ) =>
+        client.WritePacket(new CreatureMoveToLocationPacket(creature, destinationX, destinationY, destinationZ));
+
+    public void SeeStop(Creature creature) => client.WritePacket(new CreatureStopMovePacket(creature));
 
     public void SendSkillList() => client.WritePacket(new SkillListPacket(player));
 

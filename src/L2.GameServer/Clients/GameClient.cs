@@ -248,6 +248,7 @@ public sealed partial class GameClient : Client<GameClient>, IFloodProtectedClie
         try
         {
             player = _services.Loader.Load(character);
+            player.Notifier = new GameClientNotifier(this, player, _services.Data.Experience, _services.Data.Elementals);
             player.SpawnMe(player.X, player.Y, player.Z);
         }
         catch (Exception exception) when (exception is not OperationCanceledException)
@@ -258,7 +259,6 @@ public sealed partial class GameClient : Client<GameClient>, IFloodProtectedClie
         }
 
         Player = player;
-        player.Notifier = new GameClientNotifier(this, player, _services.Data.Experience, _services.Data.Elementals);
         RestoreSummon(player);
         _state = GameClientState.InGame;
         WritePacket(new UserInfoPacket(player, _services.Data.Experience));

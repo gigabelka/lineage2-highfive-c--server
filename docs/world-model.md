@@ -77,7 +77,7 @@ Two consequences follow. An object in an inactive region is still visible: activ
 can hold objects at the same coordinates without seeing each other, because the regions are shared and the filter compares instance ids.
 
 The reference's region switch sends delete-object packets to the old neighbourhood without an instance check. The port's switch will
-filter by instance too, when the packets arrive in M3d. Nothing sends packets yet, so the question does not arise in this milestone.
+filter by instance too, and M3e sends the packets (see [visibility.md](visibility.md)).
 
 ## Concurrency
 
@@ -88,7 +88,7 @@ locked together. A creature's movement lock is taken before region locks, never 
 ## Deviations from the reference
 
 - The grid is built lazily (see above).
-- Visibility is a query, not a broadcast: the packet helpers of M3d will take the same iteration.
+- Visibility is a query, not a broadcast: the packet helpers of M3e (`WorldVisibility`) take the same iteration.
 - The region neighbour counter is not kept, because nothing reads it without geodata.
 - Object types are the class hierarchy, not the 87-value enum.
 - A failed spawn is refused before any state change; the reference's spawn sets fields first.

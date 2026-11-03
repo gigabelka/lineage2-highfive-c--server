@@ -125,6 +125,11 @@ character with a clan id in a copied database is deleted like any other. The pla
 |---|---|---|---|---|
 | client to server | `0x11` | `EnterWorld` | `EnterWorldPacket` | Entering |
 | server to client | `0x32` | `UserInfo` | `UserInfoPacket` | |
+| server to client | `0x31` | `CharInfo` | `CharInfoPacket` | |
+| server to client | `0x0C` | `NpcInfo` | `NpcInfoPacket` | |
+| server to client | `0x08` | `DeleteObject` | `DeleteObjectPacket` | |
+| server to client | `0x2F` | `MoveToLocation` | `CreatureMoveToLocationPacket` | |
+| server to client | `0x47` | `StopMove` | `CreatureStopMovePacket` | |
 | server to client | `0x11` | `ItemList` | `ItemListPacket` | |
 | server to client | `0xE5` | `HennaInfo` | `HennaInfoPacket` | |
 | server to client | `0x5F` | `SkillList` | `SkillListPacket` | |
@@ -276,7 +281,7 @@ and after the kick the account can play again.
   answered with the place the server has, sent as `TeleportToLocation`. The reference answers a bad height with its last server position; the port
   keeps no older place, so it sends the current one.
 - The walk itself runs on the movement task of the host (M3c). These packets start the walk, stop it and check the place the client reports. The
-  walk is not sent to other characters, because no other character is shown yet (see [Not in this part](#not-in-this-part)).
+  walk is sent to the characters that see the walker, from M3e (see [visibility.md](visibility.md)).
 
 ## Items and the enchant
 
@@ -428,7 +433,7 @@ review in M13: every opcode the client sends is either implemented or listed as 
 - **The other enter-world packets.** The reference's `EnterWorld` sends the shortcuts, the status of the character, friends, quests and messages too.
   The hennas (`HennaInfo`, M9b) and the skills (`SkillList`) are sent; the milestones that add the other systems send theirs.
 - **The walk as others see it.** `MoveToLocation` (`0x2F`) and `StopMove` (`0x47`) to the characters that see the walker come with the packets that
-  show other characters. No other character is shown yet, and no packet of the port shows another object; PLAN.md records the gap after M13.
+  show other characters, and M3e sends them (see [visibility.md](visibility.md)). Items, summons and the status broadcast are not shown yet.
 - **Restore** (`CharacterRestore`, `0x7B`), and the clan checks of the deletion, which need clans (see above).
 - **The other `character_*` tables.** Shortcuts and the rest are removed with a character by the milestones that fill them. The store removes
   the character row and the items it owns; the skills and the hennas are written and read, and a deletion removes them with the character.

@@ -27,10 +27,10 @@ contract itself is in [grpc-training-bridge.md](grpc-training-bridge.md).
 
 These are not in the list above, but they change what the trainer sees. Each one has a milestone or a reason in its page.
 
-- **Death penalty, experience loss and player drops.** The reference's `AgentFactory` calls `setOnEvent(true)` on each agent. That switches off the
+- **Death penalty, experience loss and player drops (out of scope).** The reference's `AgentFactory` calls `setOnEvent(true)` on each agent. That switches off the
   death experience penalty (the shipped `Delevel` is on), the drops on death and the death-penalty buffs, for that character only. The port has none
-  of the three for anyone. An agent therefore loses no experience and drops nothing, as in the reference, but the per-character flag that would keep
-  them off does not exist, and it cannot be added until the penalty is written for ordinary characters.
+  of the three for anyone. An agent therefore loses no experience and drops nothing, as in the reference. The per-character flag that would keep
+  them off is not written, because the three are out of scope by decision.
 - **The servitor** does not gain experience (M10a, [pets-and-summons.md](pets-and-summons.md)).
 - **Skill damage** is not an event on either server (see [grpc-training-bridge.md](grpc-training-bridge.md#events)). This is parity, so it is kept.
 

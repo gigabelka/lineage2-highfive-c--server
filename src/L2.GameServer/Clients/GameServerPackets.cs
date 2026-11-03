@@ -20,6 +20,11 @@ internal static class GameServerOpcodes
     public const byte TeleportToLocation = 0x22;
     public const byte ValidateLocation = 0x79;
     public const byte UserInfo = 0x32;
+    public const byte CharInfo = 0x31;
+    public const byte NpcInfo = 0x0C;
+    public const byte DeleteObject = 0x08;
+    public const byte MoveToLocation = 0x2F;
+    public const byte StopMove = 0x47;
     public const byte CharacterSelectionInfo = 0x09;
     public const byte LoginFail = 0x0A;
     public const byte CharacterSelected = 0x0B;

@@ -1,5 +1,6 @@
 using L2.GameServer.Actors;
 using L2.GameServer.Items;
+using L2.GameServer.World;
 
 namespace L2.GameServer.Tests.Support;
 
@@ -58,6 +59,18 @@ internal sealed class RecordingNotifier : IPlayerNotifier
     /// <summary>The changes of each inventory update.</summary>
     public List<IReadOnlyList<ItemUpdate>> ItemChanges { get; } = [];
 
+    /// <summary>The objects the character was shown when they came into view, in order.</summary>
+    public List<WorldObject> ObjectsSeen { get; } = [];
+
+    /// <summary>The objects the character was told to forget when they left its view, in order.</summary>
+    public List<WorldObject> ObjectsForgotten { get; } = [];
+
+    /// <summary>The walks the character was shown: the creature, and the point it walks to.</summary>
+    public List<(Creature Creature, int X, int Y, int Z)> Walks { get; } = [];
+
+    /// <summary>The creatures the character was shown stopping.</summary>
+    public List<Creature> Stops { get; } = [];
+
     public void SendHtml(string html) => Pages.Add(html);
 
     public void SendMessage(string message) => Messages.Add(message);
@@ -77,6 +90,14 @@ internal sealed class RecordingNotifier : IPlayerNotifier
     public void SendEnchantResult(EnchantResultCode code) => EnchantResults.Add(code);
 
     public void SendCalculator(int calculatorId) => Calculators.Add(calculatorId);
+
+    public void SeeObject(WorldObject obj) => ObjectsSeen.Add(obj);
+
+    public void ForgetObject(WorldObject obj) => ObjectsForgotten.Add(obj);
+
+    public void SeeMove(Creature creature, int destinationX, int destinationY, int destinationZ) => Walks.Add((creature, destinationX, destinationY, destinationZ));
+
+    public void SeeStop(Creature creature) => Stops.Add(creature);
 
     public void SendDice(int objectId, int itemId, int number, int x, int y, int z) => Dice.Add((objectId, itemId, number, x, y, z));
 

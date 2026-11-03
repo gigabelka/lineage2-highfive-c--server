@@ -238,6 +238,8 @@ public sealed class WorldRegistry
         {
             creature.RevalidateZone(force: true);
         }
+
+        WorldVisibility.ShowToNearby(obj);
     }
 
     /// <summary>Removes an object from the world and from its region. An NPC and a summon also leave their instance; a player keeps its occupancy until it is moved, and its summon leaves with it.</summary>
@@ -254,6 +256,7 @@ public sealed class WorldRegistry
             Decay(summon);
         }
 
+        WorldVisibility.HideFromNearby(obj);
         obj.IsSpawned = false;
         obj.Region?.RemoveVisibleObject(obj);
         obj.Region = null;
@@ -279,12 +282,19 @@ public sealed class WorldRegistry
         var newRegion = obj.IsSpawned
             ? Grid.Find(x, y, z) ?? throw new ArgumentOutOfRangeException(nameof(x), x, "The position is outside the map.")
             : null;
-        obj.SetPosition(x, y, z);
         if (newRegion is not null && newRegion != obj.Region)
         {
+            // What the object sees follows its region, so the characters on both sides of the switch are told, as the reference's region switch does.
+            var before = WorldVisibility.VisibleFrom(obj);
+            obj.SetPosition(x, y, z);
             obj.Region?.RemoveVisibleObject(obj);
             newRegion.AddVisibleObject(obj);
             obj.Region = newRegion;
+            WorldVisibility.ExchangeVisibility(obj, before, WorldVisibility.VisibleFrom(obj));
+        }
+        else
+        {
+            obj.SetPosition(x, y, z);
         }
 
         if (obj.IsSpawned && obj is Creature creature)
@@ -320,8 +330,10 @@ public sealed class WorldRegistry
             Leave(obj, previous);
         }
 
+        var before = WorldVisibility.VisibleFrom(obj);
         obj.SetInstanceIdUnchecked(instanceId);
         Enter(obj, target);
+        WorldVisibility.ExchangeVisibility(obj, before, WorldVisibility.VisibleFrom(obj));
         if (obj is Player { Summon: { IsSpawned: true } summon })
         {
             SetInstanceId(summon, instanceId);

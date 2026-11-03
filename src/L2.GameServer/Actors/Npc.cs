@@ -18,6 +18,7 @@ public class Npc : Creature
         : base(registry, objectId, name, NpcBaseStats.From(template), template.Level)
     {
         Template = template;
+        CollisionRadius = template.CollisionRadius;
         foreach (var (stat, calculator) in BaseCurves.ForNpc)
         {
             Stats.SetCalculator(stat, calculator);
@@ -32,6 +33,9 @@ public class Npc : Creature
     public NpcTemplate Template { get; }
 
     public int TemplateId => Template.Id;
+
+    /// <summary>The height of the body, in units, as the template's <c>collision</c> element gives it. The radius is <see cref="Creature.CollisionRadius"/>.</summary>
+    public double CollisionHeight => Template.CollisionHeight;
 
     /// <summary>A raid boss and a grand boss are raids. The raid multipliers of the formulas apply to them.</summary>
     public override bool IsRaid => Template.Type is "RaidBoss" or "GrandBoss";

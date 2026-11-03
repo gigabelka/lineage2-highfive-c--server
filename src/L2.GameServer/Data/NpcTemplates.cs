@@ -1,6 +1,7 @@
 #nullable enable
 // Ported from L2J Mobius CT 2.6, java/org/l2jmobius/gameserver/data/xml/NpcData.java (the load of the NPC files, the base ones and the custom ones, into a table keyed by id; the fields the port reads now) (MIT, Copyright (c) 2013 L2jMobius).
 // See NOTICE in the repository root.
+using System.Globalization;
 using System.Xml.Linq;
 using L2.Commons.Xml;
 
@@ -20,6 +21,18 @@ public sealed record NpcTemplate(int Id, string Name, string Type, int Level, XE
 
     /// <summary>The skills of the template's <c>skillList</c>: the passives that shape its stats and the active ones its intelligence may use.</summary>
     public IReadOnlyList<(int Id, int Level)> Skills { get; } = ReadSkills(Source);
+
+    /// <summary>The radius of the body, from the template's <c>collision</c> element. Zero when the template names none.</summary>
+    public double CollisionRadius { get; } = ReadCollision(Source, "radius");
+
+    /// <summary>The height of the body, from the template's <c>collision</c> element. Zero when the template names none.</summary>
+    public double CollisionHeight { get; } = ReadCollision(Source, "height");
+
+    private static double ReadCollision(XElement source, string dimension)
+    {
+        var text = source.Element("collision")?.Element(dimension)?.Attribute("normal")?.Value;
+        return text is null ? 0 : double.Parse(text, CultureInfo.InvariantCulture);
+    }
 
     private static HashSet<string> ReadClans(XElement source)
     {

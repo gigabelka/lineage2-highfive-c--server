@@ -846,6 +846,7 @@ public abstract class Creature(WorldRegistry registry, int objectId, string name
             SetHeading(CalculateHeading(cos, sin));
             _move = new MoveData(Registry.Clock.GameTicks, destinationX, destinationY, z);
             Registry.Movement.Register(this);
+            WorldVisibility.BroadcastMove(this, destinationX, destinationY, z);
             return true;
         }
     }
@@ -867,6 +868,8 @@ public abstract class Creature(WorldRegistry registry, int objectId, string name
             SetXyz(at.X, at.Y, at.Z);
             SetHeading(at.Heading);
         }
+
+        WorldVisibility.BroadcastStop(this);
     }
 
     /// <summary>

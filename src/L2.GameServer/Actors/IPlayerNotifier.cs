@@ -1,5 +1,6 @@
 #nullable enable
 using L2.GameServer.Items;
+using L2.GameServer.World;
 
 namespace L2.GameServer.Actors;
 
@@ -109,6 +110,21 @@ public interface IPlayerNotifier
     /// sandbox has none, so the administrative command opens it.
     /// </summary>
     void SendHennaEquipList(IReadOnlyList<Data.Henna> hennas);
+
+    /// <summary>
+    /// Shows another object to the character when it comes into view: a character as the reference's <c>CharInfo</c> does, an NPC as its <c>NpcInfo</c>
+    /// does. Other kinds of object are not shown yet.
+    /// </summary>
+    void SeeObject(WorldObject obj);
+
+    /// <summary>Removes an object from the character's view, as the reference's <c>DeleteObject</c> does, when the object leaves it.</summary>
+    void ForgetObject(WorldObject obj);
+
+    /// <summary>Tells the character that another creature has started to walk to a point, as the reference's <c>MoveToLocation</c> does.</summary>
+    void SeeMove(Creature creature, int destinationX, int destinationY, int destinationZ);
+
+    /// <summary>Tells the character that another creature has stopped where it stands, as the reference's <c>StopMove</c> does.</summary>
+    void SeeStop(Creature creature);
 
     /// <summary>Moves the character on the client to the point the server has for it.</summary>
     void SendTeleport(int x, int y, int z, int heading);
