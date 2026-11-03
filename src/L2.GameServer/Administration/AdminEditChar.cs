@@ -79,7 +79,7 @@ public sealed class AdminEditChar(WorldRegistry world, AdminHtml html) : IAdminC
             return false;
         }
 
-        admin.Target = target;
+        admin.SelectTarget(target);
         return Show(admin, target, "charinfo.htm");
     }
 
@@ -92,7 +92,7 @@ public sealed class AdminEditChar(WorldRegistry world, AdminHtml html) : IAdminC
             return false;
         }
 
-        admin.Target = target;
+        admin.SelectTarget(target);
         return Show(admin, target, "charedit.htm");
     }
 

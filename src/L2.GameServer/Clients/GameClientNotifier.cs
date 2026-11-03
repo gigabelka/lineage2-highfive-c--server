@@ -40,12 +40,18 @@ internal sealed class GameClientNotifier(GameClient client, Player player, Exper
             case Npc npc:
                 client.WritePacket(new NpcInfoPacket(npc, npc is Attackable));
                 break;
+            case Servitor servitor when servitor.Owner == player:
+                client.WritePacket(new PetInfoPacket(servitor));
+                break;
+            case Servitor servitor:
+                client.WritePacket(new SummonInfoPacket(servitor));
+                break;
         }
     }
 
     public void ForgetObject(WorldObject obj)
     {
-        if (obj is Player or Npc)
+        if (obj is Player or Npc or Summon)
         {
             client.WritePacket(new DeleteObjectPacket(obj.ObjectId));
         }
@@ -55,6 +61,20 @@ internal sealed class GameClientNotifier(GameClient client, Player player, Exper
         client.WritePacket(new CreatureMoveToLocationPacket(creature, destinationX, destinationY, destinationZ));
 
     public void SeeStop(Creature creature) => client.WritePacket(new CreatureStopMovePacket(creature));
+
+    public void SendActionFailed() => client.WritePacket(new ActionFailedPacket());
+
+    public void SendMyTargetSelected(Creature target, int levelDifference) =>
+        client.WritePacket(new MyTargetSelectedPacket(target.ObjectId, levelDifference));
+
+    public void SendValidateLocation(WorldObject obj) => client.WritePacket(new ValidateLocationPacket(obj.ObjectId, obj.Position));
+
+    public void SendStatus(Creature target) => client.WritePacket(new StatusUpdatePacket(target));
+
+    public void SeeTargetSelected(Player selector, WorldObject target) =>
+        client.WritePacket(new TargetSelectedPacket(selector.ObjectId, target.ObjectId, selector.X, selector.Y, selector.Z));
+
+    public void SeeTargetUnselected(Creature who) => client.WritePacket(new TargetUnselectedPacket(who.ObjectId, who.X, who.Y, who.Z));
 
     public void SendSkillList() => client.WritePacket(new SkillListPacket(player));
 

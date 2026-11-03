@@ -102,6 +102,17 @@ public sealed partial class GameClient : Client<GameClient>, IFloodProtectedClie
     internal Player? Player { get; private set; }
 
     /// <summary>
+    /// Takes a character out of the world. It holds no target and no longer thinks for its attack, and then it leaves the world, so the characters that
+    /// saw it are told.
+    /// </summary>
+    private void LeaveWorld(Player player)
+    {
+        player.ForgetTarget();
+        _services.PlayerAi?.Remove(player);
+        player.DecayMe();
+    }
+
+    /// <summary>
     /// The account is released first, so the login half hears of the logout at once; then the character leaves the world and its place and vitals are
     /// written. A failed write is logged: the account is already released, and the character keeps the values of its last good save.
     /// </summary>
@@ -114,7 +125,7 @@ public sealed partial class GameClient : Client<GameClient>, IFloodProtectedClie
             return;
         }
 
-        player.DecayMe();
+        LeaveWorld(player);
         try
         {
             _services.Loader.Save(player);
@@ -259,6 +270,7 @@ public sealed partial class GameClient : Client<GameClient>, IFloodProtectedClie
         }
 
         Player = player;
+        _services.PlayerAi?.Add(player);
         RestoreSummon(player);
         _state = GameClientState.InGame;
         WritePacket(new UserInfoPacket(player, _services.Data.Experience));
@@ -341,7 +353,7 @@ public sealed partial class GameClient : Client<GameClient>, IFloodProtectedClie
         }
 
         player.Died -= OnDied;
-        player.DecayMe();
+        LeaveWorld(player);
         try
         {
             _services.Loader.Save(player);
@@ -372,6 +384,8 @@ public sealed partial class GameClient : Client<GameClient>, IFloodProtectedClie
             return;
         }
 
+        // A walk the client asks for replaces the attack the character was on, as the reference's client move replaces its intention.
+        player.Ai.SetIntentionIdle();
         if (targetX == originX && targetY == originY && targetZ == originZ)
         {
             player.StopMove();
@@ -830,4 +844,5 @@ public sealed record GameClientServices(
     PacketDebugSettings? PacketDebug = null,
     Func<int>? GameTicks = null,
     Handlers.HandlerRegistries? Handlers = null,
-    Items.EnchantSettings? Enchant = null);
+    Items.EnchantSettings? Enchant = null,
+    AI.PlayerAiTaskManager? PlayerAi = null);

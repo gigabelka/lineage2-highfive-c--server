@@ -11,8 +11,8 @@ using L2.Network.Packets;
 namespace L2.GameServer.Clients;
 
 /// <summary>
-/// A packet that shows an object or moves one. Its payload does not depend on the client it goes to, so <see cref="Payload"/> gives the bytes a test
-/// checks without a connection.
+/// A packet that shows an object, moves one, or tells the client what it has selected or what it targets. Its payload does not depend on the client it goes
+/// to, so <see cref="Payload"/> gives the bytes a test checks without a connection.
 /// </summary>
 internal abstract class ViewPacket : WritablePacket<GameClient>
 {

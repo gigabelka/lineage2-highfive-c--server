@@ -50,11 +50,14 @@ public abstract class Creature(WorldRegistry registry, int objectId, string name
     private const int DivineInspirationSkillId = 1405;
 
     private readonly object _moveGate = new();
+    private readonly object _statusGate = new();
+    private readonly HashSet<Creature> _statusListeners = [];
     private readonly bool[] _chargedShots = new bool[Enum.GetValues<ShotType>().Length];
     private readonly Dictionary<int, Skill> _skills = [];
     private readonly int[] _zoneCounts = new int[Enum.GetValues<ZoneId>().Length];
     private readonly HashSet<ZoneType> _zonesIn = [];
     private EffectList? _effects;
+    private double _currentHp;
     private MoveData? _move;
     private Location _lastZoneValidatePosition;
     private bool _revalidatingZones;
@@ -106,7 +109,24 @@ public abstract class Creature(WorldRegistry registry, int objectId, string name
 
     public int MaxRecoverableCp => (int)CalcStat(Stat.MaxRecoverableCp, MaxCp, null, null);
 
-    public double CurrentHp { get; set; }
+    /// <summary>
+    /// The current HP. A change is sent to the characters that have this creature as their target, as the reference's <c>broadcastStatusUpdate</c> sends
+    /// it. The reference sends a change only when the bar would move; the port sends every change.
+    /// </summary>
+    public double CurrentHp
+    {
+        get => _currentHp;
+        set
+        {
+            if (value == _currentHp)
+            {
+                return;
+            }
+
+            _currentHp = value;
+            BroadcastHpStatus();
+        }
+    }
 
     public double CurrentMp { get; set; }
 
@@ -156,6 +176,50 @@ public abstract class Creature(WorldRegistry registry, int objectId, string name
 
     /// <summary>Notifies that this creature starts a skill against the target, to its own listeners.</summary>
     public void NotifySkillUse(Skill skill, Creature? target) => SkillUsed?.Invoke(new SkillUseNotice(this, skill, target));
+
+    /// <summary>
+    /// Adds a creature that is shown this creature's HP: the character that has selected it as its target, as the reference's <c>addStatusListener</c>
+    /// does. A listener is taken off again with <see cref="RemoveStatusListener"/>.
+    /// </summary>
+    internal void AddStatusListener(Creature listener)
+    {
+        lock (_statusGate)
+        {
+            _statusListeners.Add(listener);
+        }
+    }
+
+    /// <summary>Takes a creature off the list of those shown this creature's HP.</summary>
+    internal void RemoveStatusListener(Creature listener)
+    {
+        lock (_statusGate)
+        {
+            _statusListeners.Remove(listener);
+        }
+    }
+
+    /// <summary>Sends the HP of this creature to each of its status listeners that is a character with a client.</summary>
+    private void BroadcastHpStatus()
+    {
+        Creature[] listeners;
+        lock (_statusGate)
+        {
+            if (_statusListeners.Count == 0)
+            {
+                return;
+            }
+
+            listeners = [.. _statusListeners];
+        }
+
+        foreach (var listener in listeners)
+        {
+            if (listener is Player watcher)
+            {
+                watcher.Notifier?.SendStatus(this);
+            }
+        }
+    }
 
     /// <summary>
     /// Kills the creature: its current HP is zero, it is dead, its effects that do not stay through a death end, and <see cref="Died"/> is raised, then the

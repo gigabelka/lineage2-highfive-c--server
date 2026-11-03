@@ -147,7 +147,7 @@ public sealed class WorldVisibilityTests
     }
 
     [Fact]
-    public void A_walk_is_shown_to_the_characters_that_see_the_walker_and_not_to_the_walker()
+    public void A_walk_is_shown_to_the_characters_that_see_the_walker_and_to_the_walker()
     {
         var fixture = WorldFixture.Create();
         var walker = NewPlayer(fixture, "Walker");
@@ -160,7 +160,24 @@ public sealed class WorldVisibilityTests
         walker.MoveToLocation(GiranX + 500, GiranY, GiranZ).Should().BeTrue();
 
         watcherNotifier.Walks.Should().ContainSingle().Which.Should().Be((walker, GiranX + 500, GiranY, GiranZ));
-        walkerNotifier.Walks.Should().BeEmpty();
+        walkerNotifier.Walks.Should().ContainSingle().Which.Should().Be((walker, GiranX + 500, GiranY, GiranZ));
+    }
+
+    [Fact]
+    public void A_stop_of_a_character_is_shown_to_the_character_and_to_the_characters_that_see_it()
+    {
+        var fixture = WorldFixture.Create();
+        var walker = NewPlayer(fixture, "Walker");
+        var walkerNotifier = Watch(walker);
+        walker.SpawnMe(GiranX, GiranY, GiranZ);
+        var watcher = NewPlayer(fixture, "Watcher");
+        var watcherNotifier = Watch(watcher);
+        watcher.SpawnMe(GiranX + 100, GiranY, GiranZ);
+
+        walker.StopMove();
+
+        watcherNotifier.Stops.Should().ContainSingle().Which.Should().BeSameAs(walker);
+        walkerNotifier.Stops.Should().ContainSingle().Which.Should().BeSameAs(walker);
     }
 
     [Fact]
@@ -216,7 +233,47 @@ public sealed class WorldVisibilityTests
         notifier.ObjectsSeen.Should().Contain(inside);
     }
 
+    [Fact]
+    public void A_servitor_is_shown_to_its_owner_and_to_the_characters_near_it_and_they_are_shown_it()
+    {
+        var fixture = WorldFixture.Create();
+        var owner = NewPlayer(fixture, "Owner");
+        var ownerNotifier = Watch(owner);
+        owner.SpawnMe(GiranX, GiranY, GiranZ);
+        var watcher = NewPlayer(fixture, "Watcher");
+        var watcherNotifier = Watch(watcher);
+        watcher.SpawnMe(GiranX + 100, GiranY, GiranZ);
+        var servitor = NewServitor(fixture, owner);
+
+        servitor.SpawnMe(GiranX + 50, GiranY, GiranZ);
+
+        ownerNotifier.ObjectsSeen.Should().Contain(servitor);
+        watcherNotifier.ObjectsSeen.Should().Contain(servitor);
+    }
+
+    [Fact]
+    public void A_servitor_that_leaves_the_world_is_forgotten_by_its_owner_and_by_the_characters_near_it()
+    {
+        var fixture = WorldFixture.Create();
+        var owner = NewPlayer(fixture, "Owner");
+        var ownerNotifier = Watch(owner);
+        owner.SpawnMe(GiranX, GiranY, GiranZ);
+        var watcher = NewPlayer(fixture, "Watcher");
+        var watcherNotifier = Watch(watcher);
+        watcher.SpawnMe(GiranX + 100, GiranY, GiranZ);
+        var servitor = NewServitor(fixture, owner);
+        servitor.SpawnMe(GiranX + 50, GiranY, GiranZ);
+
+        servitor.DecayMe();
+
+        ownerNotifier.ObjectsForgotten.Should().ContainSingle().Which.Should().BeSameAs(servitor);
+        watcherNotifier.ObjectsForgotten.Should().ContainSingle().Which.Should().BeSameAs(servitor);
+    }
+
     private static Player NewPlayer(WorldFixture fixture, string name) => PlayerFixtures.Create(fixture.Registry, WorldFixture.NextObjectId(), name);
+
+    private static Servitor NewServitor(WorldFixture fixture, Player owner) =>
+        new(fixture.Registry, WorldFixture.NextObjectId(), NpcFixtures.Template(14114), owner, 1111, 1_200_000);
 
     private static Npc NewMonster(WorldFixture fixture) => new(fixture.Registry, WorldFixture.NextObjectId(), "Monster", NpcFixtures.Template(20583));
 

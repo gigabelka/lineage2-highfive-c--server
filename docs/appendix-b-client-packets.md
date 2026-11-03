@@ -58,7 +58,7 @@ by one until a client session has shown which the client really sends, and that 
 
 | Family | Examples of the reference's names | Why |
 |---|---|---|
-| Attack and target | `AttackRequest`, `Action`, `RequestTargetCanceld` | The client's attack path is not ported; agents attack through the bridge and their own AI. |
+| Attack and target | `AttackRequest`, `Action`, `RequestTargetCanceld` | `Action` and `RequestTargetCanceld` are ported: a click selects, a second click on a monster starts the attack through the character's intelligence, and a request drops the target (see [visibility.md](visibility.md)). `AttackRequest` is not, because the second click does its work. |
 | Item use and drop | `RequestDropItem`, `RequestUnEquipItem` | The client's `UseItem` is ported (M9b); dropping and unequipping on their own are not. The bridge's `EquipItem` is the port's other equip path. |
 | Social and shortcuts | `RequestSocialAction`, `RequestShortCutReg`, `RequestShortCutUse` | Not ported. |
 | Party, friends and clan | `RequestJoinParty`, `RequestAnswerJoinParty`, `RequestFriendInvite`, `RequestClanAskJoinByName` | M6b is the server-side party; its packets, and the social systems, are not ported. |

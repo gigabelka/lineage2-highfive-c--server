@@ -126,6 +126,27 @@ public interface IPlayerNotifier
     /// <summary>Tells the character that another creature has stopped where it stands, as the reference's <c>StopMove</c> does.</summary>
     void SeeStop(Creature creature);
 
+    /// <summary>Tells the client that a click or a request was refused, as the reference's <c>ActionFailed</c> does, so that it leaves its waiting state.</summary>
+    void SendActionFailed();
+
+    /// <summary>
+    /// Tells the character that it has selected a creature, as the reference's <c>MyTargetSelected</c> does. The colour is the level difference against an
+    /// attackable creature, and zero otherwise.
+    /// </summary>
+    void SendMyTargetSelected(Creature target, int levelDifference);
+
+    /// <summary>Corrects the character's view of an object's position, as the reference's <c>ValidateLocation</c> does for a target it has selected.</summary>
+    void SendValidateLocation(WorldObject obj);
+
+    /// <summary>Sends the maximum and the current HP of a creature the character targets, as the reference's <c>StatusUpdate</c> does.</summary>
+    void SendStatus(Creature target);
+
+    /// <summary>Tells the character that another character has selected an object, as the reference's <c>TargetSelected</c> does for the characters that see it.</summary>
+    void SeeTargetSelected(Player selector, WorldObject target);
+
+    /// <summary>Tells the character that a creature has no target any more, as the reference's <c>TargetUnselected</c> does. The creature is told too.</summary>
+    void SeeTargetUnselected(Creature who);
+
     /// <summary>Moves the character on the client to the point the server has for it.</summary>
     void SendTeleport(int x, int y, int z, int heading);
 

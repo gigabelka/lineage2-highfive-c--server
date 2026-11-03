@@ -25,6 +25,12 @@ internal static class GameServerOpcodes
     public const byte DeleteObject = 0x08;
     public const byte MoveToLocation = 0x2F;
     public const byte StopMove = 0x47;
+    public const byte ActionFailed = 0x1F;
+    public const byte StatusUpdate = 0x18;
+    public const byte TargetSelected = 0x23;
+    public const byte TargetUnselected = 0x24;
+    public const byte MyTargetSelected = 0xB9;
+    public const byte PetInfo = 0xB2;
     public const byte CharacterSelectionInfo = 0x09;
     public const byte LoginFail = 0x0A;
     public const byte CharacterSelected = 0x0B;

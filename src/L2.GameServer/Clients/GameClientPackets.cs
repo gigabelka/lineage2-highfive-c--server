@@ -18,6 +18,8 @@ internal static class GameClientOpcodes
     public const byte RequestRestart = 0x57;
     public const byte RequestRestartPoint = 0x7D;
     public const byte MoveToLocation = 0x0F;
+    public const byte Action = 0x04;
+    public const byte RequestTargetCanceld = 0x48;
     public const byte UseItem = 0x19;
     public const byte SendWareHouseDepositList = 0x3B;
     public const byte SendWareHouseWithDrawList = 0x3C;
@@ -60,6 +62,8 @@ internal static class GameClientPackets
         [GameClientOpcodes.RequestRestart] = new(GameClientState.InGame, () => new RequestRestartPacket()),
         [GameClientOpcodes.RequestRestartPoint] = new(GameClientState.InGame, () => new RequestRestartPointPacket()),
         [GameClientOpcodes.MoveToLocation] = new(GameClientState.InGame, () => new MoveToLocationPacket()),
+        [GameClientOpcodes.Action] = new(GameClientState.InGame, () => new ActionPacket()),
+        [GameClientOpcodes.RequestTargetCanceld] = new(GameClientState.InGame, () => new RequestTargetCanceldPacket()),
         [GameClientOpcodes.UseItem] = new(GameClientState.InGame, () => new UseItemPacket()),
         [GameClientOpcodes.SendWareHouseDepositList] = new(GameClientState.InGame, () => new SendWareHouseDepositListPacket()),
         [GameClientOpcodes.SendWareHouseWithDrawList] = new(GameClientState.InGame, () => new SendWareHouseWithDrawListPacket()),

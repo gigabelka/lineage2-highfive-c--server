@@ -196,7 +196,8 @@ public static class GameServerRegistration
                 packetDebug,
                 () => clock.GameTicks,
                 provider.GetRequiredService<HandlerRegistries>(),
-                enchant);
+                enchant,
+                provider.GetRequiredService<PlayerAiTaskManager>());
         });
         services.AddSingleton(provider => new GameClientHost(
             config,

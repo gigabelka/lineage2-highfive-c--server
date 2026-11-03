@@ -71,6 +71,24 @@ internal sealed class RecordingNotifier : IPlayerNotifier
     /// <summary>The creatures the character was shown stopping.</summary>
     public List<Creature> Stops { get; } = [];
 
+    /// <summary>How many clicks or requests the client was refused with an <c>ActionFailed</c>.</summary>
+    public int ActionFailures { get; private set; }
+
+    /// <summary>The selections the character was shown: the object's id and the colour.</summary>
+    public List<(int ObjectId, int LevelDifference)> MyTargetsSelected { get; } = [];
+
+    /// <summary>The objects whose position the character was told to correct.</summary>
+    public List<WorldObject> LocationsValidated { get; } = [];
+
+    /// <summary>The creatures whose HP the character was sent.</summary>
+    public List<Creature> StatusesSent { get; } = [];
+
+    /// <summary>The selections of other characters the character was shown: the selector and the object it selected.</summary>
+    public List<(Player Selector, WorldObject Target)> TargetsSeenSelected { get; } = [];
+
+    /// <summary>The creatures the character was shown with no target any more.</summary>
+    public List<Creature> TargetsSeenUnselected { get; } = [];
+
     public void SendHtml(string html) => Pages.Add(html);
 
     public void SendMessage(string message) => Messages.Add(message);
@@ -98,6 +116,18 @@ internal sealed class RecordingNotifier : IPlayerNotifier
     public void SeeMove(Creature creature, int destinationX, int destinationY, int destinationZ) => Walks.Add((creature, destinationX, destinationY, destinationZ));
 
     public void SeeStop(Creature creature) => Stops.Add(creature);
+
+    public void SendActionFailed() => ActionFailures++;
+
+    public void SendMyTargetSelected(Creature target, int levelDifference) => MyTargetsSelected.Add((target.ObjectId, levelDifference));
+
+    public void SendValidateLocation(WorldObject obj) => LocationsValidated.Add(obj);
+
+    public void SendStatus(Creature target) => StatusesSent.Add(target);
+
+    public void SeeTargetSelected(Player selector, WorldObject target) => TargetsSeenSelected.Add((selector, target));
+
+    public void SeeTargetUnselected(Creature who) => TargetsSeenUnselected.Add(who);
 
     public void SendDice(int objectId, int itemId, int number, int x, int y, int z) => Dice.Add((objectId, itemId, number, x, y, z));
 

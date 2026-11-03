@@ -6,7 +6,7 @@ namespace L2.GameServer.World;
 /// <summary>
 /// What a character sees, and the notices that tell it when that changes. An object is seen by what stands in the 27 regions around it, in its
 /// instance. When an object appears, leaves or changes region, the characters on both sides of the change are told, as the reference's region switch
-/// tells them. A walk and its stop go to the characters that see the walker.
+/// tells them. A walk and its stop go to the characters that see the walker, and to the walker itself.
 /// </summary>
 internal static class WorldVisibility
 {
@@ -77,9 +77,17 @@ internal static class WorldVisibility
         }
     }
 
-    /// <summary>Tells the characters that see a creature that it walks to a point, as the reference's broadcast of <c>MoveToLocation</c> does.</summary>
+    /// <summary>
+    /// Tells a creature's own client, when it is a character, and the characters that see it that it walks to a point, as the reference's broadcast of
+    /// <c>MoveToLocation</c> does. The reference's broadcast reaches the walker too, so a walk the server starts for a character is shown to its client.
+    /// </summary>
     internal static void BroadcastMove(Creature creature, int destinationX, int destinationY, int destinationZ)
     {
+        if (creature is Player self)
+        {
+            self.Notifier?.SeeMove(creature, destinationX, destinationY, destinationZ);
+        }
+
         foreach (var other in VisibleFrom(creature))
         {
             if (other is Player watcher)
@@ -89,14 +97,54 @@ internal static class WorldVisibility
         }
     }
 
-    /// <summary>Tells the characters that see a creature that it has stopped where it stands, as the reference's broadcast of <c>StopMove</c> does.</summary>
+    /// <summary>
+    /// Tells a creature's own client, when it is a character, and the characters that see it that it has stopped where it stands, as the reference's
+    /// broadcast of <c>StopMove</c> does.
+    /// </summary>
     internal static void BroadcastStop(Creature creature)
     {
+        if (creature is Player self)
+        {
+            self.Notifier?.SeeStop(creature);
+        }
+
         foreach (var other in VisibleFrom(creature))
         {
             if (other is Player watcher)
             {
                 watcher.Notifier?.SeeStop(creature);
+            }
+        }
+    }
+
+    /// <summary>Tells the characters that see a character that it has selected an object, as the reference's <c>TargetSelected</c> broadcast does. The selector is not told.</summary>
+    internal static void BroadcastTargetSelected(Player selector, WorldObject target)
+    {
+        foreach (var other in VisibleFrom(selector))
+        {
+            if (other is Player watcher)
+            {
+                watcher.Notifier?.SeeTargetSelected(selector, target);
+            }
+        }
+    }
+
+    /// <summary>
+    /// Tells a creature that it has no target any more, and the characters that see it, as the reference's <c>TargetUnselected</c> broadcast does. The
+    /// reference's broadcast reaches the creature's own client too.
+    /// </summary>
+    internal static void BroadcastTargetUnselected(Creature who)
+    {
+        if (who is Player self)
+        {
+            self.Notifier?.SeeTargetUnselected(who);
+        }
+
+        foreach (var other in VisibleFrom(who))
+        {
+            if (other is Player watcher)
+            {
+                watcher.Notifier?.SeeTargetUnselected(who);
             }
         }
     }

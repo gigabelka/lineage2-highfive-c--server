@@ -35,7 +35,7 @@ public sealed class AdminTarget(WorldRegistry world) : IAdminCommandHandler
             return false;
         }
 
-        player.Target = target;
+        player.SelectTarget(target);
         AdminCommands.Message(player, $"Target: {target.Name}.");
         return true;
     }

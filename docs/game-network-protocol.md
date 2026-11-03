@@ -281,7 +281,29 @@ and after the kick the account can play again.
   answered with the place the server has, sent as `TeleportToLocation`. The reference answers a bad height with its last server position; the port
   keeps no older place, so it sends the current one.
 - The walk itself runs on the movement task of the host (M3c). These packets start the walk, stop it and check the place the client reports. The
-  walk is sent to the characters that see the walker, from M3e (see [visibility.md](visibility.md)).
+  walk is sent to the characters that see the walker and to the walker itself, from M3e (see [visibility.md](visibility.md)).
+
+## Clicks and targets
+
+| Direction | Opcode | Reference name | Port | State the packet is read in |
+|---|---|---|---|---|
+| client to server | `0x04` | `Action` | `ActionPacket` | InGame |
+| client to server | `0x48` | `RequestTargetCanceld` | `RequestTargetCanceldPacket` | InGame |
+| server to client | `0x1F` | `ActionFailed` | `ActionFailedPacket` | |
+| server to client | `0xB9` | `MyTargetSelected` | `MyTargetSelectedPacket` | |
+| server to client | `0x23` | `TargetSelected` | `TargetSelectedPacket` | |
+| server to client | `0x24` | `TargetUnselected` | `TargetUnselectedPacket` | |
+| server to client | `0x18` | `StatusUpdate` | `StatusUpdatePacket` | |
+| server to client | `0xB2` | `PetInfo` | `PetInfoPacket` | |
+
+- **A click.** `Action` carries the object, the point of the click (read and not checked) and the kind of click. The object must be the character's
+  target or an object the character sees in its own instance. A first click selects it; a second click on an attackable creature starts the attack
+  through the character's intelligence; a shift click only selects. Every click is answered with `ActionFailed`, and so is a refused one.
+- **A request to drop the target.** `RequestTargetCanceld` carries a short. Zero stops a cast that can still be stopped; otherwise the target is dropped,
+  and the client is sent `TargetUnselected`. A target held by an effect stays.
+- **The target's HP.** `StatusUpdate` carries the maximum and the current HP of a creature to the characters that have selected it. `PetInfo` shows a
+  servitor to its owner; another character sees it as `SummonInfo`, which is the `NpcInfo` packet with the servitor's name (`NpcInfo` in the table above).
+- The attack packets (`Attack`, `AutoAttackStart`, `AutoAttackStop`) are not ported, so the swing and the damage numbers do not reach the client yet.
 
 ## Items and the enchant
 
@@ -432,8 +454,8 @@ review in M13: every opcode the client sends is either implemented or listed as 
   for the table that holds them.
 - **The other enter-world packets.** The reference's `EnterWorld` sends the shortcuts, the status of the character, friends, quests and messages too.
   The hennas (`HennaInfo`, M9b) and the skills (`SkillList`) are sent; the milestones that add the other systems send theirs.
-- **The walk as others see it.** `MoveToLocation` (`0x2F`) and `StopMove` (`0x47`) to the characters that see the walker come with the packets that
-  show other characters, and M3e sends them (see [visibility.md](visibility.md)). Items, summons and the status broadcast are not shown yet.
+- **The walk as others see it.** `MoveToLocation` (`0x2F`) and `StopMove` (`0x47`) to the characters that see the walker, and to the walker itself, come
+  with the packets that show other characters, and M3e sends them (see [visibility.md](visibility.md)). Items on the ground are not shown yet.
 - **Restore** (`CharacterRestore`, `0x7B`), and the clan checks of the deletion, which need clans (see above).
 - **The other `character_*` tables.** Shortcuts and the rest are removed with a character by the milestones that fill them. The store removes
   the character row and the items it owns; the skills and the hennas are written and read, and a deletion removes them with the character.
